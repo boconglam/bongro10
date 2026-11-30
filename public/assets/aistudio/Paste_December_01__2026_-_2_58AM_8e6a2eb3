@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduPlan 5512 - Soạn Kế Hoạch Bài Dạy Chuẩn Công Văn 5512</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['"Times New Roman"', 'Times', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Thanh cuộn tinh gọn */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Trang giấy A4 xem trước */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 20mm 15mm 20mm 25mm;
+      margin: 0 auto;
+      background: #ffffff;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 13pt;
+      line-height: 1.45;
+      color: #000000;
+      box-sizing: border-box;
+      overflow-wrap: break-word;
+    }
+
+    .a4-sheet p {
+      margin-top: 3pt;
+      margin-bottom: 3pt;
+    }
+
+    .a4-sheet table.plan-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6pt;
+      margin-bottom: 8pt;
+      font-size: 12.5pt;
+    }
+
+    .a4-sheet table.plan-table th,
+    .a4-sheet table.plan-table td {
+      border: 1px solid #000000;
+      padding: 5pt 6pt;
+      vertical-align: top;
+    }
+
+    .a4-sheet table.plan-table th {
+      background-color: #f8fafc;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    @media (max-width: 1024px) {
+      .a4-sheet {
+        width: 100%;
+        min-height: auto;
+        padding: 16px;
+        font-size: 11.5pt;
+      }
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #previewPaper, #previewPaper * {
+        visibility: visible;
+      }
+      #previewPaper {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 15mm 15mm 15mm 22mm;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- THANH CÔNG CỤ TRÊN CÙNG -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Logo & Tiêu đề -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-book-open-reader text-base"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight">EduPlan 5512</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Kế hoạch bài dạy chuẩn Công văn 5512/BGDĐT-GDTrH</p>
+        </div>
+      </div>
+
+      <!-- Chỉ báo tổng thời lượng -->
+      <div id="durationBadge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <i class="fa-regular fa-clock"></i>
+        <span id="durationText">Tổng: 45 / 45 phút (Chuẩn 1 tiết)</span>
+      </div>
+
+      <!-- Các nút thao tác -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button onclick="openAiModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>AI Soạn Bài</span>
+        </button>
+
+        <button onclick="saveToRepository()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Lưu vào kho giáo án cục bộ">
+          <i class="fa-solid fa-floppy-disk text-blue-600"></i>
+          <span class="hidden md:inline">Lưu Kho</span>
+        </button>
+
+        <button onclick="openRepoModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Quản lý kho giáo án (.docx)">
+          <i class="fa-solid fa-folder-open text-amber-600"></i>
+          <span>Kho</span>
+          <span id="savedCount" class="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px]">0</span>
+        </button>
+
+        <button onclick="openDriveModal()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Lưu và đồng bộ lên Google Drive">
+          <i class="fa-brands fa-google-drive text-sky-600"></i>
+          <span class="hidden sm:inline">Lưu Drive</span>
+        </button>
+
+        <button onclick="exportCurrentDocx()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-file-word"></i>
+          <span>Xuất .docx</span>
+        </button>
+
+        <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="In hoặc Lưu PDF">
+          <i class="fa-solid fa-print"></i>
+          <span class="hidden lg:inline">In / PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Thanh chuyển Tab trên thiết bị di động -->
+    <div class="flex lg:hidden border-t border-slate-200 bg-slate-50">
+      <button id="tabEditorBtn" onclick="switchMobileTab('editor')" class="flex-1 py-2 text-xs font-bold text-blue-600 border-b-2 border-blue-600 bg-white">
+        <i class="fa-solid fa-pen-to-square mr-1"></i> Soạn thảo
+      </button>
+      <button id="tabPreviewBtn" onclick="switchMobileTab('preview')" class="flex-1 py-2 text-xs font-semibold text-slate-600">
+        <i class="fa-solid fa-eye mr-1"></i> Xem trước A4
+      </button>
+    </div>
+  </header>
+
+  <!-- KHU VỰC LÀM VIỆC CHÍNH 2 CỘT -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-4">
+
+    <!-- CỘT TRÁI: TRÌNH SOẠN THẢO -->
+    <section id="editorPane" class="lg:col-span-5 xl:col-span-5 space-y-4 lg:max-h-[calc(100vh-82px)] lg:overflow-y-auto pr-0 lg:pr-1">
+
+      <!-- KHỐI CHỌN NHANH ĐỀ CƯƠNG BÓNG CHUYỀN 12 (KNTT) -->
+      <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs">
+              <i class="fa-solid fa-volleyball"></i>
+            </span>
+            <div>
+              <h2 class="text-xs font-bold text-blue-950 uppercase tracking-wide">Đề cương GDTC 12 – Bóng chuyền (KNTT)</h2>
+              <p class="text-[11px] text-blue-700">Tổng 70 tiết • Chọn từng tiết riêng lẻ (45 phút/tiết)</p>
+            </div>
+          </div>
+          <button onclick="resetToSample()" class="text-[11px] font-semibold text-blue-700 hover:text-blue-900 underline cursor-pointer">
+            Nạp mẫu
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">1. Chọn Chủ đề chương trình</label>
+            <select id="vbTopicSelect" onchange="onTopicChange()" class="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div class="sm:col-span-8">
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">2. Chọn Bài học (kèm tổng tiết đề cương)</label>
+              <select id="vbLessonSelect" onchange="onLessonChange()" class="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">3. Tiết soạn (45p)</label>
+              <select id="vbPeriodIndexSelect" onchange="onPeriodIndexChange()" class="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            </div>
+          </div>
+
+          <div class="pt-1 flex items-center justify-between gap-2">
+            <span id="vbOutlineHint" class="text-[11px] text-slate-600 italic truncate">Phân bổ đề cương: 8 tiết • Đang soạn Tiết 1 (45 phút)</span>
+            <button onclick="quickAiForCurrentLesson()" class="shrink-0 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+              <i class="fa-solid fa-sparkles"></i>
+              <span>AI Soạn Tiết Này (45p)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. THÔNG TIN HÀNH CHÍNH & CHUNG -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
+          <i class="fa-solid fa-school text-blue-600"></i>
+          <span>Thông tin hành chính & Bài dạy</span>
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tên Trường</label>
+            <input type="text" id="schoolName" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tổ chuyên môn</label>
+            <input type="text" id="departmentName" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên giáo viên</label>
+            <input type="text" id="teacherName" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Môn học / Hoạt động GD</label>
+            <input type="text" id="subjectName" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Khối lớp</label>
+            <input type="text" id="gradeLevel" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-9">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tên bài dạy (hiển thị trên giáo án)</label>
+            <input type="text" id="lessonTitle" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Số tiết (45p/tiết)</label>
+            <input type="number" min="1" max="20" id="periodCount" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-center text-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. MỤC TIÊU BÀI DẠY -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
+          <i class="fa-solid fa-bullseye text-emerald-600"></i>
+          <span>I. Mục tiêu bài dạy</span>
+        </h3>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">1. Về kiến thức</label>
+          <textarea id="objKnowledge" rows="3" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          <p class="text-xs font-bold text-slate-800">2. Về năng lực</p>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">a) Năng lực chung</label>
+            <textarea id="objGeneralComp" rows="2" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">b) Năng lực đặc thù</label>
+            <textarea id="objSpecificComp" rows="3" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-indigo-700 mb-1 flex items-center gap-1.5">
+              <i class="fa-solid fa-microchip"></i>
+              <span>c) Năng lực số và Năng lực AI (Trí tuệ nhân tạo)</span>
+            </label>
+            <textarea id="objDigitalAiComp" rows="3" oninput="syncFromInputs()" class="w-full rounded-xl border border-indigo-200 bg-indigo-50/40 p-2 text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">3. Về phẩm chất</label>
+          <textarea id="objQualities" rows="2" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <!-- 3. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
+          <i class="fa-solid fa-toolbox text-amber-600"></i>
+          <span>II. Thiết bị dạy học và học liệu</span>
+        </h3>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">1. Đối với giáo viên</label>
+          <textarea id="equipTeacher" rows="2" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">2. Đối với học sinh</label>
+          <textarea id="equipStudent" rows="2" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <!-- 4. TIẾN TRÌNH DẠY HỌC (4 HOẠT ĐỘNG) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-purple-600"></i>
+            <span>III. Tiến trình dạy học (4 hoạt động)</span>
+          </h3>
+          <button onclick="addActivity()" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-[11px] font-semibold cursor-pointer">
+            + Thêm hoạt động
+          </button>
+        </div>
+
+        <div id="activitiesContainer" class="space-y-3"></div>
+      </div>
+
+      <!-- 5. PHỤ LỤC & KÝ DUYỆT GIÁO ÁN -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
+          <i class="fa-solid fa-signature text-rose-600"></i>
+          <span>IV. Rút kinh nghiệm & Ký duyệt giáo án</span>
+        </h3>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú / Rút kinh nghiệm sau tiết dạy</label>
+          <textarea id="reflectionNote" rows="2" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Chức danh ký duyệt</label>
+            <input type="text" id="approverTitle" oninput="syncFromInputs()" placeholder="VD: TỔ TRƯỞNG CHUYÊN MÔN" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Họ tên người ký duyệt</label>
+            <input type="text" id="approverName" oninput="syncFromInputs()" placeholder="Nhập họ tên người duyệt..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày tháng ký duyệt</label>
+            <input type="text" id="approvalDate" oninput="syncFromInputs()" placeholder="Ngày ... tháng ... năm 20..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- CỘT PHẢI: XEM TRƯỚC TRANG IN A4 -->
+    <section id="previewPane" class="hidden lg:block lg:col-span-7 xl:col-span-7 lg:max-h-[calc(100vh-82px)] lg:overflow-y-auto bg-slate-200/70 rounded-2xl p-3 sm:p-5 border border-slate-300/80">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 bg-white/90 backdrop-blur px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+          <i class="fa-regular fa-file-lines text-blue-600"></i>
+          <span>Bản xem trước trang A4 (Times New Roman 13pt)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="text-[11px] font-semibold text-slate-600">Định dạng Tổ chức thực hiện:</label>
+          <select id="layoutStyleSelect" onchange="syncFromInputs()" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800">
+            <option value="linear">Tuyến tính chuẩn CV 5512</option>
+            <option value="table">Bảng 2 cột (GV - HS)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="previewPaper" class="a4-sheet"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL TRỢ LÝ AI SOẠN BÀI -->
+  <div id="aiModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </span>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">Trợ lý AI Soạn Kế Hoạch Bài Dạy 5512</h3>
+            <p class="text-[11px] text-slate-500">Tự động biên soạn đủ 4 hoạt động, Năng lực số & Năng lực AI</p>
+          </div>
+        </div>
+        <button onclick="closeAiModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tên bài dạy / Tiết học</label>
+          <input type="text" id="aiLessonInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Môn học</label>
+            <input type="text" id="aiSubjectInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Lớp</label>
+            <input type="text" id="aiGradeInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Số tiết</label>
+            <input type="number" id="aiPeriodsInput" min="1" max="10" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-center font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Yêu cầu cần đạt / Trọng tâm tiết dạy</label>
+          <textarea id="aiFocusInput" rows="3" placeholder="VD: Phân tích kỹ thuật, tập bổ trợ không bóng và có bóng, trò chơi vận động, ứng dụng camera điện thoại quay chậm sửa sai..." class="w-full rounded-xl border border-slate-300 p-2.5 text-xs"></textarea>
+        </div>
+      </div>
+
+      <div id="aiLoadingBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-800 flex items-center gap-2.5">
+        <i class="fa-solid fa-circle-notch fa-spin text-indigo-600 text-base"></i>
+        <span>Đang biên soạn giáo án chuẩn Công văn 5512, vui lòng chờ trong giây lát...</span>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button onclick="closeAiModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Hủy</button>
+        <button id="aiGenerateBtn" onclick="runAiGenerate()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-bolt"></i>
+          <span>Bắt đầu soạn giáo án</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KHO GIÁO ÁN CỤC BỘ (.DOCX) -->
+  <div id="repoModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center">
+            <i class="fa-solid fa-folder-open"></i>
+          </span>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">Kho giáo án cục bộ (Xuất chuẩn Microsoft Word .docx)</h3>
+            <p class="text-[11px] text-slate-500">Tải từng bài hoặc tải toàn bộ kho về máy dưới định dạng .docx</p>
+          </div>
+        </div>
+        <button onclick="closeRepoModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div id="repoListContainer" class="flex-1 overflow-y-auto py-3 space-y-2.5"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <button onclick="saveToRepository()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-plus"></i>
+          <span>Lưu giáo án hiện tại vào Kho</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="downloadAllRepoDocx()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-word"></i>
+            <span>Tải tất cả (.docx)</span>
+          </button>
+          <button onclick="closeRepoModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LƯU LÊN GOOGLE DRIVE -->
+  <div id="driveModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center">
+            <i class="fa-brands fa-google-drive"></i>
+          </span>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">Lưu giáo án (.docx) lên Google Drive</h3>
+            <p class="text-[11px] text-slate-500">Xuất file .docx và mở nhanh thư mục Drive của bạn</p>
+          </div>
+        </div>
+        <button onclick="closeDriveModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Đường dẫn thư mục Google Drive (tùy chọn)</label>
+          <input type="url" id="driveFolderUrlInput" placeholder="https://drive.google.com/drive/folders/..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <p class="text-[11px] text-slate-500 mt-1">Nếu để trống, hệ thống sẽ mở trang chính Google Drive của bạn sau khi tải tệp <strong>.docx</strong> về máy.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button onclick="closeDriveModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Hủy</button>
+        <button onclick="executeSaveToDrive()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Tải .docx & Mở Google Drive</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HỘP THÔNG BÁO TOAST -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-xl border border-slate-700">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastMessage">Thao tác thành công!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DỮ LIỆU ĐỀ CƯƠNG TỔNG THỂ MÔN GDTC 12 – BÓNG CHUYỀN (KNTT - 70 TIẾT)
+    // =========================================================================
+    const VOLLEYBALL_12_CURRICULUM = [
+      {
+        topicId: 'kc_chung',
+        topicName: 'Phần một. KIẾN THỨC CHUNG (Lồng ghép thực hành)',
+        lessons: [
+          {
+            id: 'kc_1',
+            title: 'Chủ đề: Sử dụng các yếu tố tự nhiên, dinh dưỡng để rèn luyện sức khoẻ và phát triển thể chất',
+            totalPeriods: 1,
+            yccd: 'Biết cách lựa chọn và sử dụng các yếu tố tự nhiên (không khí, nước, ánh sáng) cùng chế độ dinh dưỡng hợp lí trong tập luyện thể dục thể thao để nâng cao sức khỏe và phát triển thể chất.'
+          }
+        ]
+      },
+      {
+        topicId: 'cd_1',
+        topicName: 'Chủ đề 1: Những vấn đề chung (5 tiết)',
+        lessons: [
+          {
+            id: 'cd1_b1',
+            title: 'Bài 1. Vai trò, ảnh hưởng của môn Bóng chuyền đối với sức khoẻ và xã hội; Kế hoạch tập luyện môn Bóng chuyền',
+            totalPeriods: 2,
+            yccd: 'Phân tích được vai trò, tác dụng của môn Bóng chuyền đối với sức khỏe thể chất, tinh thần và đời sống xã hội; xây dựng được kế hoạch tập luyện cá nhân phù hợp.'
+          },
+          {
+            id: 'cd1_b2',
+            title: 'Bài 2. Một số điều luật thi đấu và phương pháp trọng tài môn Bóng chuyền',
+            totalPeriods: 3,
+            yccd: 'Nắm vững một số điều luật cơ bản trong thi đấu bóng chuyền (sân bãi, lưới, chạm bóng, lỗi vị trí, phát bóng) và thực hiện được các kí hiệu trọng tài cơ bản.'
+          }
+        ]
+      },
+      {
+        topicId: 'cd_2',
+        topicName: 'Chủ đề 2: Kĩ thuật phát bóng (16 tiết)',
+        lessons: [
+          {
+            id: 'cd2_b1',
+            title: 'Bài 1. Kĩ thuật phát bóng thấp tay nghiêng mình',
+            totalPeriods: 8,
+            yccd: 'Thực hiện đúng tư thế chuẩn bị, tung bóng, vung tay đánh bóng và giữ thăng bằng sau khi phát bóng thấp tay nghiêng mình; đưa bóng qua lưới đúng khu vực quy định.'
+          },
+          {
+            id: 'cd2_b2',
+            title: 'Bài 2. Kĩ thuật phát bóng cao tay nghiêng mình',
+            totalPeriods: 8,
+            yccd: 'Thực hiện được kĩ thuật phát bóng cao tay nghiêng mình đúng nhịp điệu (tung bóng, ưỡn thân, vung tay đánh bóng trên cao), đảm bảo lực và độ chính xác.'
+          }
+        ]
+      },
+      {
+        topicId: 'cd_3',
+        topicName: 'Chủ đề 3: Phối hợp kĩ thuật (12 tiết)',
+        lessons: [
+          {
+            id: 'cd3_b1',
+            title: 'Bài 1. Phối hợp di chuyển chuyển bóng thấp tay bằng hai tay trước mặt',
+            totalPeriods: 6,
+            yccd: 'Phối hợp nhịp nhàng giữa các bước di chuyển (bước trượt, bước chéo, bước chạy) với tư thế dừng và kĩ thuật đệm bóng thấp tay bằng hai tay trước mặt ổn định, chính xác.'
+          },
+          {
+            id: 'cd3_b2',
+            title: 'Bài 2. Phối hợp di chuyển chuyển bóng cao tay bằng hai tay trước mặt',
+            totalPeriods: 6,
+            yccd: 'Phối hợp linh hoạt di chuyển đến điểm rơi và thực hiện kĩ thuật chuyền bóng cao tay bằng hai tay trước mặt đúng hình tay, điểm tiếp xúc bóng và hướng chuyền.'
+          }
+        ]
+      },
+      {
+        topicId: 'cd_4',
+        topicName: 'Chủ đề 4: Chiến thuật thi đấu (30 tiết)',
+        lessons: [
+          {
+            id: 'cd4_b1',
+            title: 'Bài 1. Chiến thuật tấn công đội hình 1 - 5',
+            totalPeriods: 14,
+            yccd: 'Hiểu rõ sơ đồ, nhiệm vụ từng vị trí và phối hợp triển khai được chiến thuật tấn công đội hình 1 - 5 (1 chuyền hai, 5 tay đập) trong tập luyện và đấu tập.'
+          },
+          {
+            id: 'cd4_b2',
+            title: 'Bài 2. Chiến thuật phòng thủ đội hình số 6 lùi',
+            totalPeriods: 16,
+            yccd: 'Nắm vững nguyên lí phòng thủ bọc lót và thực hiện được đội hình phòng thủ số 6 lùi (vị trí số 6 lùi sâu bảo vệ cuối sân) trước các tình huống tấn công của đối phương.'
+          }
+        ]
+      },
+      {
+        topicId: 'kt_dg',
+        topicName: 'Kiểm tra, đánh giá môn Bóng chuyền (7 tiết)',
+        lessons: [
+          {
+            id: 'kt_1',
+            title: 'Kiểm tra, đánh giá định kì và tổng kết môn Bóng chuyền',
+            totalPeriods: 7,
+            yccd: 'Đánh giá mức độ nắm vững kiến thức, kĩ thuật phát bóng, phối hợp di chuyển chuyền bóng và vận dụng chiến thuật trong thi đấu bóng chuyền.'
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. TRẠNG THÁI ỨNG DỤNG & GIÁO ÁN MẪU CHUẨN 5512
+    // =========================================================================
+    const STORAGE_DRAFT_KEY = 'eduplan_5512_current_draft_v4';
+    const STORAGE_REPO_KEY = 'eduplan_5512_repo_v4';
+    const STORAGE_DRIVE_URL_KEY = 'eduplan_5512_drive_url';
+
+    function getDefaultPlan() {
+      return {
+        schoolName: 'TRƯỜNG THPT CHÂU HƯNG',
+        departmentName: 'TỔ: GIÁO DỤC THỂ CHẤT - GDQP&AN',
+        teacherName: 'Nguyễn Văn An',
+        subjectName: 'Giáo dục thể chất (Bóng chuyền)',
+        gradeLevel: '12',
+        lessonTitle: 'Bài 1. Kĩ thuật phát bóng thấp tay nghiêng mình (Tiết 1/8)',
+        periodCount: 1,
+        layoutStyle: 'linear',
+        objKnowledge: '- Biết được cấu trúc động tác và tác dụng của kĩ thuật phát bóng thấp tay nghiêng mình trong thi đấu bóng chuyền.\n- Nắm được các bước thực hiện: tư thế chuẩn bị, tung bóng, vung tay đánh bóng và kết thúc giữ thăng bằng.',
+        objGeneralComp: '- Tự chủ và tự học: Chủ động quan sát tranh ảnh, video kĩ thuật mẫu và tự điều chỉnh động tác của bản thân.\n- Giao tiếp và hợp tác: Biết phối hợp theo cặp, theo nhóm trong quá trình nhặt bóng, sửa sai và hỗ trợ bạn tập luyện.',
+        objSpecificComp: '- Năng lực chăm sóc sức khỏe: Biết khởi động kĩ các khớp cổ tay, khuỷu tay, khớp vai và cột sống trước khi thực hiện động tác vung tay đánh bóng.\n- Năng lực vận động cơ bản: Thực hiện bước đầu đúng biên độ động tác mô phỏng và phát bóng thấp tay nghiêng mình ở cự li gần (6m) qua lưới.',
+        objDigitalAiComp: '- Năng lực số: Sử dụng điện thoại thông minh quay video chế độ quay chậm (Slow-motion) động tác phát bóng của bản thân và bạn tập để đối chiếu với góc độ vung tay chuẩn.\n- Năng lực AI: Biết sử dụng công cụ AI phân tích tư thế hoặc chatbot trợ lí học tập để tra cứu lỗi thường gặp (tung bóng lệch, gập khuỷu tay) và nhận gợi ý bài tập bổ trợ cá nhân hóa.',
+        objQualities: '- Chăm chỉ, kiên trì lặp lại động tác để hình thành kĩ năng vận động chuẩn xác.\n- Trung thực trong tự đánh giá kết quả tập luyện và có tinh thần trách nhiệm giữ gìn dụng cụ, sân tập.',
+        equipTeacher: '- Giáo án, còi, đồng hồ bấm giờ, 15 - 20 quả bóng chuyền, sân bóng chuyền tiêu chuẩn có căng lưới.\n- Tranh trực quan kĩ thuật phát bóng thấp tay nghiêng mình; máy tính bảng/điện thoại cài ứng dụng phân tích chuyển động.',
+        equipStudent: '- Trang phục thể thao gọn gàng, giày bata hoặc giày chuyên dụng bóng chuyền.\n- Điện thoại thông minh (theo nhóm 4 - 5 HS) phục vụ ghi hình phân tích động tác.',
+        reflectionNote: 'Học sinh tích cực tham gia luyện tập; một số em nữ cần lưu ý động tác xoay hông kết hợp đánh tay để tăng lực đưa bóng qua lưới.',
+        approverTitle: 'TỔ TRƯỞNG CHUYÊN MÔN',
+        approverName: 'Trần Minh Tuấn',
+        approvalDate: 'Ngày ..... tháng ..... năm 20...',
+        activities: [
+          {
+            id: 'act_1',
+            title: 'Hoạt động 1: Mở đầu (Khởi động & Xác định nhiệm vụ học tập)',
+            duration: 8,
+            objective: '- Làm nóng cơ thể, tăng dần nhịp tim, kéo giãn hệ cơ - khớp nhằm phòng tránh chấn thương.\n- Tạo tâm thế hứng khởi và giúp học sinh nhận diện mục tiêu tiết học đầu tiên của kĩ thuật phát bóng thấp tay nghiêng mình.',
+            content: '- Nhận lớp, kiểm tra sĩ số, sức khỏe học sinh và phổ biến mục tiêu tiết 1/8.\n- Khởi động chung (xoay các khớp, ép dọc, ép ngang) và khởi động chuyên môn (chạy bước nhỏ, nâng cao đùi, di chuyển ngang, mô phỏng động tác xoay vai đánh tay).\n- Trò chơi vận động bổ trợ: "Chuyền bóng tiếp sức qua đầu".',
+            product: '- Học sinh hoàn thành bài khởi động tích cực, đúng biên độ; sẵn sàng bước vào nội dung học kĩ thuật mới.',
+            step1: '- GV tập hợp lớp thành 4 hàng ngang, nhận lớp, hỏi thăm tình hình sức khỏe HS.\n- GV nêu ngắn gọn mục tiêu tiết 1/8 và giao nhiệm vụ cho cán sự lớp điều khiển khởi động.',
+            step2: '- Cán sự lớp điều khiển cả lớp giãn cách một sải tay thực hiện bài khởi động chung (2 lần x 8 nhịp/động tác) và chạy khởi động chuyên môn.\n- HS tham gia trò chơi vận động theo tổ dưới sự điều hành của GV.',
+            step3: '- GV quan sát, nhắc nhở những HS khởi động chưa tích cực hoặc thực hiện chưa đủ biên độ các khớp cổ tay, khớp vai.',
+            step4: '- GV nhận xét nhanh phần khởi động, biểu dương tổ thực hiện tốt và chuyển đội hình sang phần hình thành kiến thức mới.'
+          },
+          {
+            id: 'act_2',
+            title: 'Hoạt động 2: Hình thành kiến thức mới (Phân tích & Làm mẫu kĩ thuật)',
+            duration: 10,
+            objective: '- Học sinh nắm được cấu trúc kĩ thuật phát bóng thấp tay nghiêng mình gồm 4 giai đoạn: Tư thế chuẩn bị, Tung bóng, Đánh bóng và Kết thúc.\n- Phân biệt được điểm khác nhau giữa phát bóng thấp tay trước mặt và phát bóng thấp tay nghiêng mình.',
+            content: '- Quan sát tranh kĩ thuật và động tác làm mẫu của GV (toàn phần và phân đoạn).\n- Phân tích trọng tâm kĩ thuật: Vai trái hướng lưới (với người thuận tay phải), tay trái tung bóng cao khoảng 30–40cm trước thân, tay phải vung từ dưới lên trên ra trước đánh vào phần sau dưới của bóng bằng bàn tay mở hoặc nắm hờ.',
+            product: '- Câu trả lời của HS về 4 giai đoạn kĩ thuật và 2 – 3 HS thực hiện thử động tác mô phỏng không bóng trước lớp.',
+            step1: '- GV cho HS quan sát tranh/video mẫu trên máy tính bảng, sau đó trực tiếp làm mẫu chuẩn 2 lần (1 lần toàn phần, 1 lần chậm kết hợp giải thích).\n- GV đặt câu hỏi: "Khi tiếp xúc bóng, bàn tay và cánh tay đánh bóng cần giữ trạng thái như thế nào để bóng bay ổn định qua lưới?"',
+            step2: '- HS quan sát tập trung, thảo luận nhanh theo cặp đôi trong 1 phút và xung phong trả lời.\n- Đại diện 2 HS lên thực hiện thử động tác không bóng theo nhịp đếm của GV.',
+            step3: '- GV mời các HS khác nhận xét động tác làm thử của bạn về tư thế chân, hướng vai và độ thẳng của tay đánh bóng.',
+            step4: '- GV chốt lại các điểm mấu chốt cần nhớ và những sai lầm thường gặp (tung bóng quá cao/xa thân, gập khuỷu tay khi đánh bóng).'
+          },
+          {
+            id: 'act_3',
+            title: 'Hoạt động 3: Luyện tập (Thực hành kĩ thuật theo cấp độ)',
+            duration: 20,
+            objective: '- Học sinh bước đầu hình thành cảm giác bóng và thực hiện được kĩ thuật phát bóng thấp tay nghiêng mình từ cự li 6m qua lưới.\n- Biết sử dụng công cụ số/AI để tự phát hiện và sửa lỗi kĩ thuật trong nhóm.',
+            content: '- Bài tập 1 (4 phút): Tập mô phỏng không bóng tại chỗ theo nhịp hô của GV và nhóm trưởng.\n- Bài tập 2 (6 phút): Tung bóng và đánh bóng tại chỗ vào tường hoặc cho bạn đối diện cách 5–6m (chưa qua lưới).\n- Bài tập 3 (10 phút): Chia nhóm phát bóng qua lưới từ vạch 6m; các nhóm dùng điện thoại quay chậm 1–2 lượt phát của thành viên và hỏi AI cách khắc phục lỗi.',
+            product: '- Mỗi học sinh thực hiện được ít nhất 8–10 quả phát bóng qua lưới ở cự li 6m và ghi nhận 1 điểm cần cải thiện từ video phân tích nhóm.',
+            step1: '- GV phổ biến nội dung, cự li, phương pháp luân phiên nhặt bóng và phân công khu vực tập luyện cho 4 nhóm.\n- GV hướng dẫn các nhóm cách đặt góc quay ngang để ghi lại quỹ đạo vung tay.',
+            step2: '- HS luyện tập lần lượt từ bài tập 1 đến bài tập 3 theo sự điều hành của nhóm trưởng.\n- Các thành viên luân phiên phát bóng – nhặt bóng – quay video chậm và đối chiếu với tiêu chí chuẩn.',
+            step3: '- GV di chuyển bao quát các nhóm, trực tiếp sửa sai tư thế đứng và điểm tiếp xúc bóng cho từng HS; khuyến khích HS trình bày kết quả tự soi lỗi qua video.',
+            step4: '- GV tập hợp lớp, đánh giá chung mức độ hoàn thành kĩ thuật của các nhóm và lưu ý điều chỉnh lực đánh cho phần vận dụng.'
+          },
+          {
+            id: 'act_4',
+            title: 'Hoạt động 4: Vận dụng & Kết thúc (Thi đấu tiếp sức & Hồi tĩnh)',
+            duration: 7,
+            objective: '- Vận dụng kĩ thuật phát bóng thấp tay nghiêng mình trong tình huống thi đua có áp lực tâm lí.\n- Đưa cơ thể trở về trạng thái hồi tĩnh, củng cố kiến thức và giao nhiệm vụ tự tập ở nhà.',
+            content: '- Trò chơi vận động/thi đua: "Phát bóng trúng ô mục tiêu" giữa 4 tổ (mỗi HS phát 2 quả từ vạch 6m qua lưới, tính điểm theo ô rơi).\n- Thả lỏng tích cực (rũ tay chân, hít thở sâu, căng cơ nhẹ).\n- Nhận xét tiết học, dặn dò luyện tập tại nhà.',
+            product: '- Kết quả điểm thi đua của 4 tổ; học sinh thực hiện đầy đủ các động tác thả lỏng và nắm nhiệm vụ chuẩn bị cho Tiết 2/8.',
+            step1: '- GV phổ biến luật thi đua "Phát bóng trúng ô mục tiêu" và yêu cầu tự tập bổ trợ tại nhà.\n- GV hướng dẫn bài tập thả lỏng hồi tĩnh sau vận động.',
+            step2: '- Các tổ hào hứng tham gia thi đua phát bóng tính điểm.\n- Sau thi đua, cả lớp đứng tại chỗ thực hiện động tác thả lỏng hít thở sâu theo nhịp đếm.',
+            step3: '- GV công bố điểm số các tổ, tuyên dương tổ có tỉ lệ phát bóng qua lưới cao nhất và tinh thần cổ vũ văn minh.',
+            step4: '- GV tổng kết nội dung cốt lõi của tiết học, nhắc nhở HS tự tập động tác tung bóng ổn định tại nhà và hô "Giải tán!".'
+          }
+        ]
+      };
+    }
+
+    let currentPlan = getDefaultPlan();
+
+    // =========================================================================
+    // 3. KHỞI TẠO & ĐỒNG BỘ GIAO DIỆN
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      initCurriculumSelectors();
+      loadDraftSafely();
+      populateFormFromPlan();
+      renderActivitiesEditor();
+      renderPreview();
+      updateDurationIndicator();
+      updateSavedCountBadge();
+    });
+
+    function initCurriculumSelectors() {
+      const topicSelect = document.getElementById('vbTopicSelect');
+      topicSelect.innerHTML = VOLLEYBALL_12_CURRICULUM.map((t, idx) =>
+        `<option value="${idx}">${t.topicName}</option>`
+      ).join('');
+      populateLessonsForTopic(0, false);
+    }
+
+    function populateLessonsForTopic(topicIdx, applyToForm = true) {
+      const topic = VOLLEYBALL_12_CURRICULUM[topicIdx] || VOLLEYBALL_12_CURRICULUM[0];
+      const lessonSelect = document.getElementById('vbLessonSelect');
+      lessonSelect.innerHTML = topic.lessons.map((l, idx) =>
+        `<option value="${idx}">${l.title} (${l.totalPeriods} tiết)</option>`
+      ).join('');
+      populatePeriodsForLesson(topicIdx, 0, applyToForm);
+    }
+
+    function populatePeriodsForLesson(topicIdx, lessonIdx, applyToForm = true) {
+      const topic = VOLLEYBALL_12_CURRICULUM[topicIdx] || VOLLEYBALL_12_CURRICULUM[0];
+      const lesson = topic.lessons[lessonIdx] || topic.lessons[0];
+      const periodSelect = document.getElementById('vbPeriodIndexSelect');
+      let opts = '';
+      for (let i = 1; i <= lesson.totalPeriods; i++) {
+        opts += `<option value="${i}">Tiết ${i}/${lesson.totalPeriods}</option>`;
+      }
+      periodSelect.innerHTML = opts;
+
+      if (applyToForm) {
+        applySelectedCurriculumLesson(topicIdx, lessonIdx, 1);
+      } else {
+        updateOutlineHint(lesson, 1);
+      }
+    }
+
+    function onTopicChange() {
+      const topicIdx = parseInt(document.getElementById('vbTopicSelect').value, 10) || 0;
+      populateLessonsForTopic(topicIdx, true);
+    }
+
+    function onLessonChange() {
+      const topicIdx = parseInt(document.getElementById('vbTopicSelect').value, 10) || 0;
+      const lessonIdx = parseInt(document.getElementById('vbLessonSelect').value, 10) || 0;
+      populatePeriodsForLesson(topicIdx, lessonIdx, true);
+    }
+
+    function onPeriodIndexChange() {
+      const topicIdx = parseInt(document.getElementById('vbTopicSelect').value, 10) || 0;
+      const lessonIdx = parseInt(document.getElementById('vbLessonSelect').value, 10) || 0;
+      const periodNum = parseInt(document.getElementById('vbPeriodIndexSelect').value, 10) || 1;
+      applySelectedCurriculumLesson(topicIdx, lessonIdx, periodNum);
+    }
+
+    function applySelectedCurriculumLesson(topicIdx, lessonIdx, periodNum) {
+      const topic = VOLLEYBALL_12_CURRICULUM[topicIdx];
+      const lesson = topic.lessons[lessonIdx];
+      currentPlan.subjectName = 'Giáo dục thể chất (Bóng chuyền)';
+      currentPlan.gradeLevel = '12';
+      currentPlan.periodCount = 1; // Luôn soạn theo từng tiết riêng lẻ 45 phút
+      currentPlan.lessonTitle = lesson.totalPeriods > 1
+        ? `${lesson.title} (Tiết ${periodNum}/${lesson.totalPeriods})`
+        : lesson.title;
+
+      document.getElementById('subjectName').value = currentPlan.subjectName;
+      document.getElementById('gradeLevel').value = currentPlan.gradeLevel;
+      document.getElementById('periodCount').value = 1;
+      document.getElementById('lessonTitle').value = currentPlan.lessonTitle;
+
+      updateOutlineHint(lesson, periodNum);
+      syncFromInputs();
+      showToast(`Đã chọn soạn Tiết ${periodNum}/${lesson.totalPeriods} (45 phút)`);
+    }
+
+    function updateOutlineHint(lesson, periodNum) {
+      const hint = document.getElementById('vbOutlineHint');
+      if (hint) {
+        hint.textContent = `Đề cương: ${lesson.totalPeriods} tiết • Đang soạn Tiết ${periodNum}/${lesson.totalPeriods} (45 phút)`;
+      }
+    }
+
+    function loadDraftSafely() {
+      try {
+        const raw = localStorage.getItem(STORAGE_DRAFT_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            currentPlan = { ...getDefaultPlan(), ...parsed };
+            if (!Array.isArray(currentPlan.activities) || currentPlan.activities.length === 0) {
+              currentPlan.activities = getDefaultPlan().activities;
+            }
+          }
+        }
+      } catch (e) {
+        currentPlan = getDefaultPlan();
+      }
+    }
+
+    function saveDraftSafely() {
+      try {
+        localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(currentPlan));
+      } catch (e) {
+        // Bỏ qua nếu bộ nhớ đầy
+      }
+    }
+
+    function populateFormFromPlan() {
+      document.getElementById('schoolName').value = currentPlan.schoolName || '';
+      document.getElementById('departmentName').value = currentPlan.departmentName || '';
+      document.getElementById('teacherName').value = currentPlan.teacherName || '';
+      document.getElementById('subjectName').value = currentPlan.subjectName || '';
+      document.getElementById('gradeLevel').value = currentPlan.gradeLevel || '';
+      document.getElementById('lessonTitle').value = currentPlan.lessonTitle || '';
+      document.getElementById('periodCount').value = currentPlan.periodCount || 1;
+      document.getElementById('layoutStyleSelect').value = currentPlan.layoutStyle || 'linear';
+
+      document.getElementById('objKnowledge').value = currentPlan.objKnowledge || '';
+      document.getElementById('objGeneralComp').value = currentPlan.objGeneralComp || '';
+      document.getElementById('objSpecificComp').value = currentPlan.objSpecificComp || '';
+      document.getElementById('objDigitalAiComp').value = currentPlan.objDigitalAiComp || '';
+      document.getElementById('objQualities').value = currentPlan.objQualities || '';
+
+      document.getElementById('equipTeacher').value = currentPlan.equipTeacher || '';
+      document.getElementById('equipStudent').value = currentPlan.equipStudent || '';
+
+      document.getElementById('reflectionNote').value = currentPlan.reflectionNote || '';
+      document.getElementById('approverTitle').value = currentPlan.approverTitle || 'TỔ TRƯỞNG CHUYÊN MÔN';
+      document.getElementById('approverName').value = currentPlan.approverName || '';
+      document.getElementById('approvalDate').value = currentPlan.approvalDate || 'Ngày ..... tháng ..... năm 20...';
+    }
+
+    function syncFromInputs() {
+      currentPlan.schoolName = document.getElementById('schoolName').value;
+      currentPlan.departmentName = document.getElementById('departmentName').value;
+      currentPlan.teacherName = document.getElementById('teacherName').value;
+      currentPlan.subjectName = document.getElementById('subjectName').value;
+      currentPlan.gradeLevel = document.getElementById('gradeLevel').value;
+      currentPlan.lessonTitle = document.getElementById('lessonTitle').value;
+      currentPlan.periodCount = Math.max(1, parseInt(document.getElementById('periodCount').value, 10) || 1);
+      currentPlan.layoutStyle = document.getElementById('layoutStyleSelect').value;
+
+      currentPlan.objKnowledge = document.getElementById('objKnowledge').value;
+      currentPlan.objGeneralComp = document.getElementById('objGeneralComp').value;
+      currentPlan.objSpecificComp = document.getElementById('objSpecificComp').value;
+      currentPlan.objDigitalAiComp = document.getElementById('objDigitalAiComp').value;
+      currentPlan.objQualities = document.getElementById('objQualities').value;
+
+      currentPlan.equipTeacher = document.getElementById('equipTeacher').value;
+      currentPlan.equipStudent = document.getElementById('equipStudent').value;
+
+      currentPlan.reflectionNote = document.getElementById('reflectionNote').value;
+      currentPlan.approverTitle = document.getElementById('approverTitle').value;
+      currentPlan.approverName = document.getElementById('approverName').value;
+      currentPlan.approvalDate = document.getElementById('approvalDate').value;
+
+      saveDraftSafely();
+      renderPreview();
+      updateDurationIndicator();
+    }
+
+    function renderActivitiesEditor() {
+      const container = document.getElementById('activitiesContainer');
+      container.innerHTML = currentPlan.activities.map((act, idx) => `
+        <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input type="text" value="${escapeAttr(act.title)}" oninput="updateActivityField(${idx}, 'title', this.value)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900" />
+            <div class="flex items-center gap-1.5">
+              <input type="number" min="1" max="180" value="${act.duration}" oninput="updateActivityField(${idx}, 'duration', parseInt(this.value, 10) || 0)" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-center text-blue-700" />
+              <span class="text-[11px] font-medium text-slate-600">phút</span>
+              ${currentPlan.activities.length > 1 ? `
+                <button onclick="removeActivity(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer" title="Xóa hoạt động">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">a) Mục tiêu</label>
+              <textarea rows="2" oninput="updateActivityField(${idx}, 'objective', this.value)" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">${escapeHtml(act.objective)}</textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">b) Nội dung</label>
+              <textarea rows="2" oninput="updateActivityField(${idx}, 'content', this.value)" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">${escapeHtml(act.content)}</textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">c) Sản phẩm</label>
+              <textarea rows="2" oninput="updateActivityField(${idx}, 'product', this.value)" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">${escapeHtml(act.product)}</textarea>
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-1.5">
+              <p class="text-[11px] font-bold text-slate-700">d) Tổ chức thực hiện (4 bước)</p>
+              <div>
+                <label class="block text-[10px] font-semibold text-blue-700">Bước 1: Chuyển giao nhiệm vụ</label>
+                <textarea rows="2" oninput="updateActivityField(${idx}, 'step1', this.value)" class="w-full rounded border border-slate-200 p-1.5 text-xs">${escapeHtml(act.step1)}</textarea>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-emerald-700">Bước 2: Thực hiện nhiệm vụ</label>
+                <textarea rows="2" oninput="updateActivityField(${idx}, 'step2', this.value)" class="w-full rounded border border-slate-200 p-1.5 text-xs">${escapeHtml(act.step2)}</textarea>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-amber-700">Bước 3: Báo cáo, thảo luận</label>
+                <textarea rows="2" oninput="updateActivityField(${idx}, 'step3', this.value)" class="w-full rounded border border-slate-200 p-1.5 text-xs">${escapeHtml(act.step3)}</textarea>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-purple-700">Bước 4: Kết luận, nhận định</label>
+                <textarea rows="2" oninput="updateActivityField(${idx}, 'step4', this.value)" class="w-full rounded border border-slate-200 p-1.5 text-xs">${escapeHtml(act.step4)}</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateActivityField(index, field, value) {
+      if (currentPlan.activities[index]) {
+        currentPlan.activities[index][field] = value;
+        saveDraftSafely();
+        renderPreview();
+        updateDurationIndicator();
+      }
+    }
+
+    function addActivity() {
+      const nextNum = currentPlan.activities.length + 1;
+      currentPlan.activities.push({
+        id: 'act_' + Date.now(),
+        title: `Hoạt động ${nextNum}: Hoạt động bổ sung`,
+        duration: 5,
+        objective: '- Nêu mục tiêu hoạt động.',
+        content: '- Nêu nội dung hoạt động.',
+        product: '- Nêu sản phẩm học tập của học sinh.',
+        step1: '- Giáo viên giao nhiệm vụ cho học sinh.',
+        step2: '- Học sinh thực hiện nhiệm vụ.',
+        step3: '- Học sinh báo cáo, trao đổi kết quả.',
+        step4: '- Giáo viên nhận xét, chốt kiến thức.'
+      });
+      renderActivitiesEditor();
+      syncFromInputs();
+    }
+
+    function removeActivity(index) {
+      currentPlan.activities.splice(index, 1);
+      renderActivitiesEditor();
+      syncFromInputs();
+    }
+
+    function updateDurationIndicator() {
+      const totalMins = currentPlan.activities.reduce((sum, a) => sum + (Number(a.duration) || 0), 0);
+      const targetMins = (Number(currentPlan.periodCount) || 1) * 45;
+      const badge = document.getElementById('durationBadge');
+      const text = document.getElementById('durationText');
+
+      if (totalMins === targetMins) {
+        badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        text.textContent = `Tổng: ${totalMins} / ${targetMins} phút (Chuẩn ${currentPlan.periodCount} tiết)`;
+      } else if (totalMins < targetMins) {
+        badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        text.textContent = `Tổng: ${totalMins} / ${targetMins} phút (Thiếu ${targetMins - totalMins}p)`;
+      } else {
+        badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+        text.textContent = `Tổng: ${totalMins} / ${targetMins} phút (Dư ${totalMins - targetMins}p)`;
+      }
+    }
+
+    // =========================================================================
+    // 4. HIỂN THỊ BẢN XEM TRƯỚC A4 CHUẨN THỂ THỨC
+    // =========================================================================
+    function formatMultilineHtml(text) {
+      if (!text || !text.trim()) return '<p><em>(Chưa nhập nội dung)</em></p>';
+      return text
+        .split('\n')
+        .filter(line => line.trim() !== '')
+        .map(line => `<p style="text-align: justify; margin: 2pt 0;">${escapeHtml(line)}</p>`)
+        .join('');
+    }
+
+    function renderPreview() {
+      const p = currentPlan;
+      const paper = document.getElementById('previewPaper');
+
+      const activitiesHtml = p.activities.map(act => {
+        const headerHtml = `<p style="font-weight: bold; margin-top: 8pt; margin-bottom: 3pt;">${escapeHtml(act.title)} (${act.duration} phút)</p>`;
+        const bodyIntro = `
+          <p style="margin: 2pt 0;"><strong>a) Mục tiêu:</strong></p>
+          ${formatMultilineHtml(act.objective)}
+          <p style="margin: 2pt 0;"><strong>b) Nội dung:</strong></p>
+          ${formatMultilineHtml(act.content)}
+          <p style="margin: 2pt 0;"><strong>c) Sản phẩm:</strong></p>
+          ${formatMultilineHtml(act.product)}
+          <p style="margin: 2pt 0;"><strong>d) Tổ chức thực hiện:</strong></p>
+        `;
+
+        if (p.layoutStyle === 'table') {
+          return `
+            ${headerHtml}
+            ${bodyIntro}
+            <table class="plan-table">
+              <thead>
+                <tr>
+                  <th style="width: 50%;">HOẠT ĐỘNG CỦA GIÁO VIÊN</th>
+                  <th style="width: 50%;">HOẠT ĐỘNG CỦA HỌC SINH</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <p><strong>Bước 1: Chuyển giao nhiệm vụ</strong></p>
+                    ${formatMultilineHtml(act.step1)}
+                    <p style="margin-top:4pt;"><strong>Bước 3: Báo cáo, thảo luận</strong></p>
+                    ${formatMultilineHtml(act.step3)}
+                    <p style="margin-top:4pt;"><strong>Bước 4: Kết luận, nhận định</strong></p>
+                    ${formatMultilineHtml(act.step4)}
+                  </td>
+                  <td>
+                    <p><strong>Bước 2: Thực hiện nhiệm vụ</strong></p>
+                    ${formatMultilineHtml(act.step2)}
+                    <p style="margin-top:4pt;">- Tham gia báo cáo, trao đổi, tự đánh giá và tiếp thu nhận xét của giáo viên.</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          `;
+        }
+
+        return `
+          ${headerHtml}
+          ${bodyIntro}
+          <p style="margin: 2pt 0;"><em>- Bước 1: Chuyển giao nhiệm vụ:</em></p>
+          ${formatMultilineHtml(act.step1)}
+          <p style="margin: 2pt 0;"><em>- Bước 2: Thực hiện nhiệm vụ:</em></p>
+          ${formatMultilineHtml(act.step2)}
+          <p style="margin: 2pt 0;"><em>- Bước 3: Báo cáo, thảo luận:</em></p>
+          ${formatMultilineHtml(act.step3)}
+          <p style="margin: 2pt 0;"><em>- Bước 4: Kết luận, nhận định:</em></p>
+          ${formatMultilineHtml(act.step4)}
+        `;
+      }).join('');
+
+      paper.innerHTML = `
+        <!-- TIÊU ĐỀ ĐẦU TRANG: TRÁI (TRƯỜNG, TỔ CHUYÊN MÔN, HỌ TÊN GV CĂN GIỮA ĐỒNG TRỤC) - PHẢI (QUỐC HIỆU 1 DÒNG) -->
+        <table style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 12pt;">
+          <tr>
+            <td style="width: 44%; vertical-align: top; text-align: center; border: none; padding: 0 4pt 0 0;">
+              <div style="font-weight: bold; font-size: 11.5pt; text-transform: uppercase;">${escapeHtml(p.schoolName || 'TRƯỜNG THPT ...')}</div>
+              <div style="font-weight: bold; font-size: 11.5pt; text-transform: uppercase; margin-top: 2pt;">${escapeHtml(p.departmentName || 'TỔ CHUYÊN MÔN')}</div>
+              <div style="width: 45%; height: 1px; background: #000; margin: 3pt auto 4pt auto;"></div>
+              <div style="font-size: 12pt; font-style: italic;">Họ và tên giáo viên: <strong>${escapeHtml(p.teacherName || '....................')}</strong></div>
+            </td>
+            <td style="width: 56%; vertical-align: top; text-align: center; border: none; padding: 0 0 0 4pt;">
+              <div style="font-weight: bold; font-size: 11pt; white-space: nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+              <div style="font-weight: bold; font-size: 12pt; margin-top: 2pt;">Độc lập - Tự do - Hạnh phúc</div>
+              <div style="width: 48%; height: 1px; background: #000; margin: 3pt auto 0 auto;"></div>
+            </td>
+          </tr>
+        </table>
+
+        <!-- TÊN KẾ HOẠCH BÀI DẠY -->
+        <div style="text-align: center; margin: 10pt 0 12pt 0;">
+          <div style="font-weight: bold; font-size: 14pt; text-transform: uppercase;">KẾ HOẠCH BÀI DẠY</div>
+          <div style="font-weight: bold; font-size: 13pt; margin-top: 4pt;">TÊN BÀI DẠY: ${escapeHtml((p.lessonTitle || '').toUpperCase())}</div>
+          <div style="font-size: 12.5pt; margin-top: 3pt;">Môn học/Hoạt động giáo dục: <strong>${escapeHtml(p.subjectName)}</strong>; Lớp: <strong>${escapeHtml(p.gradeLevel)}</strong></div>
+          <div style="font-size: 12.5pt; margin-top: 2pt;">Thời gian thực hiện: <strong>(${p.periodCount} tiết)</strong></div>
+        </div>
+
+        <!-- I. MỤC TIÊU -->
+        <p style="font-weight: bold; font-size: 13pt; margin-top: 8pt;">I. MỤC TIÊU</p>
+        <p style="font-weight: bold;">1. Về kiến thức:</p>
+        ${formatMultilineHtml(p.objKnowledge)}
+
+        <p style="font-weight: bold; margin-top: 4pt;">2. Về năng lực:</p>
+        <p style="font-weight: bold; font-style: italic;">a) Năng lực chung:</p>
+        ${formatMultilineHtml(p.objGeneralComp)}
+        <p style="font-weight: bold; font-style: italic;">b) Năng lực đặc thù:</p>
+        ${formatMultilineHtml(p.objSpecificComp)}
+        <p style="font-weight: bold; font-style: italic;">c) Năng lực số và năng lực AI:</p>
+        ${formatMultilineHtml(p.objDigitalAiComp)}
+
+        <p style="font-weight: bold; margin-top: 4pt;">3. Về phẩm chất:</p>
+        ${formatMultilineHtml(p.objQualities)}
+
+        <!-- II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU -->
+        <p style="font-weight: bold; font-size: 13pt; margin-top: 10pt;">II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU</p>
+        <p style="font-weight: bold;">1. Đối với giáo viên:</p>
+        ${formatMultilineHtml(p.equipTeacher)}
+        <p style="font-weight: bold;">2. Đối với học sinh:</p>
+        ${formatMultilineHtml(p.equipStudent)}
+
+        <!-- III. TIẾN TRÌNH DẠY HỌC -->
+        <p style="font-weight: bold; font-size: 13pt; margin-top: 10pt;">III. TIẾN TRÌNH DẠY HỌC</p>
+        ${activitiesHtml}
+
+        <!-- IV. RÚT KINH NGHIỆM -->
+        ${p.reflectionNote && p.reflectionNote.trim() ? `
+          <p style="font-weight: bold; font-size: 13pt; margin-top: 10pt;">IV. RÚT KINH NGHIỆM SAU TIẾT DẠY</p>
+          ${formatMultilineHtml(p.reflectionNote)}
+        ` : ''}
+
+        <!-- CỤM KÝ DUYỆT GIÁO ÁN CUỐI TRANG (CĂN GIỮA ĐỒNG TRỤC DỌC) -->
+        <table style="width: 100%; border-collapse: collapse; border: none; margin-top: 22pt; page-break-inside: avoid;">
+          <tr>
+            <td style="width: 50%; vertical-align: top; text-align: center; border: none; padding: 4pt;">
+              <div style="font-style: italic; font-size: 12pt;">${escapeHtml(p.approvalDate || 'Ngày ..... tháng ..... năm 20...')}</div>
+              <div style="font-weight: bold; font-size: 12.5pt; text-transform: uppercase; margin-top: 2pt;">${escapeHtml(p.approverTitle || 'TỔ TRƯỞNG CHUYÊN MÔN')}</div>
+              <div style="font-style: italic; font-size: 11.5pt;">(Ký và ghi rõ họ tên)</div>
+              <div style="height: 54pt;"></div>
+              <div style="font-weight: bold; font-size: 12.5pt;">${escapeHtml(p.approverName || '........................................')}</div>
+            </td>
+            <td style="width: 50%; vertical-align: top; text-align: center; border: none; padding: 4pt;">
+              <div style="font-style: italic; font-size: 12pt;">${escapeHtml(p.approvalDate || 'Ngày ..... tháng ..... năm 20...')}</div>
+              <div style="font-weight: bold; font-size: 12.5pt; text-transform: uppercase; margin-top: 2pt;">GIÁO VIÊN SOẠN BÀI</div>
+              <div style="font-style: italic; font-size: 11.5pt;">(Ký và ghi rõ họ tên)</div>
+              <div style="height: 54pt;"></div>
+              <div style="font-weight: bold; font-size: 12.5pt;">${escapeHtml(p.teacherName || '........................................')}</div>
+            </td>
+          </tr>
+        </table>
+      `;
+    }
+
+    // =========================================================================
+    // 5. TRÌNH TẠO FILE MICROSOFT WORD CHUẨN .DOCX (OPENXML THUẦN - KHÔNG PHỤ THUỘC CDN)
+    // =========================================================================
+    function xmlEscape(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function wParagraph(text, opts = {}) {
+      const {
+        bold = false,
+        italic = false,
+        size = 26, // 26 half-points = 13pt
+        align = 'both', // left, center, right, both
+        spaceBefore = 40,
+        spaceAfter = 40,
+        keepNext = false,
+        underline = false
+      } = opts;
+
+      const jc = align === 'justify' ? 'both' : align;
+      return `
+        <w:p>
+          <w:pPr>
+            <w:jc w:val="${jc}"/>
+            <w:spacing w:before="${spaceBefore}" w:after="${spaceAfter}" w:line="276" w:lineRule="auto"/>
+            ${keepNext ? '<w:keepNext/>' : ''}
+          </w:pPr>
+          <w:r>
+            <w:rPr>
+              <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>
+              ${bold ? '<w:b/><w:bCs/>' : ''}
+              ${italic ? '<w:i/><w:iCs/>' : ''}
+              ${underline ? '<w:u w:val="single"/>' : ''}
+              <w:sz w:val="${size}"/>
+              <w:szCs w:val="${size}"/>
+            </w:rPr>
+            <w:t xml:space="preserve">${xmlEscape(text)}</w:t>
+          </w:r>
+        </w:p>
+      `;
+    }
+
+    function wMultilineParagraphs(multilineText, opts = {}) {
+      if (!multilineText || !multilineText.trim()) {
+        return wParagraph('(Chưa nhập nội dung)', { ...opts, italic: true });
+      }
+      return multilineText
+        .split('\n')
+        .filter(l => l.trim() !== '')
+        .map(line => wParagraph(line.trim(), opts))
+        .join('');
+    }
+
+    function buildDocxDocumentXml(plan) {
+      let bodyXml = '';
+
+      // 1. Bảng đầu trang không viền: Cột trái (Trường, Tổ, Họ tên GV căn giữa đồng trục) | Cột phải (Quốc hiệu 1 dòng)
+      bodyXml += `
+        <w:tbl>
+          <w:tblPr>
+            <w:tblW w:w="9638" w:type="dxa"/>
+            <w:tblBorders>
+              <w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+            </w:tblBorders>
+          </w:tblPr>
+          <w:tblGrid>
+            <w:gridCol w:w="4240"/>
+            <w:gridCol w:w="5398"/>
+          </w:tblGrid>
+          <w:tr>
+            <w:tc>
+              <w:tcPr><w:tcW w:w="4240" w:type="dxa"/></w:tcPr>
+              ${wParagraph((plan.schoolName || 'TRƯỜNG THPT ...').toUpperCase(), { bold: true, size: 23, align: 'center', spaceBefore: 0, spaceAfter: 20 })}
+              ${wParagraph((plan.departmentName || 'TỔ CHUYÊN MÔN').toUpperCase(), { bold: true, size: 23, align: 'center', spaceBefore: 0, spaceAfter: 30, underline: true })}
+              ${wParagraph('Họ và tên giáo viên: ' + (plan.teacherName || '....................'), { italic: true, size: 24, align: 'center', spaceBefore: 20, spaceAfter: 0 })}
+            </w:tc>
+            <w:tc>
+              <w:tcPr><w:tcW w:w="5398" w:type="dxa"/></w:tcPr>
+              ${wParagraph('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { bold: true, size: 22, align: 'center', spaceBefore: 0, spaceAfter: 20 })}
+              ${wParagraph('Độc lập - Tự do - Hạnh phúc', { bold: true, size: 24, align: 'center', spaceBefore: 0, spaceAfter: 0, underline: true })}
+            </w:tc>
+          </w:tr>
+        </w:tbl>
+      `;
+
+      // 2. Tên kế hoạch bài dạy
+      bodyXml += wParagraph('KẾ HOẠCH BÀI DẠY', { bold: true, size: 28, align: 'center', spaceBefore: 180, spaceAfter: 60 });
+      bodyXml += wParagraph('TÊN BÀI DẠY: ' + (plan.lessonTitle || '').toUpperCase(), { bold: true, size: 26, align: 'center', spaceBefore: 40, spaceAfter: 40 });
+      bodyXml += wParagraph(`Môn học/Hoạt động giáo dục: ${plan.subjectName}; Lớp: ${plan.gradeLevel}`, { size: 25, align: 'center', spaceBefore: 20, spaceAfter: 20 });
+      bodyXml += wParagraph(`Thời gian thực hiện: (${plan.periodCount} tiết)`, { bold: true, size: 25, align: 'center', spaceBefore: 20, spaceAfter: 160 });
+
+      // 3. I. Mục tiêu
+      bodyXml += wParagraph('I. MỤC TIÊU', { bold: true, size: 26, align: 'left', spaceBefore: 120, spaceAfter: 40, keepNext: true });
+      bodyXml += wParagraph('1. Về kiến thức:', { bold: true, size: 26, align: 'left', spaceBefore: 40, spaceAfter: 20, keepNext: true });
+      bodyXml += wMultilineParagraphs(plan.objKnowledge);
+
+      bodyXml += wParagraph('2. Về năng lực:', { bold: true, size: 26, align: 'left', spaceBefore: 60, spaceAfter: 20, keepNext: true });
+      bodyXml += wParagraph('a) Năng lực chung:', { bold: true, italic: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 20, keepNext: true });
+      bodyXml += wMultilineParagraphs(plan.objGeneralComp);
+
+      bodyXml += wParagraph('b) Năng lực đặc thù:', { bold: true, italic: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 20, keepNext: true });
+      bodyXml += wMultilineParagraphs(plan.objSpecificComp);
+
+      bodyXml += wParagraph('c) Năng lực số và năng lực AI:', { bold: true, italic: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 20, keepNext: true });
+      bodyXml += wMultilineParagraphs(plan.objDigitalAiComp);
+
+      bodyXml += wParagraph('3. Về phẩm chất:', { bold: true, size: 26, align: 'left', spaceBefore: 60, spaceAfter: 20, keepNext: true });
+      bodyXml += wMultilineParagraphs(plan.objQualities);
+
+      // 4. II. Thiết bị dạy học và học liệu
+      bodyXml += wParagraph('II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU', { bold: true, size: 26, align: 'left', spaceBefore: 120, spaceAfter: 40, keepNext: true });
+      bodyXml += wParagraph('1. Đối với giáo viên:', { bold: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 20, keepNext: true });
+      bodyXml += wMultilineParagraphs(plan.equipTeacher);
+      bodyXml += wParagraph('2. Đối với học sinh:', { bold: true, size: 26, align: 'left', spaceBefore: 40, spaceAfter: 20, keepNext: true });
+      bodyXml += wMultilineParagraphs(plan.equipStudent);
+
+      // 5. III. Tiến trình dạy học
+      bodyXml += wParagraph('III. TIẾN TRÌNH DẠY HỌC', { bold: true, size: 26, align: 'left', spaceBefore: 120, spaceAfter: 40, keepNext: true });
+
+      plan.activities.forEach(act => {
+        bodyXml += wParagraph(`${act.title} (${act.duration} phút)`, { bold: true, size: 26, align: 'left', spaceBefore: 100, spaceAfter: 30, keepNext: true });
+        bodyXml += wParagraph('a) Mục tiêu:', { bold: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 20, keepNext: true });
+        bodyXml += wMultilineParagraphs(act.objective);
+
+        bodyXml += wParagraph('b) Nội dung:', { bold: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 20, keepNext: true });
+        bodyXml += wMultilineParagraphs(act.content);
+
+        bodyXml += wParagraph('c) Sản phẩm:', { bold: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 20, keepNext: true });
+        bodyXml += wMultilineParagraphs(act.product);
+
+        bodyXml += wParagraph('d) Tổ chức thực hiện:', { bold: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 20, keepNext: true });
+        bodyXml += wParagraph('- Bước 1: Chuyển giao nhiệm vụ:', { italic: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 10, keepNext: true });
+        bodyXml += wMultilineParagraphs(act.step1);
+
+        bodyXml += wParagraph('- Bước 2: Thực hiện nhiệm vụ:', { italic: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 10, keepNext: true });
+        bodyXml += wMultilineParagraphs(act.step2);
+
+        bodyXml += wParagraph('- Bước 3: Báo cáo, thảo luận:', { italic: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 10, keepNext: true });
+        bodyXml += wMultilineParagraphs(act.step3);
+
+        bodyXml += wParagraph('- Bước 4: Kết luận, nhận định:', { italic: true, size: 26, align: 'left', spaceBefore: 20, spaceAfter: 10, keepNext: true });
+        bodyXml += wMultilineParagraphs(act.step4);
+      });
+
+      // 6. IV. Rút kinh nghiệm
+      if (plan.reflectionNote && plan.reflectionNote.trim()) {
+        bodyXml += wParagraph('IV. RÚT KINH NGHIỆM SAU TIẾT DẠY', { bold: true, size: 26, align: 'left', spaceBefore: 120, spaceAfter: 40, keepNext: true });
+        bodyXml += wMultilineParagraphs(plan.reflectionNote);
+      }
+
+      // 7. Cụm ký duyệt giáo án cuối trang (căn giữa đồng trục dọc)
+      bodyXml += wParagraph('', { spaceBefore: 120, spaceAfter: 60 });
+      bodyXml += `
+        <w:tbl>
+          <w:tblPr>
+            <w:tblW w:w="9638" w:type="dxa"/>
+            <w:tblBorders>
+              <w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+              <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+            </w:tblBorders>
+          </w:tblPr>
+          <w:tblGrid>
+            <w:gridCol w:w="4819"/>
+            <w:gridCol w:w="4819"/>
+          </w:tblGrid>
+          <w:tr>
+            <w:trPr><w:cantSplit/></w:trPr>
+            <w:tc>
+              <w:tcPr><w:tcW w:w="4819" w:type="dxa"/></w:tcPr>
+              ${wParagraph(plan.approvalDate || 'Ngày ..... tháng ..... năm 20...', { italic: true, size: 24, align: 'center', spaceBefore: 0, spaceAfter: 20 })}
+              ${wParagraph((plan.approverTitle || 'TỔ TRƯỞNG CHUYÊN MÔN').toUpperCase(), { bold: true, size: 25, align: 'center', spaceBefore: 0, spaceAfter: 20 })}
+              ${wParagraph('(Ký và ghi rõ họ tên)', { italic: true, size: 23, align: 'center', spaceBefore: 0, spaceAfter: 540 })}
+              ${wParagraph(plan.approverName || '........................................', { bold: true, size: 25, align: 'center', spaceBefore: 0, spaceAfter: 0 })}
+            </w:tc>
+            <w:tc>
+              <w:tcPr><w:tcW w:w="4819" w:type="dxa"/></w:tcPr>
+              ${wParagraph(plan.approvalDate || 'Ngày ..... tháng ..... năm 20...', { italic: true, size: 24, align: 'center', spaceBefore: 0, spaceAfter: 20 })}
+              ${wParagraph('GIÁO VIÊN SOẠN BÀI', { bold: true, size: 25, align: 'center', spaceBefore: 0, spaceAfter: 20 })}
+              ${wParagraph('(Ký và ghi rõ họ tên)', { italic: true, size: 23, align: 'center', spaceBefore: 0, spaceAfter: 540 })}
+              ${wParagraph(plan.teacherName || '........................................', { bold: true, size: 25, align: 'center', spaceBefore: 0, spaceAfter: 0 })}
+            </w:tc>
+          </w:tr>
+        </w:tbl>
+      `;
+
+      // Thiết lập khổ giấy A4 (11906 x 16838 dxa), Lề trái 2.5cm (1417), Phải 1.5cm (850), Trên/Dưới 2cm (1134)
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+          <w:body>
+            ${bodyXml}
+            <w:sectPr>
+              <w:pgSz w:w="11906" w:h="16838"/>
+              <w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/>
+            </w:sectPr>
+          </w:body>
+        </w:document>`;
+    }
+
+    // Bộ đóng gói ZIP chuẩn (Store mode + CRC32) tạo tệp .docx nhị phân chuẩn 100%
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ bytes[i]) & 0xFF];
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function createZipBlob(files) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      files.forEach(file => {
+        const nameBytes = encoder.encode(file.name);
+        const dataBytes = encoder.encode(file.content);
+        const checksum = crc32(dataBytes);
+        const size = dataBytes.length;
+
+        // Local File Header (30 bytes + name)
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(localHeader.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8
+        lv.setUint16(8, 0, true); // Store
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0, true);
+        lv.setUint32(14, checksum, true);
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        localHeader.set(nameBytes, 30);
+
+        localParts.push(localHeader, dataBytes);
+
+        // Central Directory Header (46 bytes + name)
+        const centralHeader = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(centralHeader.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0, true);
+        cv.setUint32(16, checksum, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        centralHeader.set(nameBytes, 46);
+
+        centralParts.push(centralHeader);
+        offset += localHeader.length + size;
+      });
+
+      const centralDirSize = centralParts.reduce((s, p) => s + p.length, 0);
+      const endRecord = new Uint8Array(22);
+      const ev = new DataView(endRecord.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralDirSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, endRecord], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+    }
+
+    function generateDocxBlobForPlan(plan) {
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+          <Default Extension="xml" ContentType="application/xml"/>
+          <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+        </Types>`;
+
+      const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+        </Relationships>`;
+
+      const documentXml = buildDocxDocumentXml(plan);
+
+      return createZipBlob([
+        { name: '[Content_Types].xml', content: contentTypesXml },
+        { name: '_rels/.rels', content: relsXml },
+        { name: 'word/document.xml', content: documentXml }
+      ]);
+    }
+
+    function sanitizeFileName(name) {
+      return (name || 'Ke_Hoach_Bai_Day_5512')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 75);
+    }
+
+    function downloadPlanAsDocx(plan) {
+      try {
+        const blob = generateDocxBlobForPlan(plan);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${sanitizeFileName(plan.lessonTitle)}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('Đã xuất file Word chuẩn (.docx) thành công!');
+      } catch (err) {
+        showToast('Có lỗi khi tạo tệp .docx, vui lòng thử lại!', true);
+      }
+    }
+
+    function exportCurrentDocx() {
+      syncFromInputs();
+      downloadPlanAsDocx(currentPlan);
+    }
+
+    // =========================================================================
+    // 6. QUẢN LÝ KHO GIÁO ÁN CỤC BỘ (.DOCX) & GOOGLE DRIVE
+    // =========================================================================
+    function getRepositoryList() {
+      try {
+        const raw = localStorage.getItem(STORAGE_REPO_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setRepositoryList(list) {
+      try {
+        localStorage.setItem(STORAGE_REPO_KEY, JSON.stringify(list));
+      } catch (e) {
+        showToast('Bộ nhớ trình duyệt đã đầy, hãy tải bớt file .docx về máy!', true);
+      }
+      updateSavedCountBadge();
+    }
+
+    function updateSavedCountBadge() {
+      const badge = document.getElementById('savedCount');
+      if (badge) {
+        badge.textContent = String(getRepositoryList().length);
+      }
+    }
+
+    function saveToRepository() {
+      syncFromInputs();
+      const list = getRepositoryList();
+      const item = {
+        repoId: 'repo_' + Date.now(),
+        savedAt: new Date().toLocaleString('vi-VN'),
+        plan: JSON.parse(JSON.stringify(currentPlan))
+      };
+      list.unshift(item);
+      setRepositoryList(list);
+      renderRepoModalList();
+      showToast('Đã lưu giáo án vào Kho cục bộ!');
+    }
+
+    function openRepoModal() {
+      renderRepoModalList();
+      const modal = document.getElementById('repoModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRepoModal() {
+      const modal = document.getElementById('repoModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderRepoModalList() {
+      const container = document.getElementById('repoListContainer');
+      const list = getRepositoryList();
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 text-slate-500 text-xs">
+            <i class="fa-regular fa-folder-open text-3xl text-slate-300 mb-2 block"></i>
+            <p>Chưa có giáo án nào trong Kho cục bộ.</p>
+            <p class="mt-1">Nhấn <strong>"Lưu Kho"</strong> trên thanh công cụ để lưu bài dạy hiện tại.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white transition">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.plan.lessonTitle || 'Chưa đặt tên bài')}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              ${escapeHtml(item.plan.subjectName)} • Lớp ${escapeHtml(item.plan.gradeLevel)} • Lưu lúc: ${escapeHtml(item.savedAt)}
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="loadFromRepository(${idx})" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">
+              Mở sửa
+            </button>
+            <button onclick="downloadRepoItemDocx(${idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-file-word"></i>
+              <span>Tải .docx</span>
+            </button>
+            <button onclick="deleteRepoItem(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer" title="Xóa khỏi kho">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadFromRepository(index) {
+      const list = getRepositoryList();
+      if (list[index]) {
+        currentPlan = JSON.parse(JSON.stringify(list[index].plan));
+        populateFormFromPlan();
+        renderActivitiesEditor();
+        renderPreview();
+        updateDurationIndicator();
+        saveDraftSafely();
+        closeRepoModal();
+        showToast('Đã nạp giáo án từ Kho vào trình soạn thảo!');
+      }
+    }
+
+    function downloadRepoItemDocx(index) {
+      const list = getRepositoryList();
+      if (list[index]) {
+        downloadPlanAsDocx(list[index].plan);
+      }
+    }
+
+    function deleteRepoItem(index) {
+      const list = getRepositoryList();
+      list.splice(index, 1);
+      setRepositoryList(list);
+      renderRepoModalList();
+      showToast('Đã xóa giáo án khỏi Kho!');
+    }
+
+    function downloadAllRepoDocx() {
+      const list = getRepositoryList();
+      if (list.length === 0) {
+        downloadPlanAsDocx(currentPlan);
+        return;
+      }
+      list.forEach((item, idx) => {
+        setTimeout(() => {
+          downloadPlanAsDocx(item.plan);
+        }, idx * 350);
+      });
+      showToast(`Đang tải ${list.length} tệp Word (.docx) từ Kho về máy...`);
+    }
+
+    // Lưu lên Google Drive
+    function openDriveModal() {
+      const savedUrl = localStorage.getItem(STORAGE_DRIVE_URL_KEY) || '';
+      document.getElementById('driveFolderUrlInput').value = savedUrl;
+      const modal = document.getElementById('driveModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDriveModal() {
+      const modal = document.getElementById('driveModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function executeSaveToDrive() {
+      const urlInput = document.getElementById('driveFolderUrlInput').value.trim();
+      localStorage.setItem(STORAGE_DRIVE_URL_KEY, urlInput);
+      exportCurrentDocx();
+      const targetUrl = urlInput && urlInput.startsWith('http') ? urlInput : 'https://drive.google.com/drive/my-drive';
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      closeDriveModal();
+      showToast('Đã tải tệp .docx và mở thư mục Google Drive của bạn!');
+    }
+
+    // =========================================================================
+    // 7. TRỢ LÝ AI SOẠN BÀI TỰ ĐỘNG (GEMINI API)
+    // =========================================================================
+    function openAiModal() {
+      document.getElementById('aiLessonInput').value = currentPlan.lessonTitle;
+      document.getElementById('aiSubjectInput').value = currentPlan.subjectName;
+      document.getElementById('aiGradeInput').value = currentPlan.gradeLevel;
+      document.getElementById('aiPeriodsInput').value = currentPlan.periodCount || 1;
+      const modal = document.getElementById('aiModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAiModal() {
+      const modal = document.getElementById('aiModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function quickAiForCurrentLesson() {
+      const topicIdx = parseInt(document.getElementById('vbTopicSelect').value, 10) || 0;
+      const lessonIdx = parseInt(document.getElementById('vbLessonSelect').value, 10) || 0;
+      const periodNum = parseInt(document.getElementById('vbPeriodIndexSelect').value, 10) || 1;
+      const lesson = VOLLEYBALL_12_CURRICULUM[topicIdx].lessons[lessonIdx];
+
+      openAiModal();
+      document.getElementById('aiFocusInput').value = `Yêu cầu cần đạt: ${lesson.yccd} (Soạn chi tiết riêng cho Tiết ${periodNum}/${lesson.totalPeriods}, tổng thời lượng 45 phút).`;
+    }
+
+    async function runAiGenerate() {
+      const lessonTitle = document.getElementById('aiLessonInput').value.trim() || currentPlan.lessonTitle;
+      const subjectName = document.getElementById('aiSubjectInput').value.trim() || currentPlan.subjectName;
+      const gradeLevel = document.getElementById('aiGradeInput').value.trim() || currentPlan.gradeLevel;
+      const periodCount = Math.max(1, parseInt(document.getElementById('aiPeriodsInput').value, 10) || 1);
+      const focus = document.getElementById('aiFocusInput').value.trim();
+      const totalMinutes = periodCount * 45;
+
+      const loadingBox = document.getElementById('aiLoadingBox');
+      const genBtn = document.getElementById('aiGenerateBtn');
+      loadingBox.classList.remove('hidden');
+      genBtn.disabled = true;
+
+      const prompt = `Hãy soạn Kế hoạch bài dạy (Giáo án) chuẩn Công văn 5512/BGDĐT-GDTrH cho:
+- Bài dạy: ${lessonTitle}
+- Môn học: ${subjectName}
+- Lớp: ${gradeLevel}
+- Thời lượng: ${periodCount} tiết (${totalMinutes} phút)
+- Yêu cầu trọng tâm: ${focus || 'Bám sát chương trình GDPT 2018, phát triển năng lực số và năng lực AI cho học sinh.'}
+
+Yêu cầu trả về JSON hợp lệ theo đúng cấu trúc sau:
+{
+  "objKnowledge": "string",
+  "objGeneralComp": "string",
+  "objSpecificComp": "string",
+  "objDigitalAiComp": "string (nêu rõ ứng dụng công nghệ số và trí tuệ nhân tạo AI phù hợp tiết học)",
+  "objQualities": "string",
+  "equipTeacher": "string",
+  "equipStudent": "string",
+  "activities": [
+    {
+      "title": "Hoạt động 1: Mở đầu ...",
+      "duration": 8,
+      "objective": "string",
+      "content": "string",
+      "product": "string",
+      "step1": "string",
+      "step2": "string",
+      "step3": "string",
+      "step4": "string"
+    }
+  ]
+}
+Lưu ý: Tổng duration của đúng 4 hoạt động phải bằng ${totalMinutes} phút.`;
+
+      try {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const response = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        const data = await response.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Không nhận được nội dung từ AI');
+
+        const parsed = JSON.parse(rawText);
+        currentPlan.lessonTitle = lessonTitle;
+        currentPlan.subjectName = subjectName;
+        currentPlan.gradeLevel = gradeLevel;
+        currentPlan.periodCount = periodCount;
+        currentPlan.objKnowledge = parsed.objKnowledge || currentPlan.objKnowledge;
+        currentPlan.objGeneralComp = parsed.objGeneralComp || currentPlan.objGeneralComp;
+        currentPlan.objSpecificComp = parsed.objSpecificComp || currentPlan.objSpecificComp;
+        currentPlan.objDigitalAiComp = parsed.objDigitalAiComp || currentPlan.objDigitalAiComp;
+        currentPlan.objQualities = parsed.objQualities || currentPlan.objQualities;
+        currentPlan.equipTeacher = parsed.equipTeacher || currentPlan.equipTeacher;
+        currentPlan.equipStudent = parsed.equipStudent || currentPlan.equipStudent;
+
+        if (Array.isArray(parsed.activities) && parsed.activities.length > 0) {
+          currentPlan.activities = parsed.activities.map((a, idx) => ({
+            id: 'act_ai_' + Date.now() + '_' + idx,
+            title: a.title || `Hoạt động ${idx + 1}`,
+            duration: Number(a.duration) || 10,
+            objective: a.objective || '',
+            content: a.content || '',
+            product: a.product || '',
+            step1: a.step1 || '',
+            step2: a.step2 || '',
+            step3: a.step3 || '',
+            step4: a.step4 || ''
+          }));
+        }
+
+        populateFormFromPlan();
+        renderActivitiesEditor();
+        syncFromInputs();
+        closeAiModal();
+        showToast('AI đã biên soạn xong giáo án chuẩn 5512!');
+      } catch (err) {
+        showToast('Không thể kết nối AI lúc này, vui lòng thử lại sau!', true);
+      } finally {
+        loadingBox.classList.add('hidden');
+        genBtn.disabled = false;
+      }
+    }
+
+    async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+      for (let i = 0; i < retries; i++) {
+        const res = await fetch(url, options);
+        if (res.ok) return res;
+        if (i < retries - 1) {
+          await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+        } else {
+          throw new Error('HTTP ' + res.status);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. TIỆN ÍCH GIAO DIỆN & ESCAPE HTML
+    // =========================================================================
+    function resetToSample() {
+      currentPlan = getDefaultPlan();
+      populateFormFromPlan();
+      renderActivitiesEditor();
+      syncFromInputs();
+      showToast('Đã khôi phục giáo án mẫu Bóng chuyền 12!');
+    }
+
+    function switchMobileTab(tab) {
+      const editorPane = document.getElementById('editorPane');
+      const previewPane = document.getElementById('previewPane');
+      const tabEditorBtn = document.getElementById('tabEditorBtn');
+      const tabPreviewBtn = document.getElementById('tabPreviewBtn');
+
+      if (tab === 'editor') {
+        editorPane.classList.remove('hidden');
+        previewPane.classList.add('hidden');
+        tabEditorBtn.className = 'flex-1 py-2 text-xs font-bold text-blue-600 border-b-2 border-blue-600 bg-white';
+        tabPreviewBtn.className = 'flex-1 py-2 text-xs font-semibold text-slate-600';
+      } else {
+        editorPane.classList.add('hidden');
+        previewPane.classList.remove('hidden');
+        tabPreviewBtn.className = 'flex-1 py-2 text-xs font-bold text-blue-600 border-b-2 border-blue-600 bg-white';
+        tabEditorBtn.className = 'flex-1 py-2 text-xs font-semibold text-slate-600';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toastBox');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastMessage');
+
+      text.textContent = msg;
+      icon.className = isError
+        ? 'fa-solid fa-circle-exclamation text-rose-400'
+        : 'fa-solid fa-circle-check text-emerald-400';
+
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }, 3200);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1755 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  FolderOpen,
+  Plus,
+  Save,
+  Share2,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  buildPlanFromPPCTPeriod,
+  CURRICULUM_OUTLINE,
+  EDUCATION_LEVEL_OPTIONS,
+  PPCT_70_PERIODS,
+  SUBJECT_PRESETS,
+} from '../data/basketball10Curriculum';
+import { EducationLevel, LayoutStyle, LessonPlan } from '../types';
+import { exportLessonPlanToDocx } from '../utils/docxExport';
+import { LessonPreviewSheet } from './LessonPreviewSheet';
+
+interface LessonEditorWorkspaceProps {
+  plan: LessonPlan;
+  savedPlans: LessonPlan[];
+  onChangePlan: (updated: LessonPlan) => void;
+  onSavePlan: (planToSave: LessonPlan) => Promise<LessonPlan>;
+  onDeletePlan: (id: string) => Promise<void>;
+  onSharePlan: (planToShare: LessonPlan) => Promise<string>;
+  onOpenSharePreview: (shareId: string) => void;
+  onExportPdf: () => void;
+  onNotify: (msg: string, isError?: boolean) => void;
+}
+
+export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
+  plan,
+  savedPlans,
+  onChangePlan,
+  onSavePlan,
+  onDeletePlan,
+  onSharePlan,
+  onOpenSharePreview,
+  onExportPdf,
+  onNotify,
+}) => {
+  const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
+  const [selectedPPCT, setSelectedPPCT] = useState<number>(plan.ppctPeriod || 1);
+  const [selectedOutlineTopicId, setSelectedOutlineTopicId] = useState<string>('all');
+  const [selectedOutlineLessonId, setSelectedOutlineLessonId] = useState<string>('all');
+  const [showCurriculumModal, setShowCurriculumModal] = useState(false);
+  const [curriculumModalTab, setCurriculumModalTab] = useState<'outline' | 'ppct'>('outline');
+  const [ppctSearch, setPpctSearch] = useState('');
+  const [showRepoModal, setShowRepoModal] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [shareUrl, setShareUrl] = useState('');
+  const [shareIdActive, setShareIdActive] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [repoSearch, setRepoSearch] = useState('');
+
+  const [aiNotes, setAiNotes] = useState('');
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [savingPlan, setSavingPlan] = useState(false);
+
+  useEffect(() => {
+    if (plan.ppctPeriod) {
+      setSelectedPPCT(plan.ppctPeriod);
+      if (selectedOutlineTopicId !== 'all') {
+        const meta = PPCT_70_PERIODS.find((p) => p.period === plan.ppctPeriod);
+        if (meta) {
+          setSelectedOutlineTopicId(meta.topicId);
+          setSelectedOutlineLessonId(meta.outlineLessonId);
+        }
+      }
+    }
+  }, [plan.id, plan.ppctPeriod, selectedOutlineTopicId]);
+
+  const minsPerPeriod = plan.educationLevel === 'tieu_hoc' ? 35 : 45;
+  const targetDuration = (plan.periodCount || 1) * minsPerPeriod;
+  const totalDuration = useMemo(
+    () => plan.activities.reduce((sum, a) => sum + (Number(a.duration) || 0), 0),
+    [plan.activities]
+  );
+
+  const currentPPCTMeta = useMemo(
+    () => PPCT_70_PERIODS.find((p) => p.period === selectedPPCT) || PPCT_70_PERIODS[0],
+    [selectedPPCT]
+  );
+
+  const activeOutlineTopic = useMemo(
+    () =>
+      selectedOutlineTopicId === 'all'
+        ? null
+        : CURRICULUM_OUTLINE.find((t) => t.id === selectedOutlineTopicId) || null,
+    [selectedOutlineTopicId]
+  );
+
+  const availableLessons = useMemo(() => {
+    if (!activeOutlineTopic) {
+      return CURRICULUM_OUTLINE.flatMap((t) => t.lessons);
+    }
+    return activeOutlineTopic.lessons;
+  }, [activeOutlineTopic]);
+
+  const activeOutlineLesson = useMemo(
+    () =>
+      selectedOutlineLessonId === 'all'
+        ? null
+        : availableLessons.find((l) => l.id === selectedOutlineLessonId) || availableLessons[0] || null,
+    [availableLessons, selectedOutlineLessonId]
+  );
+
+  const ppctItemsForSelectedLesson = useMemo(() => {
+    if (activeOutlineLesson) {
+      const allowed = new Set(activeOutlineLesson.ppctPeriods);
+      return PPCT_70_PERIODS.filter((p) => allowed.has(p.period));
+    }
+    if (activeOutlineTopic) {
+      const allowed = new Set(activeOutlineTopic.lessons.flatMap((l) => l.ppctPeriods));
+      return PPCT_70_PERIODS.filter((p) => allowed.has(p.period));
+    }
+    return PPCT_70_PERIODS;
+  }, [activeOutlineLesson, activeOutlineTopic]);
+
+  const filteredPPCTModalRows = useMemo(() => {
+    const q = ppctSearch.trim().toLowerCase();
+    if (!q) return PPCT_70_PERIODS;
+    return PPCT_70_PERIODS.filter(
+      (p) =>
+        p.ppctTitle.toLowerCase().includes(q) ||
+        p.outlineTopicTitle.toLowerCase().includes(q) ||
+        p.outlineLessonTitle.toLowerCase().includes(q) ||
+        `tiết ${p.period}`.includes(q) ||
+        `tuần ${p.week}`.includes(q)
+    );
+  }, [ppctSearch]);
+
+  const handleFieldChange = <K extends keyof LessonPlan>(key: K, val: LessonPlan[K]) => {
+    onChangePlan({
+      ...plan,
+      [key]: val,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleEducationLevelChange = (level: EducationLevel) => {
+    const meta = EDUCATION_LEVEL_OPTIONS.find((e) => e.id === level);
+    const updatedActs = plan.activities.map((a, idx) => {
+      if (level === 'tieu_hoc' && plan.activities.length === 4) {
+        const durations = [6, 8, 15, 6];
+        return { ...a, duration: durations[idx] ?? a.duration };
+      }
+      if (level !== 'tieu_hoc' && plan.activities.length === 4) {
+        const durations = [8, 10, 20, 7];
+        return { ...a, duration: durations[idx] ?? a.duration };
+      }
+      return a;
+    });
+    onChangePlan({
+      ...plan,
+      educationLevel: level,
+      gradeLevel: meta ? meta.defaultGrade : plan.gradeLevel,
+      activities: updatedActs,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleSubjectPresetChange = (subjectName: string) => {
+    const preset = SUBJECT_PRESETS.find((s) => s.name === subjectName);
+    if (!preset) {
+      handleFieldChange('subjectName', subjectName);
+      return;
+    }
+    onChangePlan({
+      ...plan,
+      subjectName: preset.name,
+      departmentName: preset.department,
+      objSpecificComp: preset.specificCompTemplate,
+      equipTeacher: preset.equipTeacherDefault,
+      equipStudent: preset.equipStudentDefault,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleLoadPPCTPeriod = (periodNum: number, syncOutline = true) => {
+    setSelectedPPCT(periodNum);
+    if (syncOutline) {
+      const meta = PPCT_70_PERIODS.find((p) => p.period === periodNum);
+      if (meta) {
+        setSelectedOutlineTopicId(meta.topicId);
+        setSelectedOutlineLessonId(meta.outlineLessonId);
+      }
+    }
+    const fresh = buildPlanFromPPCTPeriod(periodNum, {
+      educationLevel: plan.educationLevel,
+      subjectName: plan.subjectName.includes('Bóng rổ')
+        ? plan.subjectName
+        : 'Giáo dục thể chất (Bóng rổ 10)',
+      layoutStyle: plan.layoutStyle,
+      schoolName: plan.schoolName,
+      teacherName: plan.teacherName,
+    });
+    fresh.departmentName = plan.departmentName;
+    fresh.approverName = plan.approverName;
+    onChangePlan(fresh);
+    onNotify(`Đã nạp nội dung chuẩn Tiết ${periodNum} (Tuần ${Math.ceil(periodNum / 2)}) từ PPCT 70 tiết.`);
+  };
+
+  const handleOutlineTopicSelect = (topicId: string) => {
+    setSelectedOutlineTopicId(topicId);
+    if (topicId === 'all') {
+      setSelectedOutlineLessonId('all');
+      return;
+    }
+    const topic = CURRICULUM_OUTLINE.find((t) => t.id === topicId);
+    if (topic && topic.lessons.length > 0) {
+      const firstLesson = topic.lessons[0];
+      setSelectedOutlineLessonId(firstLesson.id);
+      const firstPeriod = firstLesson.ppctPeriods[0] || 1;
+      handleLoadPPCTPeriod(firstPeriod, false);
+    }
+  };
+
+  const handleOutlineLessonSelect = (lessonId: string) => {
+    setSelectedOutlineLessonId(lessonId);
+    if (lessonId === 'all') return;
+    const lesson = availableLessons.find((l) => l.id === lessonId);
+    if (lesson && lesson.ppctPeriods.length > 0) {
+      handleLoadPPCTPeriod(lesson.ppctPeriods[0], false);
+    }
+  };
+
+  const handleActivityChange = (
+    idx: number,
+    field: keyof LessonPlan['activities'][number],
+    value: string | number
+  ) => {
+    const next = [...plan.activities];
+    next[idx] = { ...next[idx], [field]: value };
+    handleFieldChange('activities', next);
+  };
+
+  const handleAddActivity = () => {
+    const nextNum = plan.activities.length + 1;
+    handleFieldChange('activities', [
+      ...plan.activities,
+      {
+        id: `act_${Date.now()}`,
+        title: `Hoạt động ${nextNum}: Hoạt động bổ sung`,
+        duration: 5,
+        objective: '- Nêu mục tiêu hoạt động.',
+        content: '- Nêu nội dung hoạt động.',
+        product: '- Nêu sản phẩm học tập của học sinh.',
+        step1: '- GV chuyển giao nhiệm vụ cho học sinh.',
+        step2: '- HS thực hiện nhiệm vụ theo nhóm/cá nhân.',
+        step3: '- HS báo cáo kết quả thực hiện.',
+        step4: '- GV nhận xét, chuẩn hóa kiến thức/kĩ năng.',
+      },
+    ]);
+  };
+
+  const handleRemoveActivity = (idx: number) => {
+    if (plan.activities.length <= 1) return;
+    handleFieldChange(
+      'activities',
+      plan.activities.filter((_, i) => i !== idx)
+    );
+  };
+
+  const handleSave = async () => {
+    try {
+      setSavingPlan(true);
+      await onSavePlan(plan);
+      onNotify('Đã lưu giáo án vào Kho bài giảng trực tuyến.');
+    } catch (e) {
+      onNotify(e instanceof Error ? e.message : 'Lỗi khi lưu giáo án.', true);
+    } finally {
+      setSavingPlan(false);
+    }
+  };
+
+  const handleShareClick = async () => {
+    try {
+      const shareId = await onSharePlan(plan);
+      const url = `${window.location.origin}/?share=${shareId}`;
+      setShareIdActive(shareId);
+      setShareUrl(url);
+      setCopiedLink(false);
+      setShowShareModal(true);
+    } catch (e) {
+      onNotify(e instanceof Error ? e.message : 'Không thể tạo liên kết chia sẻ.', true);
+    }
+  };
+
+  const handleCopyShareUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      onNotify('Đã sao chép liên kết chia sẻ.');
+    } catch {
+      onNotify('Không thể tự động sao chép, vui lòng sao chép thủ công.', true);
+    }
+  };
+
+  const handleRunAiLessonPlan = async () => {
+    try {
+      setAiGenerating(true);
+      const res = await fetch('/api/ai/lesson-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lessonTitle: plan.lessonTitle,
+          subjectName: plan.subjectName,
+          gradeLevel: plan.gradeLevel,
+          educationLevel: plan.educationLevel,
+          periodCount: plan.periodCount,
+          focusNotes:
+            aiNotes.trim() ||
+            (plan.subjectName.includes('Bóng rổ')
+              ? `Theo PPCT Bóng rổ 10 Tiết ${selectedPPCT}: ${currentPPCTMeta.objectives}. Trò chơi khởi động: ${currentPPCTMeta.warmupGame || 'Theo nhóm'}.`
+              : ''),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'AI không thể phản hồi.');
+      }
+      onChangePlan({
+        ...plan,
+        objKnowledge: data.objKnowledge || plan.objKnowledge,
+        objGeneralComp: data.objGeneralComp || plan.objGeneralComp,
+        objSpecificComp: data.objSpecificComp || plan.objSpecificComp,
+        objDigitalAiComp: data.objDigitalAiComp || plan.objDigitalAiComp,
+        objQualities: data.objQualities || plan.objQualities,
+        equipTeacher: data.equipTeacher || plan.equipTeacher,
+        equipStudent: data.equipStudent || plan.equipStudent,
+        activities: Array.isArray(data.activities)
+          ? data.activities.map((a: LessonPlan['activities'][number], i: number) => ({
+              ...a,
+              id: `act_ai_${Date.now()}_${i}`,
+            }))
+          : plan.activities,
+        updatedAt: new Date().toISOString(),
+      });
+      setShowAiModal(false);
+      onNotify('AI đã biên soạn xong giáo án chuẩn Công văn 5512.');
+    } catch (e) {
+      onNotify(e instanceof Error ? e.message : 'Lỗi khi gọi AI soạn giáo án.', true);
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
+  const filteredSavedPlans = useMemo(() => {
+    const q = repoSearch.trim().toLowerCase();
+    if (!q) return savedPlans;
+    return savedPlans.filter(
+      (p) =>
+        p.lessonTitle.toLowerCase().includes(q) ||
+        p.subjectName.toLowerCase().includes(q) ||
+        p.teacherName.toLowerCase().includes(q)
+    );
+  }, [savedPlans, repoSearch]);
+
+  const durationDiff = totalDuration - targetDuration;
+
+  return (
+    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-5 space-y-4">
+      {/* Workspace Toolbar */}
+      <div className="no-print bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          <div>
+            <span className="text-slate-500">Thời lượng: </span>
+            <span
+              className={`font-mono font-semibold tabular-nums ${
+                durationDiff === 0
+                  ? 'text-emerald-700'
+                  : durationDiff < 0
+                    ? 'text-amber-700'
+                    : 'text-rose-700'
+              }`}
+            >
+              {totalDuration} / {targetDuration} phút
+            </span>
+            <span className="text-slate-500 ml-1.5">
+              {durationDiff === 0
+                ? '· Đủ thời lượng'
+                : durationDiff < 0
+                  ? `· Thiếu ${Math.abs(durationDiff)} phút`
+                  : `· Dư ${durationDiff} phút`}
+            </span>
+          </div>
+          <span className="text-slate-300 hidden sm:inline">|</span>
+          <div className="text-slate-600">
+            Mẫu:{' '}
+            <strong className="text-slate-900">
+              {plan.educationLevel === 'tieu_hoc' ? 'CV 2345 (Tiểu học)' : 'CV 5512 (GDPT 2018)'}
+            </strong>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAiModal(true)}
+            className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-orange-400" />
+            <span>AI Soạn giáo án</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={savingPlan}
+            className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <Save className="w-3.5 h-3.5 text-orange-600" />
+            <span>{savingPlan ? 'Đang lưu...' : 'Lưu bài giảng'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowRepoModal(true)}
+            className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-slate-600" />
+            <span className="tabular-nums">Kho bài giảng ({savedPlans.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleShareClick}
+            className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <Share2 className="w-3.5 h-3.5 text-sky-600" />
+            <span>Chia sẻ trực tuyến</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => exportLessonPlanToDocx(plan)}
+            className="px-3.5 py-2 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Xuất Word (.docx)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Tab Switcher */}
+      <div className="no-print flex lg:hidden border border-slate-200 rounded-lg p-1 bg-slate-100">
+        <button
+          type="button"
+          onClick={() => setMobilePane('editor')}
+          className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+            mobilePane === 'editor' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          }`}
+        >
+          Trình soạn thảo
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('preview')}
+          className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+            mobilePane === 'preview' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          }`}
+        >
+          Xem trước trang A4
+        </button>
+      </div>
+
+      {/* Main 2-Column Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Editor */}
+        <div
+          className={`no-print lg:col-span-5 space-y-4 lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto lg:pr-1 ${
+            mobilePane === 'preview' ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          {/* Card 1: Flexible Subject / Level & PPCT 70 Periods */}
+          <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h2 className="text-sm font-bold text-slate-900">
+                01. Tùy chỉnh môn học, cấp học & PPCT
+              </h2>
+              <span className="text-xs text-slate-500">GDPT 2018</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Cấp học (Mẫu văn bản)
+                </label>
+                <select
+                  value={plan.educationLevel}
+                  onChange={(e) => handleEducationLevelChange(e.target.value as EducationLevel)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  {EDUCATION_LEVEL_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Môn học gợi ý
+                </label>
+                <select
+                  value={
+                    SUBJECT_PRESETS.some((s) => s.name === plan.subjectName)
+                      ? plan.subjectName
+                      : '__custom__'
+                  }
+                  onChange={(e) => {
+                    if (e.target.value !== '__custom__') {
+                      handleSubjectPresetChange(e.target.value);
+                    }
+                  }}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  {SUBJECT_PRESETS.map((s) => (
+                    <option key={s.name} value={s.name}>
+                      {s.name}
+                    </option>
+                  ))}
+                  <option value="__custom__">Môn học tùy chỉnh khác...</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Hình thức bảng Tổ chức thực hiện
+              </label>
+              <select
+                value={plan.layoutStyle}
+                onChange={(e) => handleFieldChange('layoutStyle', e.target.value as LayoutStyle)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              >
+                <option value="steps_table">
+                  Bảng 2 cột: Các bước – Hoạt động của Giáo viên và Học sinh
+                </option>
+                <option value="gv_hs_table">
+                  Bảng 2 cột: Hoạt động của GV – Hoạt động của HS
+                </option>
+                <option value="linear">Tuyến tính chuẩn CV 5512</option>
+              </select>
+            </div>
+
+            <div className="flex flex-wrap gap-4 pt-1 text-xs text-slate-700">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={plan.showDigitalAiComp}
+                  onChange={(e) => handleFieldChange('showDigitalAiComp', e.target.checked)}
+                  className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                />
+                <span>Năng lực số & AI</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={plan.showReflection}
+                  onChange={(e) => handleFieldChange('showReflection', e.target.checked)}
+                  className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                />
+                <span>Rút kinh nghiệm</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={plan.showSignatures}
+                  onChange={(e) => handleFieldChange('showSignatures', e.target.checked)}
+                  className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                />
+                <span>Khối ký duyệt</span>
+              </label>
+            </div>
+
+            {/* Đề cương tổng thể & PPCT 70 tiết (Bóng rổ 10 - KNTT) */}
+            <div className="pt-3 border-t border-slate-100 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-900">
+                    Đề cương tổng thể & PPCT Bóng rổ 10 (70 tiết)
+                  </label>
+                  <span className="text-[11px] text-slate-500">
+                    Chọn đúng Phần/Chủ đề, Bài học, Số tiết phân bổ và Tiết theo PPCT
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCurriculumModal(true)}
+                  className="px-2.5 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Xem trọn bộ Đề cương & PPCT</span>
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  1. Phần / Chủ đề (Đề cương tổng thể)
+                </label>
+                <select
+                  value={selectedOutlineTopicId}
+                  onChange={(e) => handleOutlineTopicSelect(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value="all">
+                    Tất cả Đề cương tổng thể (70 tiết · 35 tuần · 2 tiết/tuần)
+                  </option>
+                  {CURRICULUM_OUTLINE.map((topic) => (
+                    <option key={topic.id} value={topic.id}>
+                      {topic.partLabel} — {topic.title} ({topic.allocatedPeriodsLabel})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  2. Tên bài & Thời gian phân bổ (Đề cương tổng thể)
+                </label>
+                <select
+                  value={selectedOutlineLessonId}
+                  onChange={(e) => handleOutlineLessonSelect(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value="all">
+                    {activeOutlineTopic
+                      ? `Tất cả các bài thuộc ${activeOutlineTopic.title}`
+                      : 'Tất cả các bài học trong năm (70 tiết / 35 tuần)'}
+                  </option>
+                  {availableLessons.map((lesson) => (
+                    <option key={lesson.id} value={lesson.id}>
+                      {lesson.title} ({lesson.allocatedPeriodsLabel})
+                    </option>
+                  ))}
+                </select>
+                {activeOutlineLesson?.note && (
+                  <p className="text-[11px] text-slate-500 mt-1">{activeOutlineLesson.note}</p>
+                )}
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-semibold text-slate-600">
+                    3. Tiết theo PPCT (70 tiết / 35 tuần · 2 tiết/tuần)
+                  </label>
+                  <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                    Tuần {currentPPCTMeta.week}/35 · Tiết {currentPPCTMeta.period}/70
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <select
+                    value={selectedPPCT}
+                    onChange={(e) => handleLoadPPCTPeriod(Number(e.target.value), false)}
+                    className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    {ppctItemsForSelectedLesson.map((item) => (
+                      <option key={item.period} value={item.period}>
+                        Tiết {item.period} (Tuần {item.week}): {item.ppctTitle}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => handleLoadPPCTPeriod(selectedPPCT, false)}
+                    className="px-3 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Nạp tiết
+                  </button>
+                </div>
+              </div>
+
+              {currentPPCTMeta.integratedTheory && (
+                <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                  <strong>Kiến thức lồng ghép (PPCT Tiết {currentPPCTMeta.period}):</strong>{' '}
+                  {currentPPCTMeta.integratedTheory}
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* Card 2: Administrative Info */}
+          <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+              02. Thông tin hành chính & Bài dạy
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Tên trường
+                </label>
+                <input
+                  type="text"
+                  value={plan.schoolName}
+                  onChange={(e) => handleFieldChange('schoolName', e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Tổ chuyên môn
+                </label>
+                <input
+                  type="text"
+                  value={plan.departmentName}
+                  onChange={(e) => handleFieldChange('departmentName', e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Giáo viên
+                </label>
+                <input
+                  type="text"
+                  value={plan.teacherName}
+                  onChange={(e) => handleFieldChange('teacherName', e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Môn học (tùy chỉnh)
+                </label>
+                <input
+                  type="text"
+                  value={plan.subjectName}
+                  onChange={(e) => handleFieldChange('subjectName', e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Lớp
+                </label>
+                <input
+                  type="text"
+                  value={plan.gradeLevel}
+                  onChange={(e) => handleFieldChange('gradeLevel', e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Tên bài dạy
+              </label>
+              <input
+                type="text"
+                value={plan.lessonTitle}
+                onChange={(e) => handleFieldChange('lessonTitle', e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Thời lượng (Số tiết)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={15}
+                  value={plan.periodCount}
+                  onChange={(e) =>
+                    handleFieldChange('periodCount', Math.max(1, Number(e.target.value) || 1))
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono font-semibold text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Tiết theo PPCT
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={70}
+                  value={plan.ppctPeriod ?? ''}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    onChangePlan({
+                      ...plan,
+                      ppctPeriod: val > 0 ? val : undefined,
+                      executionWeek: val > 0 ? Math.ceil(val / 2) : plan.executionWeek,
+                      updatedAt: new Date().toISOString(),
+                    });
+                  }}
+                  placeholder="1–70"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono font-semibold text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Tuần thực hiện
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={37}
+                  value={
+                    plan.executionWeek ??
+                    (plan.ppctPeriod ? Math.ceil(plan.ppctPeriod / 2) : 1)
+                  }
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    handleFieldChange('executionWeek', val > 0 ? val : undefined);
+                  }}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono font-semibold text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Quy chuẩn GDTC THPT: 2 tiết / tuần × 35 tuần = 70 tiết (HK I: Tuần 1–18 · Tiết 1–36 | HK II: Tuần 19–35 · Tiết 37–70).
+            </p>
+          </section>
+
+          {/* Card 3: Objectives */}
+          <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+              03. {plan.educationLevel === 'tieu_hoc' ? 'Yêu cầu cần đạt' : 'Mục tiêu bài dạy'}
+            </h2>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                1. Về kiến thức
+              </label>
+              <textarea
+                rows={3}
+                value={plan.objKnowledge}
+                onChange={(e) => handleFieldChange('objKnowledge', e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                2a. Năng lực chung
+              </label>
+              <textarea
+                rows={3}
+                value={plan.objGeneralComp}
+                onChange={(e) => handleFieldChange('objGeneralComp', e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                2b. Năng lực đặc thù
+              </label>
+              <textarea
+                rows={3}
+                value={plan.objSpecificComp}
+                onChange={(e) => handleFieldChange('objSpecificComp', e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            {plan.showDigitalAiComp && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  2c. Năng lực số và Năng lực AI
+                </label>
+                <textarea
+                  rows={2}
+                  value={plan.objDigitalAiComp}
+                  onChange={(e) => handleFieldChange('objDigitalAiComp', e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                3. Về phẩm chất
+              </label>
+              <textarea
+                rows={2}
+                value={plan.objQualities}
+                onChange={(e) => handleFieldChange('objQualities', e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+          </section>
+
+          {/* Card 4: Equipment */}
+          <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+              04. Thiết bị dạy học và học liệu
+            </h2>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                1. Đối với giáo viên
+              </label>
+              <textarea
+                rows={2}
+                value={plan.equipTeacher}
+                onChange={(e) => handleFieldChange('equipTeacher', e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                2. Đối với học sinh
+              </label>
+              <textarea
+                rows={2}
+                value={plan.equipStudent}
+                onChange={(e) => handleFieldChange('equipStudent', e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+          </section>
+
+          {/* Card 5: Teaching Progression */}
+          <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h2 className="text-sm font-bold text-slate-900">
+                05. Tiến trình dạy học ({plan.activities.length} hoạt động)
+              </h2>
+              <button
+                type="button"
+                onClick={handleAddActivity}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Thêm hoạt động</span>
+              </button>
+            </div>
+
+            {plan.activities.map((act, idx) => (
+              <div
+                key={act.id}
+                className="pt-3 first:pt-0 border-t first:border-t-0 border-slate-200 space-y-2.5"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={act.title}
+                    onChange={(e) => handleActivityChange(idx, 'title', e.target.value)}
+                    className="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min={1}
+                      max={180}
+                      value={act.duration}
+                      onChange={(e) =>
+                        handleActivityChange(idx, 'duration', Math.max(1, Number(e.target.value) || 0))
+                      }
+                      className="w-14 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono font-semibold text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                    <span className="text-xs text-slate-500">phút</span>
+                    {plan.activities.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveActivity(idx)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        title="Xóa hoạt động"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">
+                    a) Mục tiêu
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={act.objective}
+                    onChange={(e) => handleActivityChange(idx, 'objective', e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 p-2 text-xs leading-relaxed"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">
+                    b) Nội dung
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={act.content}
+                    onChange={(e) => handleActivityChange(idx, 'content', e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 p-2 text-xs leading-relaxed"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">
+                    c) Sản phẩm
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={act.product}
+                    onChange={(e) => handleActivityChange(idx, 'product', e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 p-2 text-xs leading-relaxed"
+                  />
+                </div>
+
+                <div className="bg-slate-50 rounded-lg p-3 space-y-2">
+                  <p className="text-[11px] font-bold text-slate-700">
+                    d) Tổ chức thực hiện (4 bước)
+                  </p>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                      Bước 1. Chuyển giao nhiệm vụ
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={act.step1}
+                      onChange={(e) => handleActivityChange(idx, 'step1', e.target.value)}
+                      className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                      Bước 2. Thực hiện nhiệm vụ
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={act.step2}
+                      onChange={(e) => handleActivityChange(idx, 'step2', e.target.value)}
+                      className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                      Bước 3. Báo cáo, thảo luận
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={act.step3}
+                      onChange={(e) => handleActivityChange(idx, 'step3', e.target.value)}
+                      className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                      Bước 4. Kết luận, nhận định
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={act.step4}
+                      onChange={(e) => handleActivityChange(idx, 'step4', e.target.value)}
+                      className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          {/* Card 6: Reflection & Signatures */}
+          {(plan.showReflection || plan.showSignatures) && (
+            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+              <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+                06. Rút kinh nghiệm & Ký duyệt
+              </h2>
+              {plan.showReflection && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Rút kinh nghiệm sau tiết dạy
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={plan.reflectionNote}
+                    onChange={(e) => handleFieldChange('reflectionNote', e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
+              )}
+              {plan.showSignatures && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Chức danh duyệt
+                    </label>
+                    <input
+                      type="text"
+                      value={plan.approverTitle}
+                      onChange={(e) => handleFieldChange('approverTitle', e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Người ký duyệt
+                    </label>
+                    <input
+                      type="text"
+                      value={plan.approverName}
+                      onChange={(e) => handleFieldChange('approverName', e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Ngày ký duyệt
+                    </label>
+                    <input
+                      type="text"
+                      value={plan.approvalDate}
+                      onChange={(e) => handleFieldChange('approvalDate', e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+
+        {/* Right: Live A4 Preview */}
+        <div
+          className={`print-only-container lg:col-span-7 bg-slate-200/75 border border-slate-300 rounded-xl p-3 sm:p-5 lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto ${
+            mobilePane === 'editor' ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-300/80 text-xs text-slate-700">
+            <span>
+              Xem trước trang A4 · Times New Roman 13pt · Khổ in chuẩn BGDĐT
+            </span>
+            <button
+              type="button"
+              onClick={onExportPdf}
+              className="text-orange-700 hover:underline font-semibold cursor-pointer"
+            >
+              In hoặc Lưu file PDF
+            </button>
+          </div>
+          <LessonPreviewSheet plan={plan} />
+        </div>
+      </div>
+
+      {/* Modal: AI Lesson Plan Generator */}
+      {showAiModal && (
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-lg w-full p-5 border border-slate-200 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  AI Biên soạn giáo án chuẩn CV 5512
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tự động soạn 4 hoạt động theo đúng môn học, cấp học và thời lượng đã chọn
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAiModal(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="bg-slate-50 rounded-lg p-3 space-y-1 text-slate-700">
+                <div>
+                  <strong>Bài dạy:</strong> {plan.lessonTitle}
+                </div>
+                <div>
+                  <strong>Môn / Lớp:</strong> {plan.subjectName} · Lớp {plan.gradeLevel} (
+                  {targetDuration} phút)
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Trọng tâm & Đối tượng học sinh (tùy chọn)
+                </label>
+                <textarea
+                  rows={3}
+                  value={aiNotes}
+                  onChange={(e) => setAiNotes(e.target.value)}
+                  placeholder="Ví dụ: Lớp có nhiều học sinh nữ mới làm quen bóng rổ, ưu tiên chia 2 nhóm trình độ và lồng ghép trò chơi Cua nào nhanh hơn..."
+                  className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowAiModal(false)}
+                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                disabled={aiGenerating}
+                onClick={handleRunAiLessonPlan}
+                className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{aiGenerating ? 'Đang biên soạn...' : 'Bắt đầu soạn giáo án'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Repository */}
+      {showRepoModal && (
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-5 border border-slate-200 shadow-xl flex flex-col max-h-[85vh]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Kho lưu trữ bài giảng ({savedPlans.length})
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Mở chỉnh sửa, chia sẻ trực tuyến hoặc tải bản Word (.docx)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRepoModal(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="py-3">
+              <input
+                type="text"
+                value={repoSearch}
+                onChange={(e) => setRepoSearch(e.target.value)}
+                placeholder="Tìm theo tên bài giảng, môn học hoặc giáo viên..."
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+              {filteredSavedPlans.length === 0 ? (
+                <p className="py-10 text-center text-xs text-slate-500">
+                  Không tìm thấy bài giảng nào phù hợp.
+                </p>
+              ) : (
+                filteredSavedPlans.map((item) => (
+                  <div
+                    key={item.id}
+                    className="py-3 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-900 truncate">
+                        {item.lessonTitle}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {item.subjectName} · Lớp {item.gradeLevel} · {item.teacherName} · Cập nhật{' '}
+                        {new Date(item.updatedAt).toLocaleDateString('vi-VN')}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChangePlan(item);
+                          setShowRepoModal(false);
+                          onNotify('Đã mở bài giảng từ kho.');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
+                      >
+                        Mở sửa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => exportLessonPlanToDocx(item)}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer"
+                      >
+                        .docx
+                      </button>
+                      {item.shareId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowRepoModal(false);
+                            onOpenSharePreview(item.shareId!);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold cursor-pointer"
+                        >
+                          Xem chia sẻ
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onDeletePlan(item.id)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        title="Xóa bài giảng"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Online Share */}
+      {showShareModal && (
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-200 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Chia sẻ giáo án trực tuyến
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Đồng nghiệp và học sinh có thể xem bản A4, in PDF hoặc tải .docx
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowShareModal(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                Liên kết chia sẻ công khai
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={shareUrl}
+                  className="flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700"
+                />
+                <button
+                  type="button"
+                  onClick={handleCopyShareUrl}
+                  className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedLink ? 'Đã chép' : 'Sao chép'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowShareModal(false)}
+                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowShareModal(false);
+                  onOpenSharePreview(shareIdActive);
+                }}
+                className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Mở trang chia sẻ</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Full Đề cương tổng thể & PPCT 70 tiết */}
+      {showCurriculumModal && (
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-5xl w-full p-5 border border-slate-200 shadow-xl flex flex-col max-h-[88vh]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Chương trình Môn Giáo dục thể chất 10 – Bóng rổ (Tổng cộng: 70 tiết)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Đầy đủ nguyên văn Đề cương tổng thể (KNTT) và Phân phối chương trình chi tiết 70 tiết
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCurriculumModal(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-slate-100">
+              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setCurriculumModalTab('outline')}
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
+                    curriculumModalTab === 'outline'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Đề cương tổng thể (70 tiết)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurriculumModalTab('ppct')}
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
+                    curriculumModalTab === 'ppct'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Phân phối chương trình (Tiết 1 → Tiết 70)
+                </button>
+              </div>
+
+              {curriculumModalTab === 'ppct' && (
+                <input
+                  type="text"
+                  value={ppctSearch}
+                  onChange={(e) => setPpctSearch(e.target.value)}
+                  placeholder="Tìm theo tiết, tuần, tên bài trong PPCT..."
+                  className="w-full sm:w-72 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto pt-3">
+              {curriculumModalTab === 'outline' ? (
+                <div className="space-y-3">
+                  <table className="w-full border-collapse border border-slate-300 text-xs">
+                    <thead>
+                      <tr className="bg-slate-100 text-slate-900 font-bold">
+                        <th className="border border-slate-300 px-3 py-2 text-center w-14">STT</th>
+                        <th className="border border-slate-300 px-3 py-2 text-left">
+                          Tên Phần / Chủ đề / Bài
+                        </th>
+                        <th className="border border-slate-300 px-3 py-2 text-center w-28">
+                          Số tiết
+                        </th>
+                        <th className="border border-slate-300 px-3 py-2 text-left w-44">
+                          Tiết theo PPCT
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="bg-slate-200/70 font-bold text-slate-900">
+                        <td colSpan={4} className="border border-slate-300 px-3 py-2 text-center">
+                          Phần một. KIẾN THỨC CHUNG
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-semibold">
+                          1
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-semibold text-slate-900">
+                          Chủ đề: Sử dụng các yếu tố tự nhiên và dinh dưỡng để rèn luyện sức khỏe và
+                          phát triển thể chất
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
+                          Lồng ghép
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 1, 2
+                        </td>
+                      </tr>
+
+                      <tr className="bg-slate-200/70 font-bold text-slate-900">
+                        <td colSpan={4} className="border border-slate-300 px-3 py-2 text-center">
+                          Phần hai. THỂ THAO TỰ CHỌN – BÓNG RỔ
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <td
+                          rowSpan={3}
+                          className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle"
+                        >
+                          2
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-semibold text-slate-900">
+                          Chủ đề 1: Sơ lược lịch sử phát triển – Một số điều luật cơ bản về sân tập,
+                          dụng cụ và thi đấu bóng rổ
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
+                          Lồng ghép
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 3, 4, 12, 22, 32, 44
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                          Bài 1: Sơ lược lịch sử phát triển môn Bóng rổ trên thế giới và Việt Nam
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
+                          Lồng ghép
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 3, 4
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                          Bài 2: Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu bóng rổ
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
+                          Lồng ghép
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 12, 22, 32, 44
+                        </td>
+                      </tr>
+
+                      <tr className="bg-orange-50/40">
+                        <td
+                          rowSpan={4}
+                          className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white"
+                        >
+                          3
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                          Chủ đề 2: Kĩ thuật di chuyển – dẫn và chuyền bóng
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">
+                          27 tiết
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 1–11, 12–20, 22–30
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                          Bài 1: Kĩ thuật di chuyển
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                          9
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 1–11
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                          Bài 2: Kĩ thuật dẫn bóng
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                          9
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 12–20
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                          Bài 3: Kĩ thuật bắt và chuyền bóng bằng hai tay trước ngực
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                          9
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 22–30
+                        </td>
+                      </tr>
+
+                      <tr className="bg-orange-50/40">
+                        <td
+                          rowSpan={4}
+                          className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white"
+                        >
+                          4
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                          Chủ đề 3: Kĩ thuật ném rổ
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">
+                          36 tiết
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 32–43, 44–55, 56–61, 63–68
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                          Bài 1: Kĩ thuật tại chỗ ném rổ bằng một tay trên vai
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                          12
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 32–43
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                          Bài 2: Phối hợp kĩ thuật dẫn bóng tại chỗ và ném rổ
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                          12
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 44–55
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                          Bài 3: Phối hợp kĩ thuật di chuyển ném rổ bằng một tay trên vai
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                          12
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 56–61, 63–68
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-semibold">
+                          5
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                          Kiểm tra và đánh giá môn Bóng rổ
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">
+                          7 tiết
+                        </td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                          Tiết 21, 31, 62, 69, 70
+                        </td>
+                      </tr>
+
+                      <tr className="bg-slate-100 font-bold text-slate-900">
+                        <td className="border border-slate-300 px-3 py-2 text-center">6</td>
+                        <td className="border border-slate-300 px-3 py-2">Tổng cộng</td>
+                        <td className="border border-slate-300 px-3 py-2 text-center">70 tiết</td>
+                        <td className="border border-slate-300 px-3 py-2 font-mono">
+                          70 tiết (35 tuần)
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <p className="text-xs italic text-slate-700">
+                    <strong>Lưu ý:</strong> Việc dạy học kiến thức phần chung và chủ đề 1 sẽ được
+                    lồng ghép vào các buổi học thực hành.
+                  </p>
+                </div>
+              ) : (
+                <table className="w-full border-collapse border border-slate-200 text-xs">
+                  <thead className="sticky top-0 bg-slate-100 text-slate-800 font-bold z-10">
+                    <tr>
+                      <th className="border border-slate-200 px-3 py-2 text-center w-20">Tuần</th>
+                      <th className="border border-slate-200 px-3 py-2 text-center w-16">Tiết</th>
+                      <th className="border border-slate-200 px-3 py-2 text-left">
+                        Tên bài (Theo file PPCT Khối 10 – Giáo dục thể chất – Bóng rổ)
+                      </th>
+                      <th className="border border-slate-200 px-3 py-2 text-left w-56">
+                        Thuộc Chủ đề / Bài (Đề cương)
+                      </th>
+                      <th className="border border-slate-200 px-3 py-2 text-right w-28">
+                        Thao tác
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredPPCTModalRows.map((row) => {
+                      const parts = row.ppctTitle.split(' / ');
+                      const isActive = row.period === selectedPPCT;
+                      return (
+                        <tr
+                          key={row.period}
+                          className={
+                            isActive
+                              ? 'bg-orange-50/70'
+                              : row.isExam
+                                ? 'bg-amber-50/40'
+                                : 'hover:bg-slate-50'
+                          }
+                        >
+                          <td className="border border-slate-200 px-3 py-2 text-center font-mono tabular-nums text-slate-600">
+                            Tuần {row.week}
+                          </td>
+                          <td className="border border-slate-200 px-3 py-2 text-center font-mono font-bold tabular-nums text-slate-900">
+                            {row.period}
+                          </td>
+                          <td className="border border-slate-200 px-3 py-2 text-slate-900">
+                            {parts.length > 1 ? (
+                              <div className="space-y-0.5">
+                                {parts.map((line, i) => (
+                                  <div key={i} className={i === 0 ? 'text-slate-700' : 'font-semibold'}>
+                                    - {line}
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className={row.isExam ? 'font-bold' : 'font-medium'}>
+                                {row.ppctTitle}
+                              </span>
+                            )}
+                          </td>
+                          <td className="border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+                            <div className="font-semibold text-slate-800">
+                              {row.outlineLessonTitle}
+                            </div>
+                            <div>{row.allocatedPeriodsLabel}</div>
+                          </td>
+                          <td className="border border-slate-200 px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                handleLoadPPCTPeriod(row.period, true);
+                                setShowCurriculumModal(false);
+                              }}
+                              className="px-2.5 py-1 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer"
+                            >
+                              Soạn tiết này
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

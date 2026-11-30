@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-a4: "Times New Roman", Times, serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A4 Administrative Document Sheet (Times New Roman 13pt per CV 5512 & ND 30/2020) */
+.a4-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 20mm 15mm 20mm 25mm;
+  margin: 0 auto;
+  background: #ffffff;
+  box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  font-family: "Times New Roman", Times, serif;
+  font-size: 13pt;
+  line-height: 1.45;
+  color: #000000;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+}
+
+.a4-sheet p {
+  margin-top: 2.5pt;
+  margin-bottom: 2.5pt;
+}
+
+.a4-sheet table.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6pt;
+  margin-bottom: 8pt;
+  font-size: 12.5pt;
+}
+
+.a4-sheet table.plan-table th,
+.a4-sheet table.plan-table td {
+  border: 1px solid #000000;
+  padding: 5pt 7pt;
+  vertical-align: top;
+}
+
+.a4-sheet table.plan-table th {
+  background-color: #f1f5f9;
+  font-weight: bold;
+  text-align: center;
+}
+
+@media (max-width: 1024px) {
+  .a4-sheet {
+    width: 100%;
+    min-height: auto;
+    padding: 16px;
+    font-size: 11.5pt;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 15mm 15mm 15mm 22mm;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-container {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  .a4-sheet {
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+}

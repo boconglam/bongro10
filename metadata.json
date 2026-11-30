@@ -1,0 +1,6 @@
+{
+  "name": "EduPlan 5512 — Bóng Rổ 10 GDPT 2018",
+  "description": "Ứng dụng soạn giáo án Bóng rổ 10 chuẩn Công văn 5512, lưu trữ và chia sẻ trực tuyến, video kỹ thuật, đánh giá tiến độ hàng tuần, lộ trình AI cá nhân hóa và diễn đàn chuyên môn.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
