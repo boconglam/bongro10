@@ -1,4 +1,4 @@
-import {
+import type {
   EducationLevel,
   EvaluationRubric,
   LayoutStyle,
@@ -6,7 +6,7 @@ import {
   OutlineTopic,
   PPCTPeriod,
   TechniqueGuide,
-} from '../types';
+} from '../types.ts';
 
 export const EDUCATION_LEVEL_OPTIONS: {
   id: EducationLevel;

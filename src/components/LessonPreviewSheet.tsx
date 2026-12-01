@@ -74,8 +74,8 @@ export const LessonPreviewSheet: React.FC<LessonPreviewSheetProps> = ({
               <div
                 style={{
                   width: '46%',
-                  height: '1px',
-                  background: '#000',
+                  height: 0,
+                  borderTop: '1pt solid #000000',
                   margin: '3pt auto 4pt auto',
                 }}
               />
@@ -114,8 +114,8 @@ export const LessonPreviewSheet: React.FC<LessonPreviewSheetProps> = ({
               <div
                 style={{
                   width: '48%',
-                  height: '1px',
-                  background: '#000',
+                  height: 0,
+                  borderTop: '1pt solid #000000',
                   margin: '3pt auto 0 auto',
                 }}
               />
