@@ -26,9 +26,14 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={() => onSelectSection('editor')}
-          className="text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer hover:text-orange-700 transition-colors"
+          className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer hover:text-orange-700 transition-colors"
         >
-          EduPlan 5512
+          <img
+            src="/favicon.svg"
+            alt="EduPlan 5512"
+            className="w-7 h-7 rounded-md shrink-0"
+          />
+          <span>EduPlan 5512</span>
         </button>
 
         <nav className="hidden md:flex items-center gap-6 overflow-x-auto">

@@ -1,12 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { User } from 'firebase/auth';
 import {
+  AlertTriangle,
   BookOpen,
   Check,
+  Cloud,
+  CloudUpload,
   Copy,
   Download,
   ExternalLink,
+  FileText,
   FolderOpen,
+  LogOut,
   Plus,
+  RefreshCw,
   Save,
   Share2,
   Sparkles,
@@ -20,8 +27,25 @@ import {
   PPCT_70_PERIODS,
   SUBJECT_PRESETS,
 } from '../data/basketball10Curriculum';
+import {
+  DRIVE_REPO_FOLDER_NAME,
+  DriveAuthExpiredError,
+  DriveFolderInfo,
+  DriveLessonFile,
+  deleteDriveFile,
+  ensureDriveRepoFolder,
+  getAccessToken,
+  googleSignIn,
+  initAuth,
+  listDriveLessons,
+  loadDriveLesson,
+  logout as googleLogout,
+  saveLessonDocxToDrive,
+  saveLessonJsonToDrive,
+} from '../services/googleDrive';
 import { EducationLevel, LayoutStyle, LessonPlan } from '../types';
 import { exportLessonPlanToDocx } from '../utils/docxExport';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { LessonPreviewSheet } from './LessonPreviewSheet';
 
 interface LessonEditorWorkspaceProps {
@@ -55,6 +79,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   const [curriculumModalTab, setCurriculumModalTab] = useState<'outline' | 'ppct'>('outline');
   const [ppctSearch, setPpctSearch] = useState('');
   const [showRepoModal, setShowRepoModal] = useState(false);
+  const [repoTab, setRepoTab] = useState<'local' | 'drive'>('local');
   const [showAiModal, setShowAiModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
@@ -65,6 +90,66 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   const [aiNotes, setAiNotes] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
   const [savingPlan, setSavingPlan] = useState(false);
+
+  // Google Drive repository states
+  const [driveUser, setDriveUser] = useState<User | null>(null);
+  const [needsDriveAuth, setNeedsDriveAuth] = useState(true);
+  const [isSigningInDrive, setIsSigningInDrive] = useState(false);
+  const [driveFolder, setDriveFolder] = useState<DriveFolderInfo | null>(null);
+  const [driveFiles, setDriveFiles] = useState<DriveLessonFile[]>([]);
+  const [driveLoading, setDriveLoading] = useState(false);
+  const [driveSearch, setDriveSearch] = useState('');
+  const [driveBusyAction, setDriveBusyAction] = useState<string | null>(null);
+  const [driveConfirm, setDriveConfirm] = useState<{
+    type: 'overwrite-json' | 'overwrite-docx' | 'delete';
+    targetFile: DriveLessonFile;
+  } | null>(null);
+
+  const loadDriveWorkspace = useCallback(
+    async (explicitToken?: string) => {
+      const token = explicitToken || (await getAccessToken());
+      if (!token) {
+        setNeedsDriveAuth(true);
+        return;
+      }
+      setDriveLoading(true);
+      try {
+        const folder = await ensureDriveRepoFolder(token);
+        const files = await listDriveLessons(token, folder.id);
+        setDriveFolder(folder);
+        setDriveFiles(files);
+        setNeedsDriveAuth(false);
+      } catch (err) {
+        if (err instanceof DriveAuthExpiredError) {
+          setNeedsDriveAuth(true);
+        }
+        onNotify(
+          err instanceof Error ? err.message : 'Không thể đồng bộ Google Drive.',
+          true
+        );
+      } finally {
+        setDriveLoading(false);
+      }
+    },
+    [onNotify]
+  );
+
+  useEffect(() => {
+    const unsubscribe = initAuth(
+      (user, token) => {
+        setDriveUser(user);
+        setNeedsDriveAuth(false);
+        void loadDriveWorkspace(token);
+      },
+      (user) => {
+        setDriveUser(user);
+        setNeedsDriveAuth(true);
+        setDriveFolder(null);
+        setDriveFiles([]);
+      }
+    );
+    return () => unsubscribe();
+  }, [loadDriveWorkspace]);
 
   useEffect(() => {
     if (plan.ppctPeriod) {
@@ -366,6 +451,199 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
     );
   }, [savedPlans, repoSearch]);
 
+  const filteredDriveFiles = useMemo(() => {
+    const q = driveSearch.trim().toLowerCase();
+    if (!q) return driveFiles;
+    return driveFiles.filter((f) => {
+      const title = f.appProperties?.lessonTitle || f.name;
+      const subject = f.appProperties?.subjectName || '';
+      const teacher = f.appProperties?.teacherName || '';
+      return (
+        f.name.toLowerCase().includes(q) ||
+        title.toLowerCase().includes(q) ||
+        subject.toLowerCase().includes(q) ||
+        teacher.toLowerCase().includes(q)
+      );
+    });
+  }, [driveFiles, driveSearch]);
+
+  const handleDriveSignIn = async () => {
+    setIsSigningInDrive(true);
+    try {
+      const res = await googleSignIn();
+      setDriveUser(res.user);
+      setNeedsDriveAuth(false);
+      await loadDriveWorkspace(res.accessToken);
+      onNotify(`Đã kết nối Google Drive (${res.user.email || res.user.displayName || 'Google'}).`);
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Đăng nhập Google thất bại hoặc đã bị hủy.',
+        true
+      );
+    } finally {
+      setIsSigningInDrive(false);
+    }
+  };
+
+  const handleDriveLogout = async () => {
+    await googleLogout();
+    setDriveUser(null);
+    setNeedsDriveAuth(true);
+    setDriveFolder(null);
+    setDriveFiles([]);
+    onNotify('Đã ngắt kết nối Google Drive.');
+  };
+
+  const ensureDriveReady = async (): Promise<{ token: string; folderId: string } | null> => {
+    const token = await getAccessToken();
+    if (!token) {
+      setNeedsDriveAuth(true);
+      setRepoTab('drive');
+      setShowRepoModal(true);
+      onNotify('Vui lòng đăng nhập Google để lưu giáo án vào Google Drive.');
+      return null;
+    }
+    if (driveFolder) {
+      return { token, folderId: driveFolder.id };
+    }
+    const folder = await ensureDriveRepoFolder(token);
+    setDriveFolder(folder);
+    return { token, folderId: folder.id };
+  };
+
+  const handleRequestSaveJsonToDrive = async () => {
+    try {
+      const ctx = await ensureDriveReady();
+      if (!ctx) return;
+
+      const latestFiles =
+        driveFiles.length > 0 ? driveFiles : await listDriveLessons(ctx.token, ctx.folderId);
+      if (driveFiles.length === 0) setDriveFiles(latestFiles);
+
+      const existing = latestFiles.find(
+        (f) =>
+          (f.appProperties?.fileKind === 'json' || f.name.endsWith('.eduplan.json')) &&
+          (f.appProperties?.eduplanId === plan.id ||
+            (f.appProperties?.lessonTitle &&
+              f.appProperties.lessonTitle.trim().toLowerCase() ===
+                plan.lessonTitle.trim().toLowerCase()))
+      );
+
+      if (existing) {
+        setDriveConfirm({ type: 'overwrite-json', targetFile: existing });
+        return;
+      }
+
+      setDriveBusyAction('save-json');
+      const created = await saveLessonJsonToDrive(ctx.token, ctx.folderId, plan);
+      setDriveFiles((prev) => [created, ...prev.filter((f) => f.id !== created.id)]);
+      onNotify(`Đã lưu "${created.name}" vào Google Drive (${DRIVE_REPO_FOLDER_NAME}).`);
+    } catch (err) {
+      if (err instanceof DriveAuthExpiredError) {
+        setNeedsDriveAuth(true);
+        setRepoTab('drive');
+        setShowRepoModal(true);
+      }
+      onNotify(err instanceof Error ? err.message : 'Lỗi khi lưu lên Google Drive.', true);
+    } finally {
+      setDriveBusyAction(null);
+    }
+  };
+
+  const handleRequestSaveDocxToDrive = async () => {
+    try {
+      const ctx = await ensureDriveReady();
+      if (!ctx) return;
+
+      const latestFiles =
+        driveFiles.length > 0 ? driveFiles : await listDriveLessons(ctx.token, ctx.folderId);
+      if (driveFiles.length === 0) setDriveFiles(latestFiles);
+
+      const existing = latestFiles.find(
+        (f) =>
+          (f.appProperties?.fileKind === 'docx' || f.name.endsWith('.docx')) &&
+          (f.appProperties?.eduplanId === plan.id ||
+            (f.appProperties?.lessonTitle &&
+              f.appProperties.lessonTitle.trim().toLowerCase() ===
+                plan.lessonTitle.trim().toLowerCase()))
+      );
+
+      if (existing) {
+        setDriveConfirm({ type: 'overwrite-docx', targetFile: existing });
+        return;
+      }
+
+      setDriveBusyAction('save-docx');
+      const created = await saveLessonDocxToDrive(ctx.token, ctx.folderId, plan);
+      setDriveFiles((prev) => [created, ...prev.filter((f) => f.id !== created.id)]);
+      onNotify(`Đã lưu bản Word "${created.name}" lên Google Drive.`);
+    } catch (err) {
+      if (err instanceof DriveAuthExpiredError) {
+        setNeedsDriveAuth(true);
+      }
+      onNotify(err instanceof Error ? err.message : 'Lỗi khi tải bản Word lên Drive.', true);
+    } finally {
+      setDriveBusyAction(null);
+    }
+  };
+
+  const handleConfirmDriveMutation = async () => {
+    if (!driveConfirm) return;
+    const { type, targetFile } = driveConfirm;
+    try {
+      const ctx = await ensureDriveReady();
+      if (!ctx) {
+        setDriveConfirm(null);
+        return;
+      }
+      setDriveBusyAction(targetFile.id);
+      if (type === 'overwrite-json') {
+        const updated = await saveLessonJsonToDrive(ctx.token, ctx.folderId, plan, targetFile.id);
+        setDriveFiles((prev) => [updated, ...prev.filter((f) => f.id !== updated.id)]);
+        onNotify(`Đã cập nhật giáo án "${updated.name}" trên Google Drive.`);
+      } else if (type === 'overwrite-docx') {
+        const updated = await saveLessonDocxToDrive(ctx.token, ctx.folderId, plan, targetFile.id);
+        setDriveFiles((prev) => [updated, ...prev.filter((f) => f.id !== updated.id)]);
+        onNotify(`Đã cập nhật bản Word "${updated.name}" trên Google Drive.`);
+      } else if (type === 'delete') {
+        await deleteDriveFile(ctx.token, targetFile.id);
+        setDriveFiles((prev) => prev.filter((f) => f.id !== targetFile.id));
+        onNotify(`Đã xóa tệp "${targetFile.name}" khỏi Google Drive.`);
+      }
+      setDriveConfirm(null);
+    } catch (err) {
+      if (err instanceof DriveAuthExpiredError) {
+        setNeedsDriveAuth(true);
+        setDriveConfirm(null);
+      }
+      onNotify(err instanceof Error ? err.message : 'Thao tác trên Google Drive thất bại.', true);
+    } finally {
+      setDriveBusyAction(null);
+    }
+  };
+
+  const handleOpenDriveLesson = async (file: DriveLessonFile) => {
+    try {
+      const token = await getAccessToken();
+      if (!token) {
+        setNeedsDriveAuth(true);
+        return;
+      }
+      setDriveBusyAction(file.id);
+      const loaded = await loadDriveLesson(token, file.id);
+      onChangePlan(loaded);
+      setShowRepoModal(false);
+      onNotify(`Đã mở giáo án "${loaded.lessonTitle}" từ Google Drive.`);
+    } catch (err) {
+      if (err instanceof DriveAuthExpiredError) {
+        setNeedsDriveAuth(true);
+      }
+      onNotify(err instanceof Error ? err.message : 'Không thể mở tệp từ Google Drive.', true);
+    } finally {
+      setDriveBusyAction(null);
+    }
+  };
+
   const durationDiff = totalDuration - targetDuration;
 
   return (
@@ -425,11 +703,30 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
 
           <button
             type="button"
-            onClick={() => setShowRepoModal(true)}
+            onClick={() => {
+              setRepoTab('local');
+              setShowRepoModal(true);
+            }}
             className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <FolderOpen className="w-3.5 h-3.5 text-slate-600" />
             <span className="tabular-nums">Kho bài giảng ({savedPlans.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRequestSaveJsonToDrive}
+            disabled={driveBusyAction === 'save-json'}
+            className="px-3.5 py-2 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 disabled:opacity-60 text-sky-900 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <CloudUpload className="w-3.5 h-3.5 text-sky-600" />
+            <span>
+              {driveBusyAction === 'save-json'
+                ? 'Đang lưu Drive...'
+                : needsDriveAuth
+                  ? 'Lưu lên Drive'
+                  : 'Lưu lên Google Drive'}
+            </span>
           </button>
 
           <button
@@ -1222,17 +1519,17 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
         </div>
       )}
 
-      {/* Modal: Repository */}
+      {/* Modal: Repository (Local + Google Drive) */}
       {showRepoModal && (
         <div className="no-print fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full p-5 border border-slate-200 shadow-xl flex flex-col max-h-[85vh]">
+          <div className="bg-white rounded-xl max-w-3xl w-full p-5 border border-slate-200 shadow-xl flex flex-col max-h-[86vh]">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Kho lưu trữ bài giảng ({savedPlans.length})
+                  Kho lưu trữ bài giảng
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Mở chỉnh sửa, chia sẻ trực tuyến hoặc tải bản Word (.docx)
+                  Quản lý bài giảng trên máy chủ hoặc đồng bộ vào thư mục Google Drive của bạn
                 </p>
               </div>
               <button
@@ -1244,79 +1541,404 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
               </button>
             </div>
 
-            <div className="py-3">
-              <input
-                type="text"
-                value={repoSearch}
-                onChange={(e) => setRepoSearch(e.target.value)}
-                placeholder="Tìm theo tên bài giảng, môn học hoặc giáo viên..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
-              />
+            {/* Repo Source Tabs */}
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-slate-100">
+              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setRepoTab('local')}
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
+                    repoTab === 'local'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Kho trực tuyến ({savedPlans.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRepoTab('drive')}
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    repoTab === 'drive'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Cloud className="w-3.5 h-3.5 text-sky-600" />
+                  <span>
+                    Kho Google Drive {!needsDriveAuth ? `(${driveFiles.length})` : ''}
+                  </span>
+                </button>
+              </div>
+
+              {repoTab === 'drive' && !needsDriveAuth && driveUser && (
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-slate-600 truncate max-w-[190px]">
+                    {driveUser.email || driveUser.displayName}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void loadDriveWorkspace()}
+                    disabled={driveLoading}
+                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+                    title="Làm mới danh sách Drive"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${driveLoading ? 'animate-spin' : ''}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDriveLogout}
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium flex items-center gap-1 cursor-pointer"
+                  >
+                    <LogOut className="w-3 h-3" />
+                    <span>Đăng xuất</span>
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-              {filteredSavedPlans.length === 0 ? (
-                <p className="py-10 text-center text-xs text-slate-500">
-                  Không tìm thấy bài giảng nào phù hợp.
-                </p>
-              ) : (
-                filteredSavedPlans.map((item) => (
-                  <div
-                    key={item.id}
-                    className="py-3 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-900 truncate">
-                        {item.lessonTitle}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {item.subjectName} · Lớp {item.gradeLevel} · {item.teacherName} · Cập nhật{' '}
-                        {new Date(item.updatedAt).toLocaleDateString('vi-VN')}
+            {repoTab === 'local' ? (
+              <>
+                <div className="py-3">
+                  <input
+                    type="text"
+                    value={repoSearch}
+                    onChange={(e) => setRepoSearch(e.target.value)}
+                    placeholder="Tìm theo tên bài giảng, môn học hoặc giáo viên..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
+
+                <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                  {filteredSavedPlans.length === 0 ? (
+                    <p className="py-10 text-center text-xs text-slate-500">
+                      Không tìm thấy bài giảng nào phù hợp.
+                    </p>
+                  ) : (
+                    filteredSavedPlans.map((item) => (
+                      <div
+                        key={item.id}
+                        className="py-3 flex flex-wrap items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-slate-900 truncate">
+                            {item.lessonTitle}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {item.subjectName} · Lớp {item.gradeLevel} · {item.teacherName} · Cập nhật{' '}
+                            {new Date(item.updatedAt).toLocaleDateString('vi-VN')}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onChangePlan(item);
+                              setShowRepoModal(false);
+                              onNotify('Đã mở bài giảng từ kho.');
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
+                          >
+                            Mở sửa
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => exportLessonPlanToDocx(item)}
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer"
+                          >
+                            .docx
+                          </button>
+                          {item.shareId && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowRepoModal(false);
+                                onOpenSharePreview(item.shareId!);
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold cursor-pointer"
+                            >
+                              Xem chia sẻ
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onDeletePlan(item.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            title="Xóa bài giảng"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 flex flex-col min-h-0 pt-3 space-y-3">
+                {needsDriveAuth ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-4 space-y-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <div className="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+                      <Cloud className="w-6 h-6" />
+                    </div>
+                    <div className="max-w-md space-y-1.5">
+                      <h4 className="text-sm font-bold text-slate-900">
+                        Kết nối kho bài giảng trên Google Drive
+                      </h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Đăng nhập bằng tài khoản Google để tạo thư mục{' '}
+                        <strong>{DRIVE_REPO_FOLDER_NAME}</strong>, lưu giáo án chuẩn 5512, lưu bản Word (.docx) và mở lại bài giảng từ bất kỳ thiết bị nào.
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onChangePlan(item);
-                          setShowRepoModal(false);
-                          onNotify('Đã mở bài giảng từ kho.');
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
-                      >
-                        Mở sửa
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => exportLessonPlanToDocx(item)}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer"
-                      >
-                        .docx
-                      </button>
-                      {item.shareId && (
+                    <GoogleSignInButton
+                      onClick={handleDriveSignIn}
+                      disabled={isSigningInDrive}
+                      label={isSigningInDrive ? 'Đang kết nối...' : 'Sign in with Google'}
+                    />
+                  </div>
+                ) : (
+                  <>
+                    {/* Current lesson quick-save bar */}
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-slate-900 truncate">
+                          Giáo án đang soạn: {plan.lessonTitle}
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+                          <span>Thư mục: {driveFolder?.name || DRIVE_REPO_FOLDER_NAME}</span>
+                          {driveFolder?.webViewLink && (
+                            <a
+                              href={driveFolder.webViewLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-sky-700 hover:underline font-medium"
+                            >
+                              <span>Mở thư mục Drive</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <button
                           type="button"
-                          onClick={() => {
-                            setShowRepoModal(false);
-                            onOpenSharePreview(item.shareId!);
-                          }}
-                          className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold cursor-pointer"
+                          onClick={handleRequestSaveJsonToDrive}
+                          disabled={driveBusyAction === 'save-json'}
+                          className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                         >
-                          Xem chia sẻ
+                          <CloudUpload className="w-3.5 h-3.5" />
+                          <span>
+                            {driveBusyAction === 'save-json'
+                              ? 'Đang lưu...'
+                              : 'Lưu giáo án lên Drive'}
+                          </span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onDeletePlan(item.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        title="Xóa bài giảng"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={handleRequestSaveDocxToDrive}
+                          disabled={driveBusyAction === 'save-docx'}
+                          className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-60 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>
+                            {driveBusyAction === 'save-docx'
+                              ? 'Đang lưu .docx...'
+                              : 'Lưu bản Word (.docx)'}
+                          </span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))
-              )}
+
+                    <input
+                      type="text"
+                      value={driveSearch}
+                      onChange={(e) => setDriveSearch(e.target.value)}
+                      placeholder="Tìm tệp giáo án trong Google Drive..."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+
+                    <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                      {driveLoading ? (
+                        <p className="py-10 text-center text-xs text-slate-500">
+                          Đang tải danh sách bài giảng từ Google Drive...
+                        </p>
+                      ) : filteredDriveFiles.length === 0 ? (
+                        <p className="py-10 text-center text-xs text-slate-500">
+                          Chưa có giáo án nào trong thư mục {DRIVE_REPO_FOLDER_NAME}. Nhấn &ldquo;Lưu giáo án lên Drive&rdquo; ở trên để lưu bài đang soạn.
+                        </p>
+                      ) : (
+                        filteredDriveFiles.map((file) => {
+                          const isJson =
+                            file.appProperties?.fileKind === 'json' ||
+                            file.name.endsWith('.eduplan.json') ||
+                            file.mimeType === 'application/json';
+                          const displayTitle =
+                            file.appProperties?.lessonTitle || file.name;
+                          const ppct = file.appProperties?.ppctPeriod;
+                          const week = file.appProperties?.executionWeek;
+                          const teacher = file.appProperties?.teacherName;
+                          const subject = file.appProperties?.subjectName;
+
+                          return (
+                            <div
+                              key={file.id}
+                              className="py-3 flex flex-wrap items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${
+                                      isJson
+                                        ? 'bg-sky-100 text-sky-800'
+                                        : 'bg-emerald-100 text-emerald-800'
+                                    }`}
+                                  >
+                                    {isJson ? 'EDUPLAN' : 'DOCX'}
+                                  </span>
+                                  <p className="text-sm font-semibold text-slate-900 truncate">
+                                    {displayTitle}
+                                  </p>
+                                </div>
+                                <p className="text-xs text-slate-500 mt-0.5 truncate">
+                                  {file.name}
+                                  {ppct ? ` · Tiết ${ppct}` : ''}
+                                  {week ? ` · Tuần ${week}` : ''}
+                                  {subject ? ` · ${subject}` : ''}
+                                  {teacher ? ` · ${teacher}` : ''}
+                                  {file.modifiedTime
+                                    ? ` · ${new Date(file.modifiedTime).toLocaleString('vi-VN')}`
+                                    : ''}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {isJson && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={driveBusyAction === file.id}
+                                      onClick={() => void handleOpenDriveLesson(file)}
+                                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-800 text-xs font-semibold cursor-pointer"
+                                    >
+                                      {driveBusyAction === file.id ? 'Đang tải...' : 'Mở sửa'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={driveBusyAction === file.id}
+                                      onClick={() =>
+                                        setDriveConfirm({
+                                          type: 'overwrite-json',
+                                          targetFile: file,
+                                        })
+                                      }
+                                      className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold cursor-pointer"
+                                    >
+                                      Ghi đè bản hiện tại
+                                    </button>
+                                  </>
+                                )}
+                                {file.webViewLink && (
+                                  <a
+                                    href={file.webViewLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1"
+                                  >
+                                    <span>Drive</span>
+                                    <ExternalLink className="w-3 h-3" />
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={driveBusyAction === file.id}
+                                  onClick={() =>
+                                    setDriveConfirm({
+                                      type: 'delete',
+                                      targetFile: file,
+                                    })
+                                  }
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                  title="Xóa khỏi Google Drive"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Explicit User Confirmation for Google Drive Update / Delete */}
+      {driveConfirm && (
+        <div className="no-print fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-200 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  driveConfirm.type === 'delete'
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-amber-100 text-amber-700'
+                }`}
+              >
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-sm font-bold text-slate-900">
+                  {driveConfirm.type === 'delete'
+                    ? 'Xóa tệp giáo án khỏi Google Drive?'
+                    : driveConfirm.type === 'overwrite-docx'
+                      ? 'Cập nhật tệp Word (.docx) trên Google Drive?'
+                      : 'Cập nhật giáo án trên Google Drive?'}
+                </h4>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {driveConfirm.type === 'delete' ? (
+                    <>
+                      Tệp <strong>{driveConfirm.targetFile.name}</strong> trong thư mục{' '}
+                      <strong>{DRIVE_REPO_FOLDER_NAME}</strong> sẽ bị xóa khỏi Google Drive. Hành động này không thể hoàn tác.
+                    </>
+                  ) : (
+                    <>
+                      Nội dung giáo án hiện tại (<strong>{plan.lessonTitle}</strong>) sẽ ghi đè lên tệp{' '}
+                      <strong>{driveConfirm.targetFile.name}</strong> đang lưu trên Google Drive.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={driveBusyAction === driveConfirm.targetFile.id}
+                onClick={() => setDriveConfirm(null)}
+                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={driveBusyAction === driveConfirm.targetFile.id}
+                onClick={() => void handleConfirmDriveMutation()}
+                className={`px-4 py-2 rounded-lg text-white text-xs font-semibold cursor-pointer disabled:opacity-60 ${
+                  driveConfirm.type === 'delete'
+                    ? 'bg-rose-600 hover:bg-rose-700'
+                    : 'bg-orange-600 hover:bg-orange-700'
+                }`}
+              >
+                {driveBusyAction === driveConfirm.targetFile.id
+                  ? 'Đang xử lý...'
+                  : driveConfirm.type === 'delete'
+                    ? 'Xác nhận xóa'
+                    : 'Xác nhận cập nhật'}
+              </button>
             </div>
           </div>
         </div>
