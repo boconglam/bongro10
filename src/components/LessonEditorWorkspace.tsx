@@ -10,6 +10,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileDown,
   FileText,
   FolderOpen,
   HardDriveDownload,
@@ -17,6 +18,7 @@ import {
   History,
   LogOut,
   Plus,
+  Printer,
   RefreshCw,
   Save,
   Share2,
@@ -26,10 +28,12 @@ import {
 } from 'lucide-react';
 import {
   buildPlanFromPPCTPeriod,
+  buildStarterPlanForGradeTrack,
   CURRICULUM_OUTLINE,
-  EDUCATION_LEVEL_OPTIONS,
   PPCT_70_PERIODS,
+  resolveThptGrade,
   SUBJECT_PRESETS,
+  THPT_GRADE_TRACKS,
 } from '../data/basketball10Curriculum';
 import {
   DRIVE_REPO_FOLDER_NAME,
@@ -47,7 +51,7 @@ import {
   saveLessonDocxToDrive,
   saveLessonJsonToDrive,
 } from '../services/googleDrive';
-import { EducationLevel, LayoutStyle, LessonPlan } from '../types';
+import { LayoutStyle, LessonPlan } from '../types';
 import {
   AppBackupData,
   downloadSingleLessonJson,
@@ -69,6 +73,8 @@ interface LessonEditorWorkspaceProps {
   onSharePlan: (planToShare: LessonPlan) => Promise<string>;
   onOpenSharePreview: (shareId: string) => void;
   onExportPdf: () => void;
+  onDownloadPdf: () => void;
+  exportingPdf?: boolean;
   onExportFullBackup: () => Promise<string>;
   onRestoreBackup: (
     payload: FullBackupEnvelope | AppBackupData,
@@ -86,6 +92,8 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   onSharePlan,
   onOpenSharePreview,
   onExportPdf,
+  onDownloadPdf,
+  exportingPdf = false,
   onExportFullBackup,
   onRestoreBackup,
   onNotify,
@@ -262,26 +270,48 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
     });
   };
 
-  const handleEducationLevelChange = (level: EducationLevel) => {
-    const meta = EDUCATION_LEVEL_OPTIONS.find((e) => e.id === level);
-    const updatedActs = plan.activities.map((a, idx) => {
-      if (level === 'tieu_hoc' && plan.activities.length === 4) {
-        const durations = [6, 8, 15, 6];
-        return { ...a, duration: durations[idx] ?? a.duration };
-      }
-      if (level !== 'tieu_hoc' && plan.activities.length === 4) {
-        const durations = [8, 10, 20, 7];
-        return { ...a, duration: durations[idx] ?? a.duration };
-      }
-      return a;
+  const activeGradeTrack = useMemo(() => {
+    const g = resolveThptGrade(plan.gradeLevel, plan.subjectName);
+    return THPT_GRADE_TRACKS.find((t) => t.grade === g) || THPT_GRADE_TRACKS[0];
+  }, [plan.gradeLevel, plan.subjectName]);
+
+  const handleGradeTrackChange = (grade: '10' | '11' | '12') => {
+    if (grade === '10') {
+      const fresh = buildPlanFromPPCTPeriod(selectedPPCT || 1, {
+        educationLevel: 'thpt',
+        subjectName: 'Giáo dục thể chất (Bóng rổ 10)',
+        layoutStyle: plan.layoutStyle,
+        schoolName: plan.schoolName,
+        teacherName: plan.teacherName,
+      });
+      fresh.departmentName = plan.departmentName;
+      fresh.approverName = plan.approverName;
+      onChangePlan(fresh);
+      onNotify('Đã chuyển sang chương trình trọng tâm Bóng rổ 10 (70 tiết PPCT).');
+      return;
+    }
+
+    const fresh = buildStarterPlanForGradeTrack(grade, undefined, {
+      layoutStyle: plan.layoutStyle,
+      schoolName: plan.schoolName,
+      teacherName: plan.teacherName,
     });
-    onChangePlan({
-      ...plan,
-      educationLevel: level,
-      gradeLevel: meta ? meta.defaultGrade : plan.gradeLevel,
-      activities: updatedActs,
-      updatedAt: new Date().toISOString(),
+    fresh.departmentName = plan.departmentName;
+    fresh.approverName = plan.approverName;
+    onChangePlan(fresh);
+    onNotify(`Đã chuyển sang khung giáo án định hướng Bóng rổ ${grade} (CV 5512 THPT).`);
+  };
+
+  const handleLoadGradeStarterTopic = (grade: '11' | '12', topicId: string) => {
+    const fresh = buildStarterPlanForGradeTrack(grade, topicId, {
+      layoutStyle: plan.layoutStyle,
+      schoolName: plan.schoolName,
+      teacherName: plan.teacherName,
     });
+    fresh.departmentName = plan.departmentName;
+    fresh.approverName = plan.approverName;
+    onChangePlan(fresh);
+    onNotify(`Đã nạp khung bài mẫu Bóng rổ ${grade} chuẩn CV 5512.`);
   };
 
   const handleSubjectPresetChange = (subjectName: string) => {
@@ -290,8 +320,17 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
       handleFieldChange('subjectName', subjectName);
       return;
     }
+    const inferredGrade = subjectName.includes('11')
+      ? '11'
+      : subjectName.includes('12')
+        ? '12'
+        : subjectName.includes('10')
+          ? '10'
+          : plan.gradeLevel || '10';
     onChangePlan({
       ...plan,
+      educationLevel: 'thpt',
+      gradeLevel: inferredGrade,
       subjectName: preset.name,
       departmentName: preset.department,
       objSpecificComp: preset.specificCompTemplate,
@@ -311,10 +350,8 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
       }
     }
     const fresh = buildPlanFromPPCTPeriod(periodNum, {
-      educationLevel: plan.educationLevel,
-      subjectName: plan.subjectName.includes('Bóng rổ')
-        ? plan.subjectName
-        : 'Giáo dục thể chất (Bóng rổ 10)',
+      educationLevel: 'thpt',
+      subjectName: 'Giáo dục thể chất (Bóng rổ 10)',
       layoutStyle: plan.layoutStyle,
       schoolName: plan.schoolName,
       teacherName: plan.teacherName,
@@ -540,9 +577,11 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
           periodCount: plan.periodCount,
           focusNotes:
             aiNotes.trim() ||
-            (plan.subjectName.includes('Bóng rổ')
-              ? `Theo PPCT Bóng rổ 10 Tiết ${selectedPPCT}: ${currentPPCTMeta.objectives}. Trò chơi khởi động: ${currentPPCTMeta.warmupGame || 'Theo nhóm'}.`
-              : ''),
+            (plan.gradeLevel === '11' || plan.gradeLevel === '12'
+              ? `Giáo dục thể chất THPT Lớp ${plan.gradeLevel} (${plan.subjectName}), chuẩn Công văn 5512, lồng ghép trò chơi khởi động, phân hóa nhóm tập và sửa lỗi kĩ chiến thuật thực tế.`
+              : plan.subjectName.includes('Bóng rổ')
+                ? `Theo PPCT Bóng rổ 10 Tiết ${selectedPPCT}: ${currentPPCTMeta.objectives}. Trò chơi khởi động: ${currentPPCTMeta.warmupGame || 'Theo nhóm'}.`
+                : 'Giáo dục thể chất THPT chuẩn Công văn 5512/BGDĐT-GDTrH.'),
         }),
       });
       const data = await res.json();
@@ -811,7 +850,8 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
           <div className="text-slate-600">
             Mẫu:{' '}
             <strong className="text-slate-900">
-              {plan.educationLevel === 'tieu_hoc' ? 'CV 2345 (Tiểu học)' : 'CV 5512 (GDPT 2018)'}
+              CV 5512 (GDTC THPT · Bóng rổ {activeGradeTrack.grade} · Lớp{' '}
+              {plan.gradeLevel || activeGradeTrack.grade})
             </strong>
           </div>
         </div>
@@ -975,35 +1015,35 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
       </div>
 
       {/* Main 2-Column Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="print-grid-reset grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Editor */}
         <div
           className={`no-print lg:col-span-5 space-y-4 lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto lg:pr-1 ${
             mobilePane === 'preview' ? 'hidden lg:block' : 'block'
           }`}
         >
-          {/* Card 1: Flexible Subject / Level & PPCT 70 Periods */}
+          {/* Card 1: THPT Physical Education Track & PPCT 70 Periods */}
           <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <h2 className="text-sm font-bold text-slate-900">
-                01. Tùy chỉnh môn học, cấp học & PPCT
+                01. Chuyên môn GDTC THPT & Khung PPCT
               </h2>
-              <span className="text-xs text-slate-500">GDPT 2018</span>
+              <span className="text-xs text-slate-500">CV 5512 · 45p/tiết</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Cấp học (Mẫu văn bản)
+                  Khối lớp THPT
                 </label>
                 <select
-                  value={plan.educationLevel}
-                  onChange={(e) => handleEducationLevelChange(e.target.value as EducationLevel)}
+                  value={activeGradeTrack.grade}
+                  onChange={(e) => handleGradeTrackChange(e.target.value as '10' | '11' | '12')}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
-                  {EDUCATION_LEVEL_OPTIONS.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
+                  {THPT_GRADE_TRACKS.map((track) => (
+                    <option key={track.grade} value={track.grade}>
+                      {track.label}
                     </option>
                   ))}
                 </select>
@@ -1011,7 +1051,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Môn học gợi ý
+                  Phân môn GDTC THPT
                 </label>
                 <select
                   value={
@@ -1031,7 +1071,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                       {s.name}
                     </option>
                   ))}
-                  <option value="__custom__">Môn học tùy chỉnh khác...</option>
+                  <option value="__custom__">Phân môn tự chọn THPT khác...</option>
                 </select>
               </div>
             </div>
@@ -1085,110 +1125,179 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
               </label>
             </div>
 
-            {/* Đề cương tổng thể & PPCT 70 tiết (Bóng rổ 10 - KNTT) */}
-            <div className="pt-3 border-t border-slate-100 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <label className="block text-xs font-bold text-slate-900">
-                    Đề cương tổng thể & PPCT Bóng rổ 10 (70 tiết)
-                  </label>
-                  <span className="text-[11px] text-slate-500">
-                    Chọn đúng Phần/Chủ đề, Bài học, Số tiết phân bổ và Tiết theo PPCT
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCurriculumModal(true)}
-                  className="px-2.5 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>Xem trọn bộ Đề cương & PPCT</span>
-                </button>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  1. Phần / Chủ đề (Đề cương tổng thể)
-                </label>
-                <select
-                  value={selectedOutlineTopicId}
-                  onChange={(e) => handleOutlineTopicSelect(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                >
-                  <option value="all">
-                    Tất cả Đề cương tổng thể (70 tiết · 35 tuần · 2 tiết/tuần)
-                  </option>
-                  {CURRICULUM_OUTLINE.map((topic) => (
-                    <option key={topic.id} value={topic.id}>
-                      {topic.partLabel} — {topic.title} ({topic.allocatedPeriodsLabel})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  2. Tên bài & Thời gian phân bổ (Đề cương tổng thể)
-                </label>
-                <select
-                  value={selectedOutlineLessonId}
-                  onChange={(e) => handleOutlineLessonSelect(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                >
-                  <option value="all">
-                    {activeOutlineTopic
-                      ? `Tất cả các bài thuộc ${activeOutlineTopic.title}`
-                      : 'Tất cả các bài học trong năm (70 tiết / 35 tuần)'}
-                  </option>
-                  {availableLessons.map((lesson) => (
-                    <option key={lesson.id} value={lesson.id}>
-                      {lesson.title} ({lesson.allocatedPeriodsLabel})
-                    </option>
-                  ))}
-                </select>
-                {activeOutlineLesson?.note && (
-                  <p className="text-[11px] text-slate-500 mt-1">{activeOutlineLesson.note}</p>
-                )}
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-semibold text-slate-600">
-                    3. Tiết theo PPCT (70 tiết / 35 tuần · 2 tiết/tuần)
-                  </label>
-                  <span className="text-[11px] font-mono text-slate-500 tabular-nums">
-                    Tuần {currentPPCTMeta.week}/35 · Tiết {currentPPCTMeta.period}/70
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <select
-                    value={selectedPPCT}
-                    onChange={(e) => handleLoadPPCTPeriod(Number(e.target.value), false)}
-                    className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            {/* Đề cương tổng thể & PPCT 70 tiết (Bóng rổ 10) hoặc Lộ trình mở rộng Khối 11–12 */}
+            {activeGradeTrack.grade === '10' ? (
+              <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-900">
+                      Đề cương tổng thể & PPCT Bóng rổ 10 (70 tiết)
+                    </label>
+                    <span className="text-[11px] text-slate-500">
+                      Trọng tâm hiện tại · Hướng tới bổ sung PPCT Khối 11 & 12
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowCurriculumModal(true)}
+                    className="px-2.5 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                   >
-                    {ppctItemsForSelectedLesson.map((item) => (
-                      <option key={item.period} value={item.period}>
-                        Tiết {item.period} (Tuần {item.week}): {item.ppctTitle}
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>Xem trọn bộ Đề cương & PPCT</span>
+                  </button>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    1. Phần / Chủ đề (Đề cương tổng thể)
+                  </label>
+                  <select
+                    value={selectedOutlineTopicId}
+                    onChange={(e) => handleOutlineTopicSelect(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    <option value="all">
+                      Tất cả Đề cương tổng thể (70 tiết · 35 tuần · 2 tiết/tuần)
+                    </option>
+                    {CURRICULUM_OUTLINE.map((topic) => (
+                      <option key={topic.id} value={topic.id}>
+                        {topic.partLabel} — {topic.title} ({topic.allocatedPeriodsLabel})
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    2. Tên bài & Thời gian phân bổ (Đề cương tổng thể)
+                  </label>
+                  <select
+                    value={selectedOutlineLessonId}
+                    onChange={(e) => handleOutlineLessonSelect(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    <option value="all">
+                      {activeOutlineTopic
+                        ? `Tất cả các bài thuộc ${activeOutlineTopic.title}`
+                        : 'Tất cả các bài học trong năm (70 tiết / 35 tuần)'}
+                    </option>
+                    {availableLessons.map((lesson) => (
+                      <option key={lesson.id} value={lesson.id}>
+                        {lesson.title} ({lesson.allocatedPeriodsLabel})
+                      </option>
+                    ))}
+                  </select>
+                  {activeOutlineLesson?.note && (
+                    <p className="text-[11px] text-slate-500 mt-1">{activeOutlineLesson.note}</p>
+                  )}
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] font-semibold text-slate-600">
+                      3. Tiết theo PPCT (70 tiết / 35 tuần · 2 tiết/tuần)
+                    </label>
+                    <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                      Tuần {currentPPCTMeta.week}/35 · Tiết {currentPPCTMeta.period}/70
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <select
+                      value={selectedPPCT}
+                      onChange={(e) => handleLoadPPCTPeriod(Number(e.target.value), false)}
+                      className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      {ppctItemsForSelectedLesson.map((item) => (
+                        <option key={item.period} value={item.period}>
+                          Tiết {item.period} (Tuần {item.week}): {item.ppctTitle}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => handleLoadPPCTPeriod(selectedPPCT, false)}
+                      className="px-3 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Nạp tiết
+                    </button>
+                  </div>
+                </div>
+
+                {currentPPCTMeta.integratedTheory && (
+                  <div className="text-xs text-slate-700 bg-orange-50/70 border border-orange-200 rounded-lg p-3 space-y-1.5">
+                    <p className="font-semibold text-orange-900">
+                      Kiến thức lí thuyết lồng ghép (PPCT Tiết {currentPPCTMeta.period}):{' '}
+                      <span className="font-normal text-slate-800">
+                        {currentPPCTMeta.integratedTheoryTitle || currentPPCTMeta.integratedTheory}
+                      </span>
+                    </p>
+                    {currentPPCTMeta.integratedTheoryPoints &&
+                      currentPPCTMeta.integratedTheoryPoints.length > 0 && (
+                        <ul className="list-disc pl-4 space-y-1 text-[11px] leading-relaxed text-slate-700">
+                          {currentPPCTMeta.integratedTheoryPoints.map((pt, idx) => (
+                            <li key={idx}>{pt}</li>
+                          ))}
+                        </ul>
+                      )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-900">
+                      Lộ trình mở rộng: Bóng rổ {activeGradeTrack.grade} (THPT)
+                    </label>
+                    <span className="text-[11px] text-slate-500">
+                      {activeGradeTrack.statusLabel}
+                    </span>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => handleLoadPPCTPeriod(selectedPPCT, false)}
-                    className="px-3 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                    onClick={() => handleGradeTrackChange('10')}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer"
                   >
-                    Nạp tiết
+                    Quay về Bóng rổ 10 (70 tiết PPCT)
                   </button>
                 </div>
-              </div>
 
-              {currentPPCTMeta.integratedTheory && (
-                <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-                  <strong>Kiến thức lồng ghép (PPCT Tiết {currentPPCTMeta.period}):</strong>{' '}
-                  {currentPPCTMeta.integratedTheory}
+                <p className="text-[11px] leading-relaxed text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                  {activeGradeTrack.summary}
                 </p>
-              )}
-            </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold text-slate-600">
+                    Chủ đề định hướng Khối {activeGradeTrack.grade} (nạp nhanh khung CV 5512 hoặc dùng AI Soạn giáo án):
+                  </div>
+                  {activeGradeTrack.suggestedTopics.map((topic) => (
+                    <div
+                      key={topic.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-slate-900 truncate">
+                          {topic.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500">{topic.periodsHint}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleLoadGradeStarterTopic(
+                            activeGradeTrack.grade as '11' | '12',
+                            topic.id
+                          )
+                        }
+                        className="px-2.5 py-1 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Nạp khung
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Card 2: Administrative Info */}
@@ -1252,7 +1361,22 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                 <input
                   type="text"
                   value={plan.gradeLevel}
-                  onChange={(e) => handleFieldChange('gradeLevel', e.target.value)}
+                  onChange={(e) => {
+                    const nextGradeLevel = e.target.value;
+                    const match = nextGradeLevel.trim().match(/(?:^|\D)(10|11|12)(?:\D|$)/);
+                    const inferred = match ? (match[1] as '10' | '11' | '12') : null;
+                    const shouldSyncSubject =
+                      inferred &&
+                      /^Giáo dục thể chất \(Bóng rổ (10|11|12)\)$/.test(plan.subjectName.trim());
+                    onChangePlan({
+                      ...plan,
+                      gradeLevel: nextGradeLevel,
+                      ...(shouldSyncSubject
+                        ? { subjectName: `Giáo dục thể chất (Bóng rổ ${inferred})` }
+                        : {}),
+                      updatedAt: new Date().toISOString(),
+                    });
+                  }}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
@@ -1641,13 +1765,26 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
             <span>
               Xem trước trang A4 · Times New Roman 13pt · Khổ in chuẩn BGDĐT
             </span>
-            <button
-              type="button"
-              onClick={onExportPdf}
-              className="text-orange-700 hover:underline font-semibold cursor-pointer"
-            >
-              In hoặc Lưu file PDF
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={onDownloadPdf}
+                className="px-2.5 py-1 rounded-md bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                <span>{exportingPdf ? 'Đang xuất PDF...' : 'Lưu file PDF'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={onExportPdf}
+                className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-800 font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>In ngay</span>
+              </button>
+            </div>
           </div>
           <LessonPreviewSheet plan={plan} />
         </div>
@@ -2504,10 +2641,10 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Chương trình Môn Giáo dục thể chất 10 – Bóng rổ (Tổng cộng: 70 tiết)
+                  Chương trình Giáo dục thể chất THPT — Bóng rổ 10 (Tổng cộng: 70 tiết)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Đầy đủ nguyên văn Đề cương tổng thể (KNTT) và Phân phối chương trình chi tiết 70 tiết
+                  Đầy đủ Đề cương tổng thể & PPCT chi tiết 70 tiết Khối 10 (KNTT) · Sẵn sàng mở rộng Khối 11, 12
                 </p>
               </div>
               <button

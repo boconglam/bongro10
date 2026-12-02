@@ -10,6 +10,7 @@ import { TECHNIQUE_GUIDES } from '../data/basketball10Curriculum';
 import { TechniqueGuide } from '../types';
 
 interface TechniqueVideoHubProps {
+  activeGrade: '10' | '11' | '12';
   customVideos: Record<string, string>;
   onSaveVideoUrl: (techId: string, url: string) => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
@@ -170,6 +171,7 @@ function drawStickAthlete(
 }
 
 export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
+  activeGrade,
   customVideos,
   onSaveVideoUrl,
   onNotify,
@@ -267,10 +269,12 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 text-balance">
-            Thư viện video & Mô phỏng kỹ thuật Bóng rổ 10
+            Thư viện video &amp; Mô phỏng kỹ thuật GDTC THPT — Bóng rổ {activeGrade}
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Minh họa trực quan 6 kỹ thuật trọng tâm SGK Kết nối tri thức với chế độ quay chậm phân tích pha động tác.
+            {activeGrade === '10'
+              ? 'Minh họa trực quan 6 kỹ thuật trọng tâm Bóng rổ 10 (SGK Kết nối tri thức) với chế độ quay chậm phân tích pha động tác.'
+              : `Đang chọn Bóng rổ ${activeGrade}: sử dụng 6 mô phỏng kỹ thuật nền tảng (SGK Kết nối tri thức) để ôn tập, chỉnh lỗi và khởi động trước khi tập kỹ chiến thuật Khối ${activeGrade}.`}
           </p>
         </div>
 

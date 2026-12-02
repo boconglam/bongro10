@@ -11,6 +11,7 @@ import {
 import { ForumPost, LessonPlan } from '../types';
 
 interface TeacherForumProps {
+  activeGrade: '10' | '11' | '12';
   posts: ForumPost[];
   savedPlans: LessonPlan[];
   onCreatePost: (post: {
@@ -41,6 +42,7 @@ const CATEGORIES: ('Tất cả' | ForumPost['category'])[] = [
 ];
 
 export const TeacherForum: React.FC<TeacherForumProps> = ({
+  activeGrade,
   posts,
   savedPlans,
   onCreatePost,
@@ -127,7 +129,7 @@ export const TeacherForum: React.FC<TeacherForumProps> = ({
             Diễn đàn trao đổi kinh nghiệm chuyên môn
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Chia sẻ sáng kiến tổ chức lớp học, mẹo sửa lỗi kỹ thuật Bóng rổ 10 và đính kèm giáo án CV 5512.
+            Chia sẻ sáng kiến tổ chức lớp học Giáo dục thể chất THPT, mẹo sửa lỗi kỹ thuật Bóng rổ {activeGrade} và đính kèm giáo án CV 5512.
           </p>
         </div>
 

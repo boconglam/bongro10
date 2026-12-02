@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ClipboardCheck,
+  FileDown,
   Plus,
   Printer,
   Trash2,
@@ -12,8 +13,10 @@ import {
   EvaluationRubric,
   WeeklyProgressEntry,
 } from '../types';
+import { exportElementToPdf, tryBrowserPrint } from '../utils/pdfExport';
 
 interface EvaluationAndProgressProps {
+  activeGrade: '10' | '11' | '12';
   rubrics: EvaluationRubric[];
   evaluations: EvaluationRecord[];
   weeklyProgress: WeeklyProgressEntry[];
@@ -39,6 +42,7 @@ const STATUS_LABELS: Record<WeeklyProgressEntry['status'], string> = {
 };
 
 export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
+  activeGrade,
   rubrics,
   evaluations,
   weeklyProgress,
@@ -53,7 +57,7 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
   // Rubric grading state
   const [selectedRubricId, setSelectedRubricId] = useState<string>(rubrics[0]?.id || '');
   const [studentName, setStudentName] = useState('');
-  const [className, setClassName] = useState('10A1');
+  const [className, setClassName] = useState(`${activeGrade}A1`);
   const [scores, setScores] = useState<Record<string, 1 | 2 | 3 | 4>>({
     c1: 3,
     c2: 3,
@@ -65,10 +69,23 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
   // Custom rubric creation modal/panel
   const [showNewRubric, setShowNewRubric] = useState(false);
   const [newRubricTitle, setNewRubricTitle] = useState('');
-  const [newRubricSubject, setNewRubricSubject] = useState('Giáo dục thể chất (Bóng rổ 10)');
+  const [newRubricSubject, setNewRubricSubject] = useState(`Giáo dục thể chất (Bóng rổ ${activeGrade})`);
   const [newCrit1, setNewCrit1] = useState('Thực hiện đúng kĩ thuật động tác');
   const [newCrit2, setNewCrit2] = useState('Hiệu quả và độ chính xác');
   const [newCrit3, setNewCrit3] = useState('Thái độ, an toàn và hợp tác');
+
+  useEffect(() => {
+    setClassName((prev) =>
+      prev === '10A1' || prev === '11A1' || prev === '12A1' || !prev.trim()
+        ? `${activeGrade}A1`
+        : prev
+    );
+    setNewRubricSubject((prev) =>
+      /^Giáo dục thể chất \(Bóng rổ (10|11|12)\)$/.test(prev)
+        ? `Giáo dục thể chất (Bóng rổ ${activeGrade})`
+        : prev
+    );
+  }, [activeGrade]);
 
   // Weekly Progress state
   const [editingWeek, setEditingWeek] = useState<WeeklyProgressEntry | null>(null);
@@ -110,7 +127,7 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
         rubricId: currentRubric.id,
         rubricTitle: currentRubric.title,
         studentName: studentName.trim(),
-        className: className.trim() || '10A1',
+        className: className.trim() || `${activeGrade}A1`,
         date: new Date().toISOString().slice(0, 10),
         scores: { ...scores },
         totalPercent: computedResult.pct,
@@ -211,7 +228,7 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
             Biểu mẫu đánh giá & Kiểm tra tiến độ hàng tuần
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Đánh giá học sinh theo Rubric GDPT 2018 (Thông tư 22/2021) và theo dõi tiến độ 35 tuần học (70 tiết).
+            Đánh giá học sinh THPT theo Rubric GDPT 2018 (Thông tư 22/2021) và theo dõi tiến độ 35 tuần học Bóng rổ {activeGrade}.
           </p>
         </div>
 
@@ -244,7 +261,7 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
       </div>
 
       {activeTab === 'rubric' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="print-grid-reset grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Rubric Selector & Grading Form */}
           <div className="no-print lg:col-span-7 space-y-4">
             <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
@@ -275,13 +292,24 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
                       placeholder="Tên biểu mẫu (VD: Kiểm tra giữa kỳ II)"
                       className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                     />
-                    <input
-                      type="text"
+                    <select
                       value={newRubricSubject}
                       onChange={(e) => setNewRubricSubject(e.target.value)}
-                      placeholder="Môn học / Phân môn"
                       className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-                    />
+                    >
+                      <option value="Giáo dục thể chất (Bóng rổ 10)">
+                        Giáo dục thể chất (Bóng rổ 10)
+                      </option>
+                      <option value="Giáo dục thể chất (Bóng rổ 11)">
+                        Giáo dục thể chất (Bóng rổ 11)
+                      </option>
+                      <option value="Giáo dục thể chất (Bóng rổ 12)">
+                        Giáo dục thể chất (Bóng rổ 12)
+                      </option>
+                      <option value="Giáo dục thể chất (Thể thao tự chọn THPT)">
+                        Giáo dục thể chất (Thể thao tự chọn THPT)
+                      </option>
+                    </select>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input
@@ -462,8 +490,11 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
           </div>
 
           {/* Right: Recorded Evaluations Table */}
-          <div className="print-only-container lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div
+            id="evaluationPrintArea"
+            className="print-only-container lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">
                   Bảng tổng hợp đánh giá ({evaluations.length})
@@ -472,14 +503,50 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
                   Theo dõi xếp loại Đạt / Chưa đạt theo Thông tư 22
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="no-print px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>In bảng điểm</span>
-              </button>
+              <div className="no-print flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const file = await exportElementToPdf(
+                        'evaluationPrintArea',
+                        'Bang_tong_hop_danh_gia_GDTC',
+                        { isA4Sheet: false }
+                      );
+                      onNotify(`Đã xuất file PDF: ${file}`);
+                    } catch (e) {
+                      onNotify(e instanceof Error ? e.message : 'Lỗi xuất PDF.', true);
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  <span>Lưu PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!tryBrowserPrint()) {
+                      try {
+                        const file = await exportElementToPdf(
+                          'evaluationPrintArea',
+                          'Bang_tong_hop_danh_gia_GDTC',
+                          { isA4Sheet: false }
+                        );
+                        onNotify(
+                          `Khung xem trước chặn hộp thoại In — đã tự động tải PDF: ${file}`
+                        );
+                      } catch (e) {
+                        onNotify(e instanceof Error ? e.message : 'Lỗi xuất PDF.', true);
+                      }
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>In</span>
+                </button>
+              </div>
             </div>
 
             {evaluations.length === 0 ? (

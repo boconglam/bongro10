@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, FileDown, Printer } from 'lucide-react';
 import { AppSection } from '../types';
 
 interface TopBarProps {
   activeSection: AppSection;
+  activeGrade: '10' | '11' | '12';
   onSelectSection: (section: AppSection) => void;
+  onSelectGrade: (grade: '10' | '11' | '12') => void;
   onExportPdf: () => void;
+  onDownloadPdf: () => void;
+  exportingPdf?: boolean;
 }
 
 const NAV_ITEMS: { id: AppSection; label: string }[] = [
@@ -17,24 +22,61 @@ const NAV_ITEMS: { id: AppSection; label: string }[] = [
 
 export const TopBar: React.FC<TopBarProps> = ({
   activeSection,
+  activeGrade,
   onSelectSection,
+  onSelectGrade,
   onExportPdf,
+  onDownloadPdf,
+  exportingPdf = false,
 }) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
   return (
     <header className="no-print sticky top-0 z-30 bg-white border-b border-slate-200">
-      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-14 flex items-center justify-between gap-8">
-        <button
-          type="button"
-          onClick={() => onSelectSection('editor')}
-          className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer hover:text-orange-700 transition-colors"
-        >
-          <img
-            src="/favicon.svg"
-            alt="EduPlan 5512"
-            className="w-7 h-7 rounded-md shrink-0"
-          />
-          <span>EduPlan 5512</span>
-        </button>
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-14 flex items-center justify-between gap-4 lg:gap-6">
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => onSelectSection('editor')}
+            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer group"
+          >
+            <img
+              src="/favicon.svg"
+              alt="EduPlan 5512"
+              className="w-7 h-7 rounded-md shrink-0"
+            />
+            <div className="leading-tight">
+              <div className="text-base font-extrabold tracking-tight text-slate-900 group-hover:text-orange-700 transition-colors">
+                EduPlan 5512
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                GDTC THPT · Bóng rổ {activeGrade}
+              </div>
+            </div>
+          </button>
+
+          <select
+            aria-label="Chọn khối lớp Bóng rổ THPT"
+            value={activeGrade}
+            onChange={(e) => onSelectGrade(e.target.value as '10' | '11' | '12')}
+            className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-800 whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+          >
+            <option value="10">Bóng rổ 10</option>
+            <option value="11">Bóng rổ 11</option>
+            <option value="12">Bóng rổ 12</option>
+          </select>
+        </div>
 
         <nav className="hidden md:flex items-center gap-6 overflow-x-auto">
           {NAV_ITEMS.map((item) => {
@@ -56,14 +98,52 @@ export const TopBar: React.FC<TopBarProps> = ({
           })}
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div ref={menuRef} className="relative flex items-center shrink-0">
           <button
             type="button"
-            onClick={onExportPdf}
-            className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            disabled={exportingPdf}
+            onClick={onDownloadPdf}
+            className="px-3.5 py-2 rounded-l-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            Xuất PDF / In
+            <FileDown className="w-3.5 h-3.5" />
+            <span>{exportingPdf ? 'Đang xuất PDF...' : 'Lưu PDF / In'}</span>
           </button>
+          <button
+            type="button"
+            disabled={exportingPdf}
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label="Chọn xuất PDF hoặc in trực tiếp"
+            className="px-2 py-2 rounded-r-lg border-l border-orange-500 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white flex items-center cursor-pointer transition-colors"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+
+          {menuOpen && (
+            <div className="absolute right-0 top-full mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDownloadPdf();
+                }}
+                className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
+              >
+                <FileDown className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                <span>Tải xuống file PDF (.pdf)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onExportPdf();
+                }}
+                className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                <span>In qua trình duyệt (Ctrl+P)</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

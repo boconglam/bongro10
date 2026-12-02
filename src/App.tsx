@@ -6,7 +6,12 @@ import { SharedPlanView } from './components/SharedPlanView';
 import { TeacherForum } from './components/TeacherForum';
 import { TechniqueVideoHub } from './components/TechniqueVideoHub';
 import { TopBar } from './components/TopBar';
-import { buildPlanFromPPCTPeriod, DEFAULT_RUBRICS } from './data/basketball10Curriculum';
+import {
+  buildPlanFromPPCTPeriod,
+  buildStarterPlanForGradeTrack,
+  DEFAULT_RUBRICS,
+  resolveThptGrade,
+} from './data/basketball10Curriculum';
 import {
   AppSection,
   EvaluationRecord,
@@ -22,6 +27,7 @@ import {
   FullBackupEnvelope,
   saveLocalSafetySnapshot,
 } from './utils/backupRestore';
+import { exportElementToPdf, tryBrowserPrint } from './utils/pdfExport';
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<AppSection>('editor');
@@ -45,6 +51,17 @@ export default function App() {
   const [sharedError, setSharedError] = useState<string | null>(null);
 
   const [toast, setToast] = useState<{ msg: string; isError?: boolean } | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
+
+  const activeGrade = resolveThptGrade(currentPlan.gradeLevel, currentPlan.subjectName);
+  const titleGrade =
+    shareIdView && sharedPlan
+      ? resolveThptGrade(sharedPlan.gradeLevel, sharedPlan.subjectName)
+      : activeGrade;
+
+  useEffect(() => {
+    document.title = `EduPlan 5512 — Bóng Rổ ${titleGrade} GDPT 2018`;
+  }, [titleGrade]);
 
   const notify = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
@@ -355,14 +372,110 @@ export default function App() {
     }
   };
 
-  const handleExportPdf = () => {
+  const handleDownloadPdf = useCallback(async () => {
+    if (exportingPdf) return;
+    try {
+      setExportingPdf(true);
+      if (activeSection !== 'editor' && activeSection !== 'assessment' && activeSection !== 'personalized') {
+        setActiveSection('editor');
+        await new Promise((r) => setTimeout(r, 120));
+      }
+
+      if (activeSection === 'assessment') {
+        const fileName = await exportElementToPdf(
+          'evaluationPrintArea',
+          'Bang_tong_hop_danh_gia_GDTC',
+          { isA4Sheet: false }
+        );
+        notify(`Đã xuất và tải file PDF: ${fileName}`);
+        return;
+      }
+
+      if (activeSection === 'personalized') {
+        const targetEl = document.getElementById('learningPathPrintArea');
+        if (!targetEl) {
+          notify('Chưa có lộ trình AI để xuất PDF.', true);
+          return;
+        }
+        const fileName = await exportElementToPdf(
+          'learningPathPrintArea',
+          'Lo_trinh_hoc_tap_AI_GDTC',
+          { isA4Sheet: false }
+        );
+        notify(`Đã xuất và tải file PDF: ${fileName}`);
+        return;
+      }
+
+      const periodTag = currentPlan.ppctPeriod ? `Tiet_${currentPlan.ppctPeriod}_` : '';
+      const fileName = await exportElementToPdf(
+        'previewPaper',
+        `Giao_an_${periodTag}${currentPlan.lessonTitle}`,
+        { isA4Sheet: true }
+      );
+      notify(`Đã xuất và tải file PDF: ${fileName}`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không thể xuất file PDF.', true);
+    } finally {
+      setExportingPdf(false);
+    }
+  }, [activeSection, currentPlan.lessonTitle, currentPlan.ppctPeriod, exportingPdf, notify]);
+
+  const handleExportPdf = useCallback(() => {
+    const runPrint = () => {
+      const triggered = tryBrowserPrint();
+      if (!triggered) {
+        notify(
+          'Khung xem trước đang chặn hộp thoại In — đang tự động xuất và tải file PDF về máy...'
+        );
+        void handleDownloadPdf();
+      }
+    };
+
     if (activeSection !== 'editor' && activeSection !== 'assessment' && activeSection !== 'personalized') {
       setActiveSection('editor');
-      setTimeout(() => window.print(), 150);
+      setTimeout(runPrint, 150);
       return;
     }
-    window.print();
-  };
+    runPrint();
+  }, [activeSection, handleDownloadPdf, notify]);
+
+  const handleSelectGrade = useCallback(
+    (grade: '10' | '11' | '12') => {
+      if (grade === '10') {
+        const fresh = buildPlanFromPPCTPeriod(currentPlan.ppctPeriod || 1, {
+          educationLevel: 'thpt',
+          subjectName: 'Giáo dục thể chất (Bóng rổ 10)',
+          layoutStyle: currentPlan.layoutStyle,
+          schoolName: currentPlan.schoolName,
+          teacherName: currentPlan.teacherName,
+        });
+        fresh.departmentName = currentPlan.departmentName;
+        fresh.approverName = currentPlan.approverName;
+        setCurrentPlan(fresh);
+        notify('Đã chuyển sang Bóng rổ 10 (70 tiết PPCT).');
+        return;
+      }
+
+      const fresh = buildStarterPlanForGradeTrack(grade, undefined, {
+        layoutStyle: currentPlan.layoutStyle,
+        schoolName: currentPlan.schoolName,
+        teacherName: currentPlan.teacherName,
+      });
+      fresh.departmentName = currentPlan.departmentName;
+      fresh.approverName = currentPlan.approverName;
+      setCurrentPlan(fresh);
+      notify(`Đã chuyển sang Bóng rổ ${grade} (Khung CV 5512 THPT).`);
+    },
+    [
+      currentPlan.approverName,
+      currentPlan.departmentName,
+      currentPlan.layoutStyle,
+      currentPlan.ppctPeriod,
+      currentPlan.schoolName,
+      currentPlan.teacherName,
+      notify,
+    ]
+  );
 
   if (shareIdView) {
     return (
@@ -390,8 +503,12 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <TopBar
         activeSection={activeSection}
+        activeGrade={activeGrade}
         onSelectSection={setActiveSection}
+        onSelectGrade={handleSelectGrade}
         onExportPdf={handleExportPdf}
+        onDownloadPdf={handleDownloadPdf}
+        exportingPdf={exportingPdf}
       />
 
       <main className="flex-1">
@@ -405,6 +522,8 @@ export default function App() {
             onSharePlan={handleSharePlan}
             onOpenSharePreview={openSharePreview}
             onExportPdf={handleExportPdf}
+            onDownloadPdf={handleDownloadPdf}
+            exportingPdf={exportingPdf}
             onExportFullBackup={handleExportFullBackup}
             onRestoreBackup={handleRestoreBackup}
             onNotify={notify}
@@ -413,6 +532,7 @@ export default function App() {
 
         {activeSection === 'videos' && (
           <TechniqueVideoHub
+            activeGrade={activeGrade}
             customVideos={customVideos}
             onSaveVideoUrl={handleSaveVideoUrl}
             onNotify={notify}
@@ -421,6 +541,7 @@ export default function App() {
 
         {activeSection === 'assessment' && (
           <EvaluationAndProgress
+            activeGrade={activeGrade}
             rubrics={rubrics}
             evaluations={evaluations}
             weeklyProgress={weeklyProgress}
@@ -434,6 +555,7 @@ export default function App() {
 
         {activeSection === 'personalized' && (
           <PersonalizedLearningAI
+            activeGrade={activeGrade}
             students={students}
             onSaveStudent={handleSaveStudent}
             onDeleteStudent={handleDeleteStudent}
@@ -443,6 +565,7 @@ export default function App() {
 
         {activeSection === 'forum' && (
           <TeacherForum
+            activeGrade={activeGrade}
             posts={forumPosts}
             savedPlans={savedPlans}
             onCreatePost={handleCreateForumPost}

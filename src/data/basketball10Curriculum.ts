@@ -5,6 +5,7 @@ import type {
   LessonPlan,
   OutlineTopic,
   PPCTPeriod,
+  THPTGradeTrack,
   TechniqueGuide,
 } from '../types.ts';
 
@@ -17,29 +18,15 @@ export const EDUCATION_LEVEL_OPTIONS: {
 }[] = [
   {
     id: 'thpt',
-    label: 'THPT (Lớp 10–12)',
-    docStandard: 'Công văn 5512/BGDĐT-GDTrH',
+    label: 'THPT (Khối 10 – 11 – 12 · CV 5512)',
+    docStandard: 'Công văn 5512/BGDĐT-GDTrH · 45 phút/tiết',
     defaultGrade: '10',
     defaultMinutes: 45,
   },
   {
-    id: 'thcs',
-    label: 'THCS (Lớp 6–9)',
-    docStandard: 'Công văn 5512/BGDĐT-GDTrH',
-    defaultGrade: '8',
-    defaultMinutes: 45,
-  },
-  {
-    id: 'tieu_hoc',
-    label: 'Tiểu học (Lớp 1–5)',
-    docStandard: 'Công văn 2345/BGDĐT-GDTH',
-    defaultGrade: '5',
-    defaultMinutes: 35,
-  },
-  {
     id: 'tuy_chinh',
-    label: 'Tùy chỉnh linh hoạt',
-    docStandard: 'Mẫu chuẩn GDPT 2018 mở rộng',
+    label: 'THPT — Mở rộng / Tự chọn khác',
+    docStandard: 'Công văn 5512/BGDĐT-GDTrH · 45 phút/tiết',
     defaultGrade: '10',
     defaultMinutes: 45,
   },
@@ -56,51 +43,219 @@ export const SUBJECT_PRESETS: {
     name: 'Giáo dục thể chất (Bóng rổ 10)',
     department: 'TỔ: VẬT LÍ - GDTC',
     specificCompTemplate:
-      '- Năng lực chăm sóc sức khỏe: Biết khởi động đúng kĩ thuật các khớp, điều chỉnh lượng vận động phù hợp và đảm bảo an toàn sân tập.\n- Năng lực vận động cơ bản: Thực hiện đúng biên độ, nhịp điệu kĩ thuật động tác Bóng rổ theo yêu cầu cần đạt.\n- Năng lực hoạt động thể dục thể thao: Phối hợp đồng đội trong bài tập nhóm, trò chơi bổ trợ và thi đấu tập.',
+      '- Năng lực chăm sóc sức khỏe: Biết khởi động đúng kĩ thuật các khớp, điều chỉnh lượng vận động phù hợp và đảm bảo an toàn sân tập.\n- Năng lực vận động cơ bản: Thực hiện đúng biên độ, nhịp điệu kĩ thuật động tác Bóng rổ 10 theo yêu cầu cần đạt.\n- Năng lực hoạt động thể dục thể thao: Phối hợp đồng đội trong bài tập nhóm, trò chơi bổ trợ và thi đấu tập.',
     equipTeacherDefault:
       '- Giáo án chuẩn 5512, còi, đồng hồ bấm giờ, 15–20 quả bóng rổ (cỡ 6 nữ, cỡ 7 nam), cọc hình nón, sân bóng rổ 28m × 15m.\n- Tranh kĩ thuật SGK GDTC 10 (KNTT) và thiết bị trình chiếu/máy tính bảng minh họa video động tác.',
     equipStudentDefault:
       '- Trang phục thể thao thoáng mát, giày thể thao bám sân tốt.\n- Tinh thần chủ động, hợp tác cùng bạn tập trong các nhóm 5–6 người.',
   },
   {
-    name: 'Giáo dục thể chất (Tự chọn khác)',
+    name: 'Giáo dục thể chất (Bóng rổ 11)',
     department: 'TỔ: VẬT LÍ - GDTC',
     specificCompTemplate:
-      '- Năng lực chăm sóc sức khỏe và vệ sinh tập luyện.\n- Năng lực vận động cơ bản và phát triển tố chất thể lực.\n- Năng lực hợp tác trong trò chơi vận động và thi đấu.',
-    equipTeacherDefault: '- Kế hoạch bài dạy, còi, đồng hồ bấm giờ, dụng cụ chuyên môn theo phân môn.',
-    equipStudentDefault: '- Trang phục thể thao đúng quy định, giày tập luyện phù hợp.',
+      '- Năng lực chăm sóc sức khỏe: Chủ động phòng tránh chấn thương khớp cổ chân, đầu gối và điều chỉnh lượng vận động khi tập luyện cường độ cao.\n- Năng lực vận động cơ bản: Thực hiện thuần thục dẫn bóng biến hướng tốc độ, chuyền bóng một tay trên vai và lên rổ bước rộng.\n- Năng lực hoạt động thể dục thể thao: Phối hợp chiến thuật tấn công – phòng thủ nhóm 2–3 người và thi đấu 3×3 đúng luật FIBA.',
+    equipTeacherDefault:
+      '- Giáo án chuẩn 5512 THPT, còi, đồng hồ bấm giờ, 15–20 quả bóng rổ (cỡ 6 nữ, cỡ 7 nam), cọc nấm chiến thuật, áo pitch phân đội, sân bóng rổ 28m × 15m.',
+    equipStudentDefault:
+      '- Trang phục thể thao đúng quy định, giày bóng rổ/thể thao bám sân tốt.\n- Tích cực phối hợp nhóm 3–5 người trong các bài tập chiến thuật.',
   },
   {
-    name: 'Ngữ văn',
-    department: 'TỔ: NGỮ VĂN',
+    name: 'Giáo dục thể chất (Bóng rổ 12)',
+    department: 'TỔ: VẬT LÍ - GDTC',
     specificCompTemplate:
-      '- Năng lực ngôn ngữ: Đọc hiểu văn bản theo đặc trưng thể loại, phân tích chi tiết nghệ thuật và viết đoạn/bài văn nghị luận.\n- Năng lực văn học: Cảm thụ giá trị nhân văn, thẩm mĩ của tác phẩm.',
-    equipTeacherDefault: '- Kế hoạch bài dạy, SGK, phiếu học tập, máy chiếu, bảng phụ.',
-    equipStudentDefault: '- SGK, vở soạn bài, bút dạ và tài liệu tham khảo theo nhóm.',
+      '- Năng lực chăm sóc sức khỏe: Tự xây dựng kế hoạch rèn luyện thể lực hằng ngày và kiểm soát nhịp tim, phục hồi sau vận động.\n- Năng lực vận động cơ bản: Thực hiện hiệu quả kĩ thuật đột phá qua người, ném rổ bật nhảy và chuyển đổi trạng thái công – thủ.\n- Năng lực hoạt động thể dục thể thao: Tổ chức đội hình thi đấu 5×5 (phòng thủ kèm người, khu vực 2-3) và tham gia làm trọng tài học sinh.',
+    equipTeacherDefault:
+      '- Giáo án chuẩn 5512 THPT, còi, đồng hồ thi đấu & 24 giây, 15–20 quả bóng rổ (cỡ 6 nữ, cỡ 7 nam), áo pitch 2 màu, bảng chiến thuật, sân bóng rổ 28m × 15m.',
+    equipStudentDefault:
+      '- Trang phục thể thao gọn gàng, giày thể thao bám sân.\n- Ý thức kỉ luật chiến thuật, hợp tác đồng đội và tôn trọng điều hành trọng tài.',
   },
   {
-    name: 'Toán học',
-    department: 'TỔ: TOÁN - TIN',
+    name: 'Giáo dục thể chất (Thể thao tự chọn THPT)',
+    department: 'TỔ: VẬT LÍ - GDTC',
     specificCompTemplate:
-      '- Năng lực tư duy và lập luận toán học.\n- Năng lực mô hình hóa toán học và giải quyết vấn đề thực tiễn.\n- Năng lực sử dụng công cụ, phương tiện học toán.',
-    equipTeacherDefault: '- Kế hoạch bài dạy, phiếu bài tập phân hóa, máy chiếu, phần mềm GeoGebra.',
-    equipStudentDefault: '- SGK, máy tính cầm tay, thước kẻ, compa, vở ghi.',
+      '- Năng lực chăm sóc sức khỏe và vệ sinh tập luyện thể dục thể thao học đường.\n- Năng lực vận động cơ bản và phát triển các tố chất sức nhanh, sức mạnh, sức bền, khéo léo.\n- Năng lực hợp tác trong trò chơi vận động, luyện tập theo nhóm và thi đấu thể thao tự chọn THPT.',
+    equipTeacherDefault:
+      '- Kế hoạch bài dạy chuẩn CV 5512, còi, đồng hồ bấm giờ, sân bãi và dụng cụ chuyên môn theo phân môn thể thao tự chọn THPT.',
+    equipStudentDefault:
+      '- Trang phục thể thao đúng quy định, giày tập luyện phù hợp và nước uống cá nhân.',
+  },
+];
+
+export function resolveThptGrade(
+  gradeLevel?: string,
+  subjectName?: string
+): '10' | '11' | '12' {
+  const g = (gradeLevel || '').trim();
+  if (/(?:^|\D)11(?:\D|$)/.test(g)) return '11';
+  if (/(?:^|\D)12(?:\D|$)/.test(g)) return '12';
+  if (/(?:^|\D)10(?:\D|$)/.test(g)) return '10';
+  const s = (subjectName || '').toLowerCase();
+  if (s.includes('11')) return '11';
+  if (s.includes('12')) return '12';
+  return '10';
+}
+
+export const THPT_GRADE_TRACKS: THPTGradeTrack[] = [
+  {
+    grade: '10',
+    label: 'Khối 10 — Bóng rổ 10 (Đủ 70 tiết PPCT)',
+    status: 'active',
+    statusLabel: 'Đang triển khai đầy đủ (70 tiết / 35 tuần)',
+    subjectName: 'Giáo dục thể chất (Bóng rổ 10)',
+    summary:
+      'Trọng tâm hiện tại: Đầy đủ Đề cương tổng thể & PPCT 70 tiết (KNTT), 8 tiết lồng ghép kiến thức chung & luật FIBA 2018, 6 mô phỏng kĩ thuật và rubric Thông tư 22/2021.',
+    suggestedTopics: [],
   },
   {
-    name: 'Tiếng Anh',
-    department: 'TỔ: NGOẠI NGỮ',
-    specificCompTemplate:
-      '- Năng lực giao tiếp ngôn ngữ (Listening, Speaking, Reading, Writing) theo chủ điểm.\n- Năng lực hợp tác thảo luận nhóm bằng tiếng Anh.',
-    equipTeacherDefault: '- Giáo án, file audio/video, flashcards, bảng tương tác hoặc máy chiếu.',
-    equipStudentDefault: '- SGK Global Success, vở ghi, thiết bị tra cứu từ điển khi được phép.',
+    grade: '11',
+    label: 'Khối 11 — Bóng rổ 11 (Hướng tới mở rộng)',
+    status: 'upcoming',
+    statusLabel: 'Khung CV 5512 THPT · Đang mở rộng PPCT',
+    subjectName: 'Giáo dục thể chất (Bóng rổ 11)',
+    summary:
+      'Lộ trình mở rộng Khối 11: Dẫn bóng biến hướng tốc độ, chuyền bóng một tay trên vai, lên rổ bước rộng, phối hợp chiến thuật 2–3 người và đấu tập 3×3.',
+    suggestedTopics: [
+      {
+        id: 'br11_t1',
+        title: 'Kiến thức chung: Tự tập luyện TDTT và phòng tránh chấn thương trong tập luyện Bóng rổ',
+        periodsHint: 'Lồng ghép đầu HK I (Khối 11)',
+        objectives:
+          'Nhận biết nguyên nhân, cách phòng tránh chấn thương thường gặp (bong gân cổ chân, căng cơ, chấn thương ngón tay) và nguyên tắc khởi động – hồi tĩnh khi tập Bóng rổ.',
+        warmupGame: 'Tiếp sức dẫn bóng đổi hướng quanh 4 cọc nón cự li 16m',
+        drills: [
+          'Thảo luận nhận diện nguy cơ chấn thương khi tiếp đất và cách băng/hỗ trợ an toàn',
+          'Thực hành bài tập khởi động chuyên biệt khớp cổ chân, gối, vai và các ngón tay với bóng',
+        ],
+        supplementaryGame: 'Vượt chướng ngại vật tiếp sức an toàn',
+        applicationQuestions: [
+          'Cần xử trí ban đầu theo nguyên tắc R.I.C.E như thế nào khi bị lật cổ chân trên sân bóng rổ?',
+          'Vì sao phải thả lỏng hồi tĩnh sau buổi tập cường độ cao?',
+        ],
+      },
+      {
+        id: 'br11_t2',
+        title: 'Kĩ thuật dẫn bóng biến hướng tốc độ và chuyền bóng một tay trên vai',
+        periodsHint: 'Chủ đề 2 – Bóng rổ 11 (Khung CV 5512)',
+        objectives:
+          'Thực hiện đúng động tác hạ thấp trọng tâm đổi hướng dẫn bóng qua trước mặt/nghiêng người và kĩ thuật chuyền bóng một tay trên vai cự li trung bình – xa.',
+        warmupGame: 'Dẫn bóng 2 nhịp chạm rổ tiếp sức',
+        drills: [
+          'Bài tập 1: Dẫn bóng đổi hướng qua 5 cọc dích dắc bằng hai tay luân phiên',
+          'Bài tập 2: Chuyền bóng một tay trên vai theo cặp cự li 6m – 8m và di chuyển bắt bóng',
+        ],
+        supplementaryGame: 'Chuyền nhanh – phản công tiếp sức toàn sân',
+        applicationQuestions: [
+          'Chuyền bóng một tay trên vai thường dùng trong tình huống chiến thuật nào trên sân?',
+        ],
+      },
+      {
+        id: 'br11_t3',
+        title: 'Kĩ thuật lên rổ bước rộng và bật nhảy ném rổ cự li trung bình',
+        periodsHint: 'Chủ đề 3 – Bóng rổ 11 (Khung CV 5512)',
+        objectives:
+          'Thực hiện nhịp bước rộng vượt qua hậu vệ kết hợp động tác tay đặt bóng mềm mại vào bảng rổ và bật nhảy ném rổ thăng bằng trên không.',
+        warmupGame: 'Ném rổ luân phiên theo hai cánh',
+        drills: [
+          'Bài tập 1: Dẫn bóng biên phải/trái thực hiện bước rộng lên rổ một tay',
+          'Bài tập 2: Nhận bóng từ đồng đội tại khu vực ném phạt bật nhảy ném rổ',
+        ],
+        supplementaryGame: 'Thi đấu nhóm nhỏ 3×3 tính điểm khu vực 2 điểm',
+        applicationQuestions: [
+          'Khi bật nhảy ném rổ cần giữ thăng bằng thân người và điểm rơi hai chân như thế nào?',
+        ],
+      },
+      {
+        id: 'br11_t4',
+        title: 'Phối hợp chiến thuật nhóm 2–3 người (Yểm hộ – Cắt rổ) & Thi đấu 3×3',
+        periodsHint: 'Chủ đề 4 – Bóng rổ 11 (Khung CV 5512)',
+        objectives:
+          'Hiểu và vận dụng phối hợp chuyền – cắt rổ (Give & Go), yểm hộ (Pick & Roll) cơ bản trong đấu tập 3×3 đúng luật FIBA.',
+        warmupGame: 'Chuyền bóng 5 chạm không để đối phương cắt bóng',
+        drills: [
+          'Bài tập 1: Phối hợp 2 người chuyền – chạy cắt vào khu vực giới hạn nhận bóng lên rổ',
+          'Bài tập 2: Đấu tập 3×3 nửa sân áp dụng luật 12 giây (3×3 FIBA)',
+        ],
+        supplementaryGame: 'Giải đấu mini 3×3 giữa các tổ (luân phiên trọng tài học sinh)',
+        applicationQuestions: [
+          'Sự khác nhau cơ bản giữa luật thi đấu Bóng rổ 3×3 và 5×5 về thời gian tấn công và cách tính điểm là gì?',
+        ],
+      },
+    ],
   },
   {
-    name: 'Tin học',
-    department: 'TỔ: TOÁN - TIN',
-    specificCompTemplate:
-      '- Năng lực sử dụng và quản lí các phương tiện công nghệ thông tin.\n- Năng lực ứng xử phù hợp trong môi trường số và giải quyết vấn đề với sự hỗ trợ của CNTT.',
-    equipTeacherDefault: '- Phòng máy tính thực hành, máy chiếu, học liệu số và bài tập lập trình.',
-    equipStudentDefault: '- SGK, tài khoản thực hành, tệp dữ liệu mẫu.',
+    grade: '12',
+    label: 'Khối 12 — Bóng rổ 12 (Hướng tới mở rộng)',
+    status: 'upcoming',
+    statusLabel: 'Khung CV 5512 THPT · Đang mở rộng PPCT',
+    subjectName: 'Giáo dục thể chất (Bóng rổ 12)',
+    summary:
+      'Lộ trình mở rộng Khối 12: Đột phá qua người, ném rổ bật nhảy tốc độ, chiến thuật phòng thủ kèm người & khu vực 2-3, tổ chức thi đấu 5×5 và trọng tài.',
+    suggestedTopics: [
+      {
+        id: 'br12_t1',
+        title: 'Kiến thức chung: Xây dựng kế hoạch tự rèn luyện thể lực & Phát triển sức bền cho học sinh lớp 12',
+        periodsHint: 'Lồng ghép đầu HK I (Khối 12)',
+        objectives:
+          'Biết cách tự lập kế hoạch rèn luyện thể lực cá nhân phù hợp lịch ôn tập lớp 12, kết hợp theo dõi nhịp tim vận động và phục hồi.',
+        warmupGame: 'Di chuyển con thoi kết hợp chuyền bóng nhanh 4 góc',
+        drills: [
+          'Hướng dẫn lập lịch tự tập 3 buổi/tuần và đo tần số mạch trước – sau vận động',
+          'Thực hành tổ hợp bài tập phát triển sức bền tốc độ trên sân bóng rổ',
+        ],
+        supplementaryGame: 'Đua tiếp sức chuyển đổi công – thủ nửa sân',
+        applicationQuestions: [
+          'Cách xác định vùng nhịp tim tập luyện hợp lí (60–80% nhịp tim tối đa) cho học sinh THPT?',
+        ],
+      },
+      {
+        id: 'br12_t2',
+        title: 'Kĩ thuật động tác giả, đột phá qua người và ném rổ bật nhảy',
+        periodsHint: 'Chủ đề 2 – Bóng rổ 12 (Khung CV 5512)',
+        objectives:
+          'Thực hiện linh hoạt động tác giả chân trụ/vai để tạo khoảng trống đột phá qua người kèm theo bật nhảy ném rổ hoặc kiến tạo cho đồng đội.',
+        warmupGame: '1 đấu 1 kiểm soát bóng trong vòng tròn trung tâm',
+        drills: [
+          'Bài tập 1: Nhận bóng tư thế ba mối đe dọa (triple threat) – giả ném – đột phá 2 nhịp',
+          'Bài tập 2: Đột phá qua cọc/người kèm thụ động kết hợp dừng 2 nhịp bật nhảy ném rổ',
+        ],
+        supplementaryGame: 'Thi đấu 2×2 giới hạn tối đa 3 nhịp dẫn bóng',
+        applicationQuestions: [
+          'Khi thực hiện động tác giả từ tư thế ba mối đe dọa, cần chú ý gì để không phạm luật chạy bước (Điều 25)?',
+        ],
+      },
+      {
+        id: 'br12_t3',
+        title: 'Chiến thuật phòng thủ kèm người và phòng thủ khu vực 2-3',
+        periodsHint: 'Chủ đề 3 – Bóng rổ 12 (Khung CV 5512)',
+        objectives:
+          'Nắm vị trí, trách nhiệm từng tuyến trong sơ đồ phòng thủ khu vực 2-3 và biết bọc lót, tranh bóng bật bảng (rebound) hiệu quả.',
+        warmupGame: 'Trượt ngang phòng thủ theo tín hiệu đổi hướng của nhóm trưởng',
+        drills: [
+          'Bài tập 1: Di chuyển đội hình phòng thủ khu vực 2-3 theo hướng luân chuyển bóng',
+          'Bài tập 2: Phối hợp 5 đánh 5 nửa sân luyện chuyển đổi từ kèm người sang khu vực 2-3',
+        ],
+        supplementaryGame: 'Thử thách giữ sạch rổ trong 2 phút tấn công liên tiếp',
+        applicationQuestions: [
+          'Ưu điểm và hạn chế của phòng thủ khu vực 2-3 so với phòng thủ kèm người 1-1 là gì?',
+        ],
+      },
+      {
+        id: 'br12_t4',
+        title: 'Tổ chức thi đấu 5×5 và Thực hành công tác trọng tài Bóng rổ',
+        periodsHint: 'Chủ đề 4 – Bóng rổ 12 (Khung CV 5512)',
+        objectives:
+          'Vận dụng tổng hợp kĩ – chiến thuật trong thi đấu đội hình 5×5; thực hiện đúng kí hiệu trọng tài cơ bản (lỗi cá nhân, chạy bước, dẫn bóng hai lần, tính điểm).',
+        warmupGame: 'Khởi động đội hình và thực hành kí hiệu trọng tài đồng loạt',
+        drills: [
+          'Thực hành làm trọng tài chính, trọng tài biên và thư kí bảng điểm theo nhóm luân phiên',
+          'Thi đấu tập 5×5 (2 hiệp × 8 phút) áp dụng đầy đủ luật FIBA 2018',
+        ],
+        supplementaryGame: 'Giao hữu giữa các nhóm lớp theo thể thức vòng tròn',
+        applicationQuestions: [
+          'Thực hiện kí hiệu tay của trọng tài khi thổi lỗi chạy bước, lỗi dẫn bóng hai lần và tính 3 điểm?',
+        ],
+      },
+    ],
   },
 ];
 
@@ -229,16 +384,63 @@ function createPPCT70Periods(): PPCTPeriod[] {
     if (p <= 11) {
       let ppctTitle = 'Kỹ thuật di chuyển';
       let integrated: string | undefined;
-      if (p === 1 || p === 2) {
+      let integratedTitle: string | undefined;
+      let integratedPoints: string[] | undefined;
+
+      if (p === 1) {
         ppctTitle =
           'Sử dụng các yếu tố tự nhiên, dinh dưỡng để rèn luyện sức khỏe và phát triển thể chất / Kỹ thuật di chuyển';
         integrated =
-          'Sử dụng các yếu tố tự nhiên (tắm nắng, tắm không khí, tắm nước) và dinh dưỡng để rèn luyện sức khỏe và phát triển thể chất';
-      } else if (p === 3 || p === 4) {
+          'Phần một: Kiến thức chung (Mục I & II, SGK tr. 4–6) — Khái niệm sức khỏe (WHO) và vai trò của môi trường tự nhiên trong tập luyện TDTT (tắm nắng, tắm không khí, tắm nước)';
+        integratedTitle =
+          'Phần một – Mục I & II: Khái niệm sức khỏe và vai trò của môi trường tự nhiên trong tập luyện TDTT';
+        integratedPoints = [
+          'Khái niệm sức khỏe (WHO): Là trạng thái hoàn toàn thoải mái về cả 3 mặt: thể chất (cơ thể dẻo dai, cơ bắp khỏe mạnh, chống chọi bệnh tật, chịu đựng điều kiện tự nhiên), tinh thần (lạc quan, tích cực, thoải mái, sẵn sàng đương đầu khó khăn) và xã hội (hòa nhập cộng đồng, quan hệ tốt với bạn bè, được gia đình – nhà trường – xã hội chấp nhận).',
+          'Biện pháp giữ gìn sức khỏe: Giữ gìn vệ sinh cá nhân sạch sẽ; xây dựng thói quen tập luyện TDTT đều đặn hằng ngày; thực hiện chế độ dinh dưỡng hợp lí.',
+          'Tắm nắng: Thời điểm tốt nhất từ 6–8 giờ sáng, tránh nắng gắt hoặc quá yếu, mỗi lần không quá 30 phút (tốt nhất kết hợp vận động nhẹ); giúp hấp thụ calcium và phosphorus làm xương chắc khỏe, giảm viêm đau cơ và tăng miễn dịch.',
+          'Tắm không khí: Dùng kích thích nhiệt độ môi trường không khí; tập vào buổi sáng, bắt đầu 15 phút rồi tăng dần mỗi tuần 5 phút (tối đa không quá 2 giờ), chuyển dần từ ấm áp sang lạnh vừa/lạnh, mặc ít quần áo; trời quá lạnh tập trong nhà thông thoáng kết hợp thể dục buổi sáng.',
+          'Tắm nước & Vệ sinh sân tập: Nước truyền nhiệt nhanh hơn không khí 25–28 lần, kích thích co giãn mạch máu và điều tiết thần kinh trung ương; mỗi lần 10–15 phút ở nhiệt độ vừa phải 24–30°C; đồng thời bảo đảm sân tập bằng phẳng, sạch sẽ, không trơn trượt và dụng cụ chắc chắn an toàn.',
+        ];
+      } else if (p === 2) {
+        ppctTitle =
+          'Sử dụng các yếu tố tự nhiên, dinh dưỡng để rèn luyện sức khỏe và phát triển thể chất / Kỹ thuật di chuyển';
+        integrated =
+          'Phần một: Kiến thức chung (Mục III, SGK tr. 6–9) — Vai trò của dinh dưỡng và nhu cầu 5 nhóm chất thiết yếu cho tuổi vị thành niên (16–18 tuổi) trong tập luyện TDTT';
+        integratedTitle =
+          'Phần một – Mục III: Dinh dưỡng trong rèn luyện sức khỏe và phát triển thể chất';
+        integratedPoints = [
+          'Chất bột đường (Carbohydrate): Cung cấp 60–70% tổng năng lượng cơ thể (gạo, mì, ngô, khoai, sắn, ngũ cốc, họ đậu); nhu cầu lứa tuổi 16–18 khoảng 300–400 g/ngày.',
+          'Chất béo (Lipid): Nguồn năng lượng cao (1 g cung cấp 9 kcal), giúp hấp thụ các vitamin tan trong dầu (A, D, E, K) và hỗ trợ đông máu tự nhiên; nhu cầu trưởng thành 15–25 g/ngày, tuổi vị thành niên 40–50 g/ngày.',
+          'Chất đạm (Protein): Tạo khung cấu trúc xây dựng cơ bắp, xương, kháng thể (từ các amino acid) và tái tạo tế bào; nhu cầu tuổi vị thành niên 60–70 g/ngày (thịt, cá, trứng, sữa, tôm, cua, các loại đậu).',
+          'Vi chất dinh dưỡng (Vitamin & Khoáng chất): Vitamin A bảo vệ mắt/da, Vitamin C chống oxi hóa và tổng hợp collagen, Vitamin E bảo vệ chất béo chống gốc tự do, Vitamin K hỗ trợ đông máu; khoáng chất Calcium giúp xương chắc khỏe (thiếu gây còi xương/loãng xương), Sắt tạo máu (thiếu gây thiếu máu), Kẽm và Iodine (thiếu gây bướu cổ).',
+          'Chất xơ & Chế độ dinh dưỡng hợp lí: Chất xơ từ rau, củ, quả hỗ trợ tiêu hóa, ngừa táo bón, béo phì và bệnh tim mạch (không ăn quá nhiều gây cản trở hấp thụ dưỡng chất); ăn cân đối theo Tháp dinh dưỡng và bù đủ năng lượng khi tập luyện TDTT cường độ cao.',
+        ];
+      } else if (p === 3) {
         ppctTitle =
           'Sơ lược lịch sử hình thành phát triển môn bóng rổ trên thế giới và Việt Nam / Kỹ thuật di chuyển';
         integrated =
-          'Sơ lược lịch sử hình thành phát triển môn bóng rổ trên thế giới (1891 - James Naismith, FIBA) và Việt Nam (VBF, VBA)';
+          'Chủ đề 1 – Bài 1 (Mục I, SGK tr. 10–13) — Lịch sử hình thành môn Bóng rổ (1891, TS. James Naismith) và các cột mốc phát triển trên thế giới (FIBA 1932, Olympic 1936, bóng rổ 3×3)';
+        integratedTitle =
+          'Chủ đề 1 – Bài 1 (Mục I): Lịch sử hình thành và phát triển môn Bóng rổ trên thế giới';
+        integratedPoints = [
+          'Sự ra đời (1891): Do TS. James Naismith (giáo viên GDTC Học viện Springfield, bang Massachusetts, Hoa Kỳ) sáng tạo nhằm giúp sinh viên vận động trong nhà vào mùa đông; dùng 2 giỏ đựng đào treo trên ban công cao 10 feet (3,05 m), đặt tên Basketball và ban hành 13 điều luật cơ bản (năm 1895 gắn thêm bảng rổ).',
+          'Giai đoạn phổ biến ban đầu: Năm 1894 xuất bản cuốn luật Bóng rổ đầu tiên tại Mỹ; năm 1904 biểu diễn tại Thế vận hội Olympic lần thứ III; năm 1913 tổ chức giải Vô địch châu Á đầu tiên tại Manila (Philippines).',
+          'Thành lập FIBA & Đưa vào Olympic: Ngày 18/6/1932, Liên đoàn Bóng rổ Quốc tế (FIBA) thành lập với 8 quốc gia sáng lập; năm 1936 Bóng rổ nam trở thành môn thi đấu chính thức tại Olympic lần thứ XI ở Berlin (Đội tuyển Mỹ giành HCV đầu tiên).',
+          'Mở rộng giải thế giới & Hiện đại: Năm 1948 phổ biến bóng rổ mini (8–12 tuổi) và kĩ thuật ném rổ 1 tay; giải VĐTG nam đầu tiên năm 1950 (Argentina) và nữ năm 1953 (Chile); ngày 9/6/2017 IOC đưa Bóng rổ 3×3 vào Olympic từ Tokyo 2020; đến năm 2021 FIBA có 215 liên đoàn thành viên.',
+        ];
+      } else if (p === 4) {
+        ppctTitle =
+          'Sơ lược lịch sử hình thành phát triển môn bóng rổ trên thế giới và Việt Nam / Kỹ thuật di chuyển';
+        integrated =
+          'Chủ đề 1 – Bài 1 (Mục II, SGK tr. 13–15) — Lịch sử hình thành và 4 giai đoạn phát triển môn Bóng rổ ở Việt Nam (1930 đến nay, VBF 1992, VBA 2016, HCĐ SEA Games 2019)';
+        integratedTitle =
+          'Chủ đề 1 – Bài 1 (Mục II): Lịch sử phát triển môn Bóng rổ ở Việt Nam';
+        integratedPoints = [
+          'Du nhập & Giai đoạn 1 (Trước 1945): Du nhập vào Việt Nam khoảng những năm 1930 tại Hà Nội, Nam Định, Huế, Sài Gòn; bị thực dân Pháp và chế độ phong kiến kìm hãm nên chỉ tập luyện tự phát, ít người tham gia.',
+          'Giai đoạn 2 (1945–1954): Hưởng ứng phong trào "Khỏe vì nước", "Toàn dân rèn luyện thân thể" nhưng do điều kiện kháng chiến gian khổ nên phong trào Bóng rổ chưa phát triển mạnh.',
+          'Giai đoạn 3 (1955–1978): Phong trào được khôi phục ở Hà Nội, Hải Phòng, Nam Định, Quảng Ninh; thành lập Hội Bóng rổ Việt Nam, tổ chức giải hạng A, hạng B với các đội mạnh như Quân đội (Thể Công), Bưu điện, Quảng Ninh.',
+          'Giai đoạn 4 (1978–2021): Từ 1990 hội nhập quốc tế; tháng 11/1992 đổi tên thành Liên đoàn Bóng rổ Việt Nam (VBF) gia nhập FIBA; năm 2009 đội nữ giành HCĐ 3×3 Đại hội Thể thao Trong nhà châu Á III tại Hà Nội; tháng 7/2016 thành lập Giải Bóng rổ chuyên nghiệp Việt Nam (VBA với 5 CLB đầu: Saigon Heat, Hanoi Buffaloes, Cantho Catfish, Danang Dragons, HCMC Wings; thêm Thang Long Warriors 2017, Nha Trang Dolphins 2020); năm 2019 giành 2 HCĐ SEA Games 30 (5×5 và 3×3).',
+        ];
       }
 
       list.push({
@@ -252,14 +454,20 @@ function createPPCT70Periods(): PPCTPeriod[] {
         ppctTitle,
         lessonName: ppctTitle,
         integratedTheory: integrated,
+        integratedTheoryTitle: integratedTitle,
+        integratedTheoryPoints: integratedPoints,
         objectives:
-          p <= 2
-            ? 'Nhận biết vai trò của yếu tố tự nhiên (không khí, nước, ánh sáng) và dinh dưỡng trong rèn luyện thể chất; bước đầu thực hiện tư thế chuẩn bị và kĩ thuật di chuyển đổi hướng.'
-            : p <= 4
-              ? 'Hiểu sơ lược lịch sử phát triển môn Bóng rổ trên thế giới và Việt Nam; thực hiện kĩ thuật di chuyển đổi hướng và bước đầu làm quen trượt ngang phòng thủ.'
-              : p <= 8
-                ? 'Thực hiện đúng kĩ thuật chạy đổi hướng và trượt ngang phòng thủ trọng tâm thấp (không chụm chân, không nhấp nhô).'
-                : 'Phối hợp thành thạo luân phiên chạy đổi hướng và trượt ngang phòng thủ ở tốc độ cao, vận dụng tốt vào trò chơi bổ trợ.',
+          p === 1
+            ? 'Hiểu khái niệm sức khỏe theo WHO (3 mặt thể chất, tinh thần, xã hội) và biết sử dụng các yếu tố tự nhiên (tắm nắng, tắm không khí, tắm nước) kết hợp vệ sinh sân tập; bước đầu thực hiện tư thế chuẩn bị và kĩ thuật chạy đổi hướng.'
+            : p === 2
+              ? 'Nắm được vai trò và nhu cầu 5 nhóm chất dinh dưỡng thiết yếu cho tuổi vị thành niên (16–18 tuổi) khi tập luyện TDTT; thực hiện kĩ thuật chạy đổi hướng và làm quen trượt ngang phòng thủ.'
+              : p === 3
+                ? 'Hiểu nguồn gốc ra đời (1891 – TS. James Naismith) và các cột mốc phát triển môn Bóng rổ trên thế giới; thực hiện đúng kĩ thuật chạy đổi hướng và bước đầu thực hiện trượt ngang phòng thủ.'
+                : p === 4
+                  ? 'Nắm được 4 giai đoạn phát triển môn Bóng rổ ở Việt Nam (VBF, VBA và thành tích quốc tế); thực hiện thành thạo hơn kĩ thuật chạy đổi hướng và trượt ngang phòng thủ trọng tâm thấp.'
+                  : p <= 8
+                    ? 'Thực hiện đúng kĩ thuật chạy đổi hướng và trượt ngang phòng thủ trọng tâm thấp (không chụm chân, không nhấp nhô).'
+                    : 'Phối hợp thành thạo luân phiên chạy đổi hướng và trượt ngang phòng thủ ở tốc độ cao, vận dụng tốt vào trò chơi bổ trợ.',
         warmupGame: 'Chim về tổ (Vòng tròn trung tâm r=1,80m và các vòng nhỏ 40–50cm)',
         drills: [
           'Bài tập 1: Chạy đổi hướng (trái 3 bước, phải 3 bước đến hết sân)',
@@ -267,10 +475,31 @@ function createPPCT70Periods(): PPCTPeriod[] {
           'Bài tập 3: Luân phiên chạy đổi hướng và trượt ngang phòng thủ (luyện tập cá nhân, cặp đôi, nhóm 5–6 người, đồng loạt)',
         ],
         supplementaryGame: 'Cua nào nhanh hơn (Di chuyển trượt ngang vòng qua cọc hình nón cự li 16m)',
-        applicationQuestions: [
-          'Trong thi đấu Bóng rổ, kĩ thuật chạy đổi hướng được sử dụng để làm gì?',
-          'Kĩ thuật trượt ngang phòng thủ được sử dụng trong tình huống nào? Vì sao?',
-        ],
+        applicationQuestions:
+          p === 1
+            ? [
+                'Theo WHO, sức khỏe gồm những mặt nào? Có nên tắm ngay sau khi tập luyện không và nhiệt độ nước tắm bao nhiêu là phù hợp (24–30°C)?',
+                'Trong thi đấu Bóng rổ, kĩ thuật chạy đổi hướng được sử dụng để làm gì?',
+              ]
+            : p === 2
+              ? [
+                  'Kể tên các nhóm chất dinh dưỡng thiết yếu và nhu cầu chất bột đường, chất béo, chất đạm của lứa tuổi 16–18 khi tập luyện TDTT?',
+                  'Kĩ thuật trượt ngang phòng thủ được sử dụng trong tình huống nào? Vì sao?',
+                ]
+              : p === 3
+                ? [
+                    'Môn Bóng rổ ra đời năm nào, do ai sáng tạo? Tên viết tắt của Liên đoàn Bóng rổ Quốc tế là gì và môn Bóng rổ chính thức vào Olympic năm nào?',
+                    'Trong thi đấu Bóng rổ, kĩ thuật chạy đổi hướng được sử dụng để làm gì?',
+                  ]
+                : p === 4
+                  ? [
+                      'Trình bày 4 giai đoạn phát triển Bóng rổ ở Việt Nam; nêu tên viết tắt và năm thành lập của VBF, VBA cùng thành tích nổi bật tại SEA Games 2019?',
+                      'Kĩ thuật trượt ngang phòng thủ được sử dụng trong tình huống nào? Vì sao?',
+                    ]
+                  : [
+                      'Trong thi đấu Bóng rổ, kĩ thuật chạy đổi hướng được sử dụng để làm gì?',
+                      'Kĩ thuật trượt ngang phòng thủ được sử dụng trong tình huống nào? Vì sao?',
+                    ],
       });
     } else if (p <= 20) {
       const ppctTitle =
@@ -279,7 +508,20 @@ function createPPCT70Periods(): PPCTPeriod[] {
           : 'Kỹ thuật dẫn bóng';
       const integrated =
         p === 12
-          ? 'Một số điều luật cơ bản về sân tập (28m × 15m, rổ cao 3,05m), dụng cụ (bóng số 7 nam, số 6 nữ) và thi đấu Bóng rổ'
+          ? 'Chủ đề 1 – Bài 2 (Mục I, SGK tr. 16–18) — Một số điều luật cơ bản về sân tập (28 m × 15 m, rổ cao 3,05 m), dụng cụ (bóng số 7 nam, số 6 nữ), đội bóng và thời gian thi đấu (Luật FIBA 2018)'
+          : undefined;
+      const integratedTitle =
+        p === 12
+          ? 'Chủ đề 1 – Bài 2 (Mục I): Điều luật về sân tập, dụng cụ, đội bóng và thời gian thi đấu (FIBA 2018)'
+          : undefined;
+      const integratedPoints =
+        p === 12
+          ? [
+              'Điều 1 (Định nghĩa): Mỗi trận đấu gồm 2 đội, mỗi đội có 5 đấu thủ thi đấu trên sân nhằm ném bóng vào rổ đối phương và ngăn đối phương ghi điểm; đội ghi nhiều điểm hơn thắng.',
+              'Điều 2 (Sân thi đấu): Mặt sân phẳng cứng, kích thước chuẩn 28 m × 15 m (tính từ mép trong đường biên); vòng tròn giữa sân bán kính 1,80 m; khu vực giới hạn dài 5,8 m × rộng 4,9 m; vạch ném phạt cách bảng rổ 4,60 m; vạch 3 điểm bán kính 6,75 m (tâm rổ cách mép trong đường biên cuối 1,575 m).',
+              'Điều 3 (Thiết bị thi đấu): Bảng rổ kích thước 1,8 m × 1,05 m; vòng rổ đường kính trong 45 cm lắp cao 3,05 m so với mặt sân; bóng số 7 dùng cho nam (đường kính 24–24,5 cm), bóng số 6 dùng cho nữ (đường kính 23–24 cm); trang bị đồng hồ thi đấu và đồng hồ 24 giây.',
+              'Điều 4 & Điều 8 (Đội bóng & Thời gian thi đấu): Mỗi đội tối đa 12 thành viên (số áo 0, 00 hoặc 1–99); thi đấu 4 hiệp × 10 phút (nghỉ giữa hiệp 1–2 và 3–4 là 2 phút; giữa hai nửa trận 2–3 là 15 phút); nếu hòa thi đấu hiệp phụ 5 phút cho đến khi phân thắng bại.',
+            ]
           : undefined;
 
       list.push({
@@ -293,9 +535,11 @@ function createPPCT70Periods(): PPCTPeriod[] {
         ppctTitle,
         lessonName: ppctTitle,
         integratedTheory: integrated,
+        integratedTheoryTitle: integratedTitle,
+        integratedTheoryPoints: integratedPoints,
         objectives:
           p === 12
-            ? 'Nắm kích thước sân, dụng cụ thi đấu theo Luật FIBA 2018; biết cách tiếp xúc bóng bằng ngón tay và chai tay (không chạm lòng bàn tay) khi dẫn bóng tại chỗ.'
+            ? 'Nắm kích thước sân chuẩn (28 m × 15 m), độ cao rổ (3,05 m), cỡ bóng nam/nữ, số lượng cầu thủ và thời gian thi đấu theo Luật FIBA 2018; biết cách tiếp xúc bóng bằng ngón tay và chai tay (không chạm lòng bàn tay) khi dẫn bóng tại chỗ.'
             : p <= 16
               ? 'Thực hiện đúng kĩ thuật dẫn bóng tại chỗ và dẫn bóng di chuyển bằng tay thuận – tay không thuận; giữ độ nảy ngang thắt lưng và yểm hộ bóng.'
               : 'Thực hiện thuần thục dẫn bóng di chuyển đổi tay liên tục với tốc độ tăng dần, mắt quan sát phía trước.',
@@ -306,10 +550,17 @@ function createPPCT70Periods(): PPCTPeriod[] {
           'Bài tập 6: Dẫn bóng di chuyển kết hợp đổi tay liên tục với tốc độ tăng dần',
         ],
         supplementaryGame: 'Vượt chướng ngại vật (Dẫn bóng đường dích dắc qua 5 cọc hình nón cách nhau 50–70cm)',
-        applicationQuestions: [
-          'Khi dẫn bóng di chuyển, mắt nên nhìn bóng hay nhìn về phía trước? Vì sao?',
-          'Khi dẫn bóng có được ngửa tay đón bóng rồi tiếp tục dẫn bóng không? Vì sao?',
-        ],
+        applicationQuestions:
+          p === 12
+            ? [
+                'Nêu kích thước sân Bóng rổ chuẩn (28 m × 15 m), độ cao vòng rổ (3,05 m), cỡ bóng thi đấu nam/nữ và thời gian 4 hiệp đấu theo Luật FIBA 2018?',
+                'Khi dẫn bóng di chuyển, mắt nên nhìn bóng hay nhìn về phía trước? Vì sao?',
+                'Khi dẫn bóng có được ngửa tay đón bóng rồi tiếp tục dẫn bóng không? Vì sao?',
+              ]
+            : [
+                'Khi dẫn bóng di chuyển, mắt nên nhìn bóng hay nhìn về phía trước? Vì sao?',
+                'Khi dẫn bóng có được ngửa tay đón bóng rồi tiếp tục dẫn bóng không? Vì sao?',
+              ],
       });
     } else if (p === 21) {
       list.push({
@@ -338,7 +589,21 @@ function createPPCT70Periods(): PPCTPeriod[] {
           : 'Kỹ thuật bắt và chuyền bóng bằng hai tay trước ngực';
       const integrated =
         p === 22
-          ? 'Một số điều luật cơ bản về cách chơi bóng, tính điểm (1–2–3 điểm), luật dẫn bóng lần hai (Điều 24) và luật 3 giây, 5 giây'
+          ? 'Chủ đề 1 – Bài 2 (Mục II.1–7, SGK tr. 18–19) — Một số điều luật về tình trạng bóng (Điều 10), cách chơi bóng (Điều 13), tính điểm 1–2–3 (Điều 15–16), hội ý – thay người (Điều 18–19) và luật dẫn bóng (Điều 24)'
+          : undefined;
+      const integratedTitle =
+        p === 22
+          ? 'Chủ đề 1 – Bài 2 (Mục II.1–7): Luật chơi bóng, tính điểm, hội ý, thay người và luật dẫn bóng'
+          : undefined;
+      const integratedPoints =
+        p === 22
+          ? [
+              'Điều 10 (Tình trạng bóng): Bóng sống khi trọng tài tung bóng đầu trận, giao bóng cho cầu thủ ném phạt hoặc phát bóng biên; bóng chết khi bóng vào rổ, có tiếng còi trọng tài hoặc đồng hồ thi đấu/24 giây báo hết giờ.',
+              'Điều 13 (Cách chơi bóng): Chỉ được chơi bóng bằng tay (chuyền, ném, đập, lăn, dẫn); phạm luật nếu chạy với bóng, cố tình đá hoặc chặn bóng bằng bất kì phần nào của chân hoặc đấm bóng bằng nắm tay (bóng vô tình chạm chân không phạm luật).',
+              'Điều 15 & Điều 16 (Ném rổ & Tính điểm): Bóng vào rổ từ quả ném phạt tính 1 điểm; từ khu vực hai điểm tính 2 điểm; từ khu vực sau vạch 3 điểm (6,75 m) tính 3 điểm.',
+              'Điều 18 & Điều 19 (Hội ý & Thay người): Mỗi lần hội ý tối đa 1 phút (2 lần trong nửa đầu, 3 lần trong nửa sau và 1 lần mỗi hiệp phụ); được phép thay người khi bóng chết và đồng hồ thi đấu dừng.',
+              'Điều 24 (Luật dẫn bóng – lỗi hai lần dẫn bóng): Không được dẫn bóng lần thứ hai sau khi đã kết thúc lần dẫn bóng thứ nhất (bằng hai tay chạm bóng hoặc để bóng dừng trên một/hai tay), trừ khi mất kiểm soát do ném rổ, bóng chạm đối thủ hoặc chuyền/rơi rồi đối thủ chạm bóng.',
+            ]
           : undefined;
 
       list.push({
@@ -352,9 +617,11 @@ function createPPCT70Periods(): PPCTPeriod[] {
         ppctTitle,
         lessonName: ppctTitle,
         integratedTheory: integrated,
+        integratedTheoryTitle: integratedTitle,
+        integratedTheoryPoints: integratedPoints,
         objectives:
           p === 22
-            ? 'Hiểu các điều luật chơi bóng cơ bản; thực hiện đúng tư thế tay tạo hình phễu khi bắt bóng (hoãn xung kéo bóng về bụng) và tư thế chuẩn bị chuyền bóng.'
+            ? 'Hiểu rõ điều luật về tình trạng bóng, cách chơi bóng bằng tay, tính điểm (1–2–3 điểm), hội ý – thay người và luật dẫn bóng (Điều 24); thực hiện đúng tư thế tay tạo hình phễu khi bắt bóng (hoãn xung kéo bóng về bụng) và tư thế chuẩn bị chuyền bóng.'
             : 'Thực hiện thuần thục kĩ thuật bắt bóng (hoãn xung) và chuyền bóng bằng hai tay trước ngực (miết ngón tay đẩy bóng thẳng); phối hợp dẫn bóng – bắt – chuyền bóng ăn ý.',
         warmupGame: 'Nhặt bóng tiếp sức (10 quả bóng rải trên sân, chạy nhặt và lăn về vòng tròn trung tâm)',
         drills: [
@@ -363,10 +630,16 @@ function createPPCT70Periods(): PPCTPeriod[] {
           'Bài tập 5–6: Chuyền bóng sau khi dẫn bóng tại chỗ và sau khi dẫn bóng di chuyển',
         ],
         supplementaryGame: 'Ai chuyền nhanh hơn (Đứng cách tường 2m chuyền bật tường và bắt bóng trong 30 giây)',
-        applicationQuestions: [
-          'Kĩ thuật chuyền bóng bằng hai tay trước ngực thường được sử dụng trong các trường hợp nào?',
-          'Trước khi chuyền bóng cho đồng đội, cần chú ý quan sát những yếu tố nào trên sân?',
-        ],
+        applicationQuestions:
+          p === 22
+            ? [
+                'Phân biệt bóng sống/bóng chết, các mức tính điểm (1–2–3 điểm) và nêu trường hợp nào phạm lỗi dẫn bóng lần hai (Điều 24)?',
+                'Kĩ thuật chuyền bóng bằng hai tay trước ngực thường được sử dụng trong các trường hợp nào? Trước khi chuyền bóng cần chú ý quan sát những yếu tố nào trên sân?',
+              ]
+            : [
+                'Kĩ thuật chuyền bóng bằng hai tay trước ngực thường được sử dụng trong các trường hợp nào?',
+                'Trước khi chuyền bóng cho đồng đội, cần chú ý quan sát những yếu tố nào trên sân?',
+              ],
       });
     } else if (p === 31) {
       list.push({
@@ -394,7 +667,21 @@ function createPPCT70Periods(): PPCTPeriod[] {
           : 'Kỹ thuật tại chỗ ném rổ bằng một tay trên vai';
       const integrated =
         p === 32
-          ? 'Một số điều luật cơ bản về luật chạy bước (Điều 25), xác định chân trụ, luật 8 giây, 24 giây và bóng trở về sân sau'
+          ? 'Chủ đề 1 – Bài 2 (Mục II.8–13, SGK tr. 19–20) — Luật chạy bước & Xác định chân trụ (Điều 25), luật 3 giây (Điều 26), 5 giây (Điều 27), 8 giây (Điều 28), 24 giây (Điều 29) và bóng trở về sân sau (Điều 30)'
+          : undefined;
+      const integratedTitle =
+        p === 32
+          ? 'Chủ đề 1 – Bài 2 (Mục II.8–13): Luật chạy bước, xác định chân trụ và các luật thời gian (3s, 5s, 8s, 24s)'
+          : undefined;
+      const integratedPoints =
+        p === 32
+          ? [
+              'Điều 25 (Xác định chân trụ & Luật chạy bước): Đứng hai chân bắt bóng rồi nhấc một chân thì chân còn lại là chân trụ; di chuyển/kết thúc dẫn bóng mà một chân chạm sàn thì chân đó là chân trụ; tiếp đất đồng thời hai chân rồi nhấc một chân thì chân kia là chân trụ; nhảy lên tiếp đất một chân thì chân đó là chân trụ; nhảy lên tiếp đất đồng thời hai chân thì không có chân trụ (khi dẫn bóng không được nhấc chân trụ trước khi bóng rời tay).',
+              'Điều 26 (Luật 3 giây): Đấu thủ không được đứng liên tục quá 3 giây trong khu vực giới hạn của đối phương khi đội mình đang kiểm soát bóng sống ở sân trước và đồng hồ thi đấu đang chạy.',
+              'Điều 27 (Luật 5 giây): Đấu thủ cầm bóng bị kèm sát (khoảng cách < 1 m) phải chuyền, ném rổ hoặc dẫn bóng trong 5 giây; khi phát bóng biên hoặc ném phạt cũng không được giữ bóng quá 5 giây.',
+              'Điều 28 & Điều 29 (Luật 8 giây & 24 giây): Đội kiểm soát bóng sống ở sân sau phải đưa bóng qua vạch giữa sân sang sân trước trong vòng 8 giây (Điều 28) và phải thực hiện cú ném rổ chạm vòng rổ trong vòng 24 giây (Điều 29).',
+              'Điều 30 (Bóng trở về sân sau): Đội đang kiểm soát bóng sống ở sân trước không được đưa bóng trở về sân sau một cách trái luật.',
+            ]
           : undefined;
 
       list.push({
@@ -408,9 +695,11 @@ function createPPCT70Periods(): PPCTPeriod[] {
         ppctTitle,
         lessonName: ppctTitle,
         integratedTheory: integrated,
+        integratedTheoryTitle: integratedTitle,
+        integratedTheoryPoints: integratedPoints,
         objectives:
           p === 32
-            ? 'Nắm vững luật chạy bước và xác định chân trụ; biết cách cầm bóng chữ "T" và đặt bóng trên vai không che mắt.'
+            ? 'Nắm vững cách xác định chân trụ, luật chạy bước (Điều 25), các luật thời gian (3 giây, 5 giây, 8 giây, 24 giây) và bóng trở về sân sau; biết cách cầm bóng chữ "T" và đặt bóng trên vai không che mắt.'
             : 'Thực hiện đúng kĩ thuật tại chỗ ném rổ bằng một tay trên vai (đạp chân truyền lực, vươn cao miết bóng rời tay góc 45°–60° tạo độ xoáy ngược) vào tập luyện và đấu tập.',
         warmupGame: 'Mèo bắt chuột (Dẫn bóng xung quanh vòng tròn bán kính 1,80m kết hợp phản xạ quan sát)',
         drills: [
@@ -419,10 +708,16 @@ function createPPCT70Periods(): PPCTPeriod[] {
           'Bài tập 6: Tại chỗ ném rổ có bóng theo cặp đôi, nhóm 5–6 người quanh vạch ném phạt',
         ],
         supplementaryGame: 'Ai nhanh hơn (Cặp đôi chuyền và ném rổ nhanh tại vạch ném phạt trong 30 giây)',
-        applicationQuestions: [
-          'Kĩ thuật ném rổ có tầm quan trọng như thế nào trong khi thi đấu?',
-          'Có nên nhảy khi thực hiện kĩ thuật tại chỗ ném rổ hay không? Vì sao?',
-        ],
+        applicationQuestions:
+          p === 32
+            ? [
+                'Trình bày cách xác định chân trụ (Điều 25) và phân biệt ý nghĩa của các luật thời gian 3 giây, 5 giây, 8 giây, 24 giây trong thi đấu?',
+                'Kĩ thuật ném rổ có tầm quan trọng như thế nào trong thi đấu? Có nên nhảy khi thực hiện kĩ thuật tại chỗ ném rổ hay không?',
+              ]
+            : [
+                'Kĩ thuật ném rổ có tầm quan trọng như thế nào trong khi thi đấu?',
+                'Có nên nhảy khi thực hiện kĩ thuật tại chỗ ném rổ hay không? Vì sao?',
+              ],
       });
     } else if (p <= 55) {
       const ppctTitle =
@@ -431,7 +726,20 @@ function createPPCT70Periods(): PPCTPeriod[] {
           : 'Phối hợp kỹ thuật dẫn bóng tại chỗ và ném rổ';
       const integrated =
         p === 44
-          ? 'Một số điều luật cơ bản về nguyên tắc hình trụ (Điều 33), lỗi cá nhân (Điều 34), cầu thủ phạm năm lỗi và lỗi đồng đội (Điều 41)'
+          ? 'Chủ đề 1 – Bài 2 (Mục III, SGK tr. 20–21) — Luật về lỗi trong thi đấu: Nguyên tắc hình trụ & thẳng đứng (Điều 33), lỗi cá nhân & xử phạt (Điều 34), cầu thủ phạm 5 lỗi (Điều 40) và lỗi đồng đội (Điều 41)'
+          : undefined;
+      const integratedTitle =
+        p === 44
+          ? 'Chủ đề 1 – Bài 2 (Mục III): Nguyên tắc hình trụ, lỗi cá nhân, phạm 5 lỗi và lỗi đồng đội'
+          : undefined;
+      const integratedPoints =
+        p === 44
+          ? [
+              'Điều 33 (Va chạm – Nguyên tắc hình trụ & Thẳng đứng): Mỗi đấu thủ có quyền chiếm giữ không gian hình trụ tưởng tượng trên sàn (phía trước giới hạn bởi lòng bàn tay, phía sau bởi mông, hai bên bởi mép ngoài cánh tay và chân); đấu thủ rời vị trí thẳng đứng gây va chạm với người đã chiếm giữ vị trí hợp lệ trước đó sẽ bị thổi lỗi.',
+              'Điều 34 (Lỗi cá nhân & Xử phạt): Không được ôm, giữ, xô đẩy, ngáng đường hoặc hành vi thô bạo. Nếu phạm lỗi với người không trong động tác ném rổ → đối phương phát bóng biên (hoặc ném phạt nếu đội vi phạm đã quá lỗi đồng đội); nếu đang ném rổ: bóng vào rổ tính điểm + 1 quả ném phạt, bóng trượt ở khu vực 2 điểm → 2 quả ném phạt, bóng trượt ở khu vực 3 điểm → 3 quả ném phạt.',
+              'Điều 40 (Đấu thủ phạm 5 lỗi): Đấu thủ phạm đủ 5 lỗi (gồm lỗi cá nhân và/hoặc lỗi kĩ thuật) trong trận đấu bị truất quyền thi đấu, phải rời sân ngay và được thay thế trong vòng 30 giây.',
+              'Điều 41 (Lỗi đồng đội & Xử phạt): Một đội rơi vào tình trạng lỗi đồng đội khi phạm từ 4 lỗi trở lên trong một hiệp đấu; từ lỗi thứ 5 trở đi trong hiệp đó, mọi lỗi cá nhân của đội vi phạm (trừ lỗi tấn công và lỗi khi đang ném rổ) đều bị phạt 2 quả ném phạt thay cho phát bóng biên.',
+            ]
           : undefined;
 
       list.push({
@@ -445,8 +753,12 @@ function createPPCT70Periods(): PPCTPeriod[] {
         ppctTitle,
         lessonName: ppctTitle,
         integratedTheory: integrated,
+        integratedTheoryTitle: integratedTitle,
+        integratedTheoryPoints: integratedPoints,
         objectives:
-          'Phối hợp nhịp nhàng 1–2 nhịp dẫn bóng tại chỗ (chân bên tay ném đứng trước) với động tác bắt bóng thu về tư thế chuẩn bị và ném rổ một tay trên vai chính xác, không phạm luật 5 giây.',
+          p === 44
+            ? 'Nắm vững nguyên tắc hình trụ – thẳng đứng (Điều 33), lỗi cá nhân và cách xử phạt (Điều 34), quy định phạm 5 lỗi (Điều 40) và lỗi đồng đội (Điều 41); phối hợp nhịp nhàng 1–2 nhịp dẫn bóng tại chỗ với động tác bắt bóng thu về tư thế chuẩn bị và ném rổ một tay trên vai.'
+            : 'Phối hợp nhịp nhàng 1–2 nhịp dẫn bóng tại chỗ (chân bên tay ném đứng trước) với động tác bắt bóng thu về tư thế chuẩn bị và ném rổ một tay trên vai chính xác, không phạm luật 5 giây.',
         warmupGame: 'Lăn bóng tiếp sức (Dẫn bóng tới cọc chuẩn rồi lăn bóng về vạch xuất phát)',
         drills: [
           'Bài tập 1–2: Mô phỏng và thực hiện dẫn bóng tại chỗ 1–2 lần rồi bắt bóng ném rổ',
@@ -454,10 +766,16 @@ function createPPCT70Periods(): PPCTPeriod[] {
           'Bài tập 5–6: Dẫn bóng di chuyển, dừng lại bắt bóng và ném rổ; bắt bóng dẫn di chuyển 4–5m dừng lại ném rổ',
         ],
         supplementaryGame: 'Đội nào ghi điểm nhiều hơn (Chạy tới vạch 3 điểm lấy bóng, dẫn tới vạch ném phạt ném rổ)',
-        applicationQuestions: [
-          'Nếu giữ bóng hoặc dẫn bóng nhiều hơn 5 giây thì sẽ phạm luật gì và hình thức xử phạt ra sao?',
-          'Cùng bạn thảo luận và sửa những lỗi sai thường mắc khi học kĩ thuật tại chỗ ném rổ bằng một tay trên vai.',
-        ],
+        applicationQuestions:
+          p === 44
+            ? [
+                'Nêu nguyên tắc hình trụ (Điều 33), cách xử phạt lỗi cá nhân khi đối phương đang ném rổ (Điều 34) và điều kiện áp dụng lỗi đồng đội (Điều 41)?',
+                'Nếu giữ bóng hoặc dẫn bóng nhiều hơn 5 giây thì sẽ phạm luật gì và hình thức xử phạt ra sao?',
+              ]
+            : [
+                'Nếu giữ bóng hoặc dẫn bóng nhiều hơn 5 giây thì sẽ phạm luật gì và hình thức xử phạt ra sao?',
+                'Cùng bạn thảo luận và sửa những lỗi sai thường mắc khi học kĩ thuật tại chỗ ném rổ bằng một tay trên vai.',
+              ],
       });
     } else if (p === 62) {
       list.push({
@@ -566,9 +884,28 @@ export function buildPlanFromPPCTPeriod(
   const preset = SUBJECT_PRESETS.find((s) => s.name === subjectName) || SUBJECT_PRESETS[0];
   const now = new Date().toISOString();
 
-  const theoryLine = item.integratedTheory
-    ? `\n- Kiến thức lồng ghép: ${item.integratedTheory}.`
+  const hasDetailedTheory = Boolean(!item.isExam && item.integratedTheoryPoints && item.integratedTheoryPoints.length > 0);
+  const theoryTitle = item.integratedTheoryTitle || item.integratedTheory || '';
+  const theoryPointsBlock = hasDetailedTheory
+    ? item.integratedTheoryPoints!.map((pt) => `  + ${pt}`).join('\n')
     : '';
+
+  const theoryKnowledgeBlock = hasDetailedTheory
+    ? `\n- Kiến thức lí thuyết lồng ghép (${theoryTitle}):\n${theoryPointsBlock}`
+    : item.integratedTheory
+      ? `\n- Kiến thức lồng ghép: ${item.integratedTheory}.`
+      : '';
+
+  const equipTeacher = hasDetailedTheory
+    ? `${preset.equipTeacherDefault}\n- Tài liệu/slide nội dung lí thuyết lồng ghép (${theoryTitle}), phiếu thảo luận nhóm và sơ đồ minh họa.`
+    : preset.equipTeacherDefault;
+
+  const equipStudent = hasDetailedTheory
+    ? `${preset.equipStudentDefault}\n- Đọc trước phần kiến thức lí thuyết trong SGK GDTC 10 (KNTT) theo hướng dẫn.`
+    : preset.equipStudentDefault;
+
+  const act2Duration = level === 'tieu_hoc' ? (hasDetailedTheory ? 10 : 8) : hasDetailedTheory ? 12 : 10;
+  const act3Duration = level === 'tieu_hoc' ? (hasDetailedTheory ? 13 : 15) : hasDetailedTheory ? 18 : 20;
 
   return {
     id: `plan_${Date.now()}`,
@@ -588,7 +925,7 @@ export function buildPlanFromPPCTPeriod(
     showDigitalAiComp: true,
     showReflection: true,
     showSignatures: true,
-    objKnowledge: `- ${item.objectives}${theoryLine}\n- Nhận biết được các lỗi sai thường gặp và cách tự điều chỉnh động tác trong tập luyện.`,
+    objKnowledge: `- ${item.objectives}${theoryKnowledgeBlock}\n- Nhận biết được các lỗi sai thường gặp và cách tự điều chỉnh động tác trong tập luyện.`,
     objGeneralComp:
       '- Tự chủ và tự học: Chủ động quan sát video/tranh minh họa kĩ thuật SGK GDTC 10, tự tập luyện và sửa lỗi động tác.\n- Giao tiếp và hợp tác: Phối hợp nhịp nhàng với bạn tập theo cặp, nhóm 5–6 người trong thực hành và trò chơi vận động.\n- Giải quyết vấn đề và sáng tạo: Linh hoạt xử lí tình huống phối hợp trên sân phù hợp điều kiện thể lực.',
     objSpecificComp: preset.specificCompTemplate,
@@ -596,8 +933,8 @@ export function buildPlanFromPPCTPeriod(
       '- Năng lực số: Sử dụng video minh họa quay chậm (0.25x–0.5x) để đối chiếu góc đặt tay, chân trụ và đường bay của bóng.\n- Năng lực AI: Khai thác lộ trình học tập cá nhân hóa từ AI để lựa chọn bài tập bổ trợ phù hợp với trình độ và tay thuận của bản thân.',
     objQualities:
       '- Chăm chỉ, kiên trì lặp lại động tác hình thành kĩ năng vận động chuẩn.\n- Trung thực khi tự đánh giá, chấm điểm bạn học theo bảng rubric và tuân thủ luật thi đấu.',
-    equipTeacher: preset.equipTeacherDefault,
-    equipStudent: preset.equipStudentDefault,
+    equipTeacher,
+    equipStudent,
     activities: [
       {
         id: 'act_1',
@@ -624,33 +961,42 @@ export function buildPlanFromPPCTPeriod(
         title: item.isExam
           ? 'Hoạt động 2: Phổ biến quy chuẩn & Tiêu chí đánh giá'
           : 'Hoạt động 2: Hình thành kiến thức mới',
-        duration: level === 'tieu_hoc' ? 8 : 10,
+        duration: act2Duration,
         objective: item.isExam
           ? '- Học sinh nắm vững nội dung, trình tự kiểm tra và bảng tiêu chí Rubric đánh giá đạt/chưa đạt.'
-          : `- Học sinh hiểu rõ cấu trúc kĩ thuật (${item.lessonName})${item.integratedTheory ? ' và nội dung lí thuyết lồng ghép' : ''}.`,
+          : hasDetailedTheory
+            ? `- Học sinh nắm vững nội dung lí thuyết lồng ghép (${theoryTitle}) và hiểu rõ cấu trúc kĩ thuật (${item.outlineLessonTitle}).`
+            : `- Học sinh hiểu rõ cấu trúc kĩ thuật (${item.lessonName})${item.integratedTheory ? ' và nội dung lí thuyết lồng ghép' : ''}.`,
         content: item.isExam
           ? `- Công bố nội dung kiểm tra: ${item.drills.join('; ')}.\n- Hướng dẫn tiêu chí đánh giá theo Rubric 4 mức và quy định an toàn khi kiểm tra.`
-          : `${item.integratedTheory ? `- Kiến thức lồng ghép: ${item.integratedTheory}.\n` : ''}- Phân tích cấu trúc kĩ thuật qua 3 giai đoạn: Tư thế chuẩn bị → Thực hiện động tác → Kết thúc động tác.\n- Xem video minh họa phân tích pha động tác và quan sát GV làm mẫu toàn phần, phân đoạn.`,
-        product:
-          '- Học sinh trả lời được câu hỏi trọng tâm về điểm đặt tay/chân trụ và thực hiện mô phỏng đúng nhịp không bóng.',
-        step1:
-          '- GV trình chiếu video/tranh minh họa kĩ thuật chuẩn trong SGK GDTC 10 và trực tiếp làm mẫu 2 lần.\n- Đặt câu hỏi định hướng để HS nhận diện lỗi dễ mắc (ví dụ: tiếp xúc bóng bằng lòng bàn tay hoặc phạm luật chạy bước).',
-        step2:
-          '- HS quan sát tập trung, thảo luận theo cặp trong 1 phút và thực hiện mô phỏng chậm theo nhịp đếm của GV.',
-        step3:
-          '- GV mời 2–3 HS thực hiện mẫu trước lớp; các HS khác quan sát và nhận xét theo tiêu chí góc tay, hướng mắt và thăng bằng.',
-        step4:
-          '- GV chốt lại điểm mấu chốt kĩ thuật và hướng dẫn phương án điều chỉnh cho HS thuận tay trái hoặc thể lực trung bình.',
+          : hasDetailedTheory
+            ? `- Nội dung lí thuyết lồng ghép (${theoryTitle}):\n${theoryPointsBlock}\n- Phân tích cấu trúc kĩ thuật (${item.outlineLessonTitle}) qua 3 giai đoạn: Tư thế chuẩn bị → Thực hiện động tác → Kết thúc động tác.\n- Xem video minh họa phân tích pha động tác và quan sát GV làm mẫu toàn phần, phân đoạn.`
+            : `${item.integratedTheory ? `- Kiến thức lồng ghép: ${item.integratedTheory}.\n` : ''}- Phân tích cấu trúc kĩ thuật qua 3 giai đoạn: Tư thế chuẩn bị → Thực hiện động tác → Kết thúc động tác.\n- Xem video minh họa phân tích pha động tác và quan sát GV làm mẫu toàn phần, phân đoạn.`,
+        product: hasDetailedTheory
+          ? `- Học sinh trình bày, giải thích được các nội dung trọng tâm của phần lí thuyết lồng ghép (${theoryTitle}); trả lời đúng câu hỏi về điểm đặt tay/chân trụ và thực hiện mô phỏng đúng nhịp không bóng.`
+          : '- Học sinh trả lời được câu hỏi trọng tâm về điểm đặt tay/chân trụ và thực hiện mô phỏng đúng nhịp không bóng.',
+        step1: hasDetailedTheory
+          ? `- GV trình chiếu tóm tắt kiến thức lí thuyết (${theoryTitle}), chia 4 nhóm thảo luận nhanh phiếu câu hỏi trong 3–4 phút.\n- Sau phần lí thuyết, GV cho HS xem tranh/video SGK GDTC 10 và trực tiếp làm mẫu kĩ thuật (${item.outlineLessonTitle}) 2 lần, nêu các lỗi dễ mắc.`
+          : '- GV trình chiếu video/tranh minh họa kĩ thuật chuẩn trong SGK GDTC 10 và trực tiếp làm mẫu 2 lần.\n- Đặt câu hỏi định hướng để HS nhận diện lỗi dễ mắc (ví dụ: tiếp xúc bóng bằng lòng bàn tay hoặc phạm luật chạy bước).',
+        step2: hasDetailedTheory
+          ? '- HS thảo luận theo nhóm nội dung lí thuyết lồng ghép, ghi nhanh các ý chính theo câu hỏi định hướng.\n- HS quan sát tập trung GV làm mẫu kĩ thuật, trao đổi theo cặp trong 1 phút và thực hiện mô phỏng chậm theo nhịp đếm.'
+          : '- HS quan sát tập trung, thảo luận theo cặp trong 1 phút và thực hiện mô phỏng chậm theo nhịp đếm của GV.',
+        step3: hasDetailedTheory
+          ? '- Đại diện 2 nhóm trình bày kết quả thảo luận phần lí thuyết lồng ghép, các nhóm khác bổ sung phản biện.\n- GV mời 2–3 HS thực hiện mô phỏng kĩ thuật trước lớp; các HS khác quan sát và nhận xét theo tiêu chí góc tay, hướng mắt và thăng bằng.'
+          : '- GV mời 2–3 HS thực hiện mẫu trước lớp; các HS khác quan sát và nhận xét theo tiêu chí góc tay, hướng mắt và thăng bằng.',
+        step4: hasDetailedTheory
+          ? `- GV chuẩn hóa kiến thức lí thuyết lồng ghép theo SGK GDTC 10 (KNTT) để HS ghi nhớ vận dụng.\n- Chốt lại điểm mấu chốt kĩ thuật (${item.outlineLessonTitle}) và hướng dẫn phương án điều chỉnh cho HS thuận tay trái hoặc thể lực trung bình.`
+          : '- GV chốt lại điểm mấu chốt kĩ thuật và hướng dẫn phương án điều chỉnh cho HS thuận tay trái hoặc thể lực trung bình.',
       },
       {
         id: 'act_3',
         title: item.isExam ? 'Hoạt động 3: Thực hành kiểm tra đánh giá' : 'Hoạt động 3: Luyện tập phân hóa',
-        duration: level === 'tieu_hoc' ? 15 : 20,
+        duration: act3Duration,
         objective: item.isExam
           ? '- Học sinh thực hiện hết khả năng để đạt chuẩn yêu cầu cần đạt của học kỳ.'
           : '- Hình thành và củng cố cảm giác bóng, thực hiện đúng chuỗi động tác qua 4 hình thức: cá nhân, cặp đôi, nhóm và đồng loạt.',
         content:
-          item.drills.map((d, i) => `- ${d} (${i === 0 ? '6 phút' : '7 phút'}).`).join('\n') +
+          item.drills.map((d, i) => `- ${d} (${i === 0 ? '6 phút' : '6 phút'}).`).join('\n') +
           `\n- Phân hóa nhóm tập theo năng lực (nhóm cơ bản củng cố nhịp chân/tiếp xúc bóng; nhóm nâng cao tăng tốc độ và độ chính xác).`,
         product:
           '- Mỗi học sinh hoàn thành đủ số lượt lặp lại theo nhóm trình độ và ghi nhận tiến bộ cá nhân.',
@@ -677,13 +1023,113 @@ export function buildPlanFromPPCTPeriod(
         step2:
           '- HS hào hứng tham gia trò chơi vận động; sau đó xếp hàng thực hiện thả lỏng cơ tay, chân và hít thở sâu.',
         step3:
-          '- GV mời 1–2 HS trả lời nhanh câu hỏi vận dụng liên hệ luật thi đấu thực tế; các tổ tự nhận xét tinh thần hợp tác.',
+          '- GV mời 1–2 HS trả lời nhanh câu hỏi vận dụng liên hệ kiến thức lí thuyết và luật thi đấu thực tế; các tổ tự nhận xét tinh thần hợp tác.',
         step4:
           '- GV tổng kết tiết học, biểu dương tinh thần rèn luyện, dặn dò chuẩn bị cho tiết tiếp theo và cho lớp giải tán.',
       },
     ],
     reflectionNote:
       'Đa số học sinh nắm được trọng tâm kĩ thuật. Cần theo dõi thêm nhóm học sinh mới làm quen bóng ở khâu kiểm soát lực cổ tay và giữ trọng tâm thấp.',
+    approverTitle: 'TỔ TRƯỞNG CHUYÊN MÔN',
+    approverName: 'Nguyễn Thị Hoa',
+    approvalDate: 'Ngày ..... tháng ..... năm 2026',
+  };
+}
+
+export function buildStarterPlanForGradeTrack(
+  grade: '11' | '12',
+  topicId?: string,
+  options?: {
+    layoutStyle?: LayoutStyle;
+    schoolName?: string;
+    teacherName?: string;
+  }
+): LessonPlan {
+  const track = THPT_GRADE_TRACKS.find((t) => t.grade === grade) || THPT_GRADE_TRACKS[1];
+  const topic =
+    track.suggestedTopics.find((t) => t.id === topicId) || track.suggestedTopics[0];
+  const preset = SUBJECT_PRESETS.find((s) => s.name === track.subjectName) || SUBJECT_PRESETS[0];
+  const now = new Date().toISOString();
+
+  return {
+    id: `plan_${Date.now()}`,
+    createdAt: now,
+    updatedAt: now,
+    educationLevel: 'thpt',
+    schoolName: options?.schoolName || 'TRƯỜNG THPT HUỲNH TẤN PHÁT',
+    departmentName: preset.department,
+    teacherName: options?.teacherName || 'Bồ Công Lâm',
+    subjectName: track.subjectName,
+    gradeLevel: grade,
+    lessonTitle: topic.title,
+    ppctPeriod: undefined,
+    executionWeek: 1,
+    periodCount: 1,
+    layoutStyle: options?.layoutStyle || 'steps_table',
+    showDigitalAiComp: true,
+    showReflection: true,
+    showSignatures: true,
+    objKnowledge: `- ${topic.objectives}\n- Nhận biết được các lỗi sai thường gặp và cách phối hợp an toàn trong tập luyện Bóng rổ ${grade}.`,
+    objGeneralComp:
+      '- Tự chủ và tự học: Chủ động quan sát kĩ thuật mẫu, tự điều chỉnh động tác và lượng vận động phù hợp.\n- Giao tiếp và hợp tác: Phối hợp nhịp nhàng với đồng đội theo nhóm 3–5 người trong bài tập chiến thuật và thi đấu tập.\n- Giải quyết vấn đề và sáng tạo: Linh hoạt lựa chọn phương án xử lí tình huống tấn công, phòng thủ trên sân.',
+    objSpecificComp: preset.specificCompTemplate,
+    objDigitalAiComp:
+      '- Năng lực số: Sử dụng video phân tích kĩ thuật – chiến thuật và bảng thống kê hiệu suất cá nhân.\n- Năng lực AI: Khai thác công cụ AI hỗ trợ biên soạn giáo án CV 5512 và cá nhân hóa bài tập bổ trợ.',
+    objQualities:
+      '- Chăm chỉ, tích cực rèn luyện thể lực và kĩ chiến thuật nâng cao.\n- Trung thực, tôn trọng luật thi đấu FIBA 2018 và tinh thần đồng đội.',
+    equipTeacher: preset.equipTeacherDefault,
+    equipStudent: preset.equipStudentDefault,
+    activities: [
+      {
+        id: 'act_1',
+        title: 'Hoạt động 1: Mở đầu (Khởi động & Xác định nhiệm vụ)',
+        duration: 8,
+        objective: `- Làm nóng cơ thể, tăng độ linh hoạt khớp cổ tay, vai, gối, cổ chân phòng tránh chấn thương.\n- Xác định rõ mục tiêu bài học Bóng rổ ${grade}.`,
+        content: `- Nhận lớp, kiểm tra sĩ số, trang phục và tình hình sức khỏe học sinh.\n- Khởi động chung & chuyên môn với bóng.\n- Trò chơi khởi động: ${topic.warmupGame}.`,
+        product: '- Học sinh hoàn thành bài khởi động đủ biên độ, sẵn sàng về tâm lí và thể lực.',
+        step1: '- GV phổ biến mục tiêu tiết học, hướng dẫn cán sự điều khiển khởi động và phổ biến luật trò chơi.',
+        step2: '- HS thực hiện khởi động các khớp, chạy di chuyển và tham gia trò chơi khởi động theo nhóm.',
+        step3: '- GV kiểm tra nhanh tình trạng thể lực, nhắc lại trọng tâm an toàn trước khi vào nội dung chính.',
+        step4: '- GV nhận xét phần khởi động và chuyển đội hình sang Hoạt động 2.',
+      },
+      {
+        id: 'act_2',
+        title: 'Hoạt động 2: Hình thành kiến thức mới',
+        duration: 10,
+        objective: `- Học sinh hiểu rõ nguyên lí kĩ thuật / chiến thuật trọng tâm của bài "${topic.title}".`,
+        content: `- Phân tích cấu trúc kĩ thuật, phối hợp chiến thuật và điều luật liên quan.\n- Quan sát GV làm mẫu toàn phần, phân đoạn và phân tích lỗi sai thường gặp.`,
+        product: '- Học sinh trình bày được nguyên lí động tác/vị trí di chuyển và mô phỏng đúng nhịp.',
+        step1: '- GV giảng giải ngắn gọn nguyên lí, sơ đồ di chuyển trên sân và trực tiếp làm mẫu chuẩn 2 lần.',
+        step2: '- HS quan sát, thảo luận nhanh theo nhóm và thực hiện mô phỏng chậm không bóng/có bóng.',
+        step3: '- GV mời 2–3 HS hoặc 1 nhóm thực hiện mẫu; lớp quan sát nhận xét điểm đúng và lỗi cần sửa.',
+        step4: '- GV chốt trọng tâm kĩ chiến thuật và lưu ý an toàn khi tăng tốc độ thực hành.',
+      },
+      {
+        id: 'act_3',
+        title: 'Hoạt động 3: Luyện tập phân hóa',
+        duration: 20,
+        objective: '- Củng cố kĩ năng vận động, nâng cao độ chính xác và khả năng phối hợp nhóm theo năng lực.',
+        content: topic.drills.map((d) => `- ${d}.`).join('\n') + '\n- Phân hóa nhóm tập theo trình độ và vị trí trên sân.',
+        product: '- Học sinh hoàn thành đủ số lượt lặp lại và cải thiện rõ rệt tốc độ/hiệu quả phối hợp.',
+        step1: '- GV chia khu vực sân tập theo nhóm trình độ, giao chỉ tiêu lượt tập và phân công nhóm trưởng.',
+        step2: '- HS luyện tập tuần tự từ động tác cá nhân → phối hợp nhóm → tình huống có người kèm.',
+        step3: '- GV quan sát trực tiếp, sửa lỗi kịp thời; các nhóm tự góp ý rút kinh nghiệm giữa các lượt.',
+        step4: '- GV đánh giá tiến độ hoàn thành của từng nhóm trước khi bước vào phần vận dụng.',
+      },
+      {
+        id: 'act_4',
+        title: 'Hoạt động 4: Vận dụng, trò chơi bổ trợ & Hồi tĩnh',
+        duration: 7,
+        objective: '- Vận dụng kĩ chiến thuật vào tình huống trò chơi/đấu tập và thả lỏng hồi tĩnh.',
+        content: `- Trò chơi / Đấu tập bổ trợ: ${topic.supplementaryGame}.\n- Câu hỏi vận dụng:\n  + ${topic.applicationQuestions.join('\n  + ')}\n- Thả lỏng cơ bắp, hít thở sâu và nhận xét tiết học.`,
+        product: '- Kết quả thi đua nhóm và mức độ hiểu bài qua phần trả lời câu hỏi vận dụng.',
+        step1: '- GV phổ biến luật trò chơi/đấu tập an toàn và đặt câu hỏi vận dụng thực tiễn.',
+        step2: '- HS tham gia thi đua hào hứng; sau đó thực hiện thả lỏng tích cực toàn thân.',
+        step3: '- GV gọi 1–2 HS trả lời nhanh câu hỏi vận dụng; các tổ tự nhận xét thái độ luyện tập.',
+        step4: '- GV tổng kết tiết học, giao bài tập tự rèn luyện và hướng dẫn chuẩn bị cho tiết sau.',
+      },
+    ],
+    reflectionNote: `Khung giáo án định hướng Bóng rổ ${grade} (CV 5512 THPT). Giáo viên có thể điều chỉnh chi tiết hoặc dùng AI Soạn giáo án để bổ sung theo đặc thù lớp học.`,
     approverTitle: 'TỔ TRƯỞNG CHUYÊN MÔN',
     approverName: 'Nguyễn Thị Hoa',
     approvalDate: 'Ngày ..... tháng ..... năm 2026',

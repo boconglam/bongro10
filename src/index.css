@@ -88,9 +88,14 @@
   .no-print {
     display: none !important;
   }
+  .print-grid-reset {
+    display: block !important;
+  }
   .print-only-container {
     display: block !important;
+    grid-column: 1 / -1 !important;
     width: 100% !important;
+    max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;

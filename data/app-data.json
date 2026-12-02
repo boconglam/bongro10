@@ -1,0 +1,963 @@
+{
+  "plans": [
+    {
+      "id": "plan_seed_1",
+      "createdAt": "2026-12-02T00:55:58.146Z",
+      "updatedAt": "2026-12-02T00:55:58.146Z",
+      "educationLevel": "thpt",
+      "schoolName": "TRƯỜNG THPT HUỲNH TẤN PHÁT",
+      "departmentName": "TỔ: VẬT LÍ - GDTC",
+      "teacherName": "Bồ Công Lâm",
+      "subjectName": "Giáo dục thể chất (Bóng rổ 10)",
+      "gradeLevel": "10",
+      "lessonTitle": "Sử dụng các yếu tố tự nhiên, dinh dưỡng để rèn luyện sức khỏe và phát triển thể chất / Kỹ thuật di chuyển",
+      "ppctPeriod": 1,
+      "executionWeek": 1,
+      "periodCount": 1,
+      "layoutStyle": "steps_table",
+      "showDigitalAiComp": true,
+      "showReflection": true,
+      "showSignatures": true,
+      "objKnowledge": "- Hiểu khái niệm sức khỏe theo WHO (3 mặt thể chất, tinh thần, xã hội) và biết sử dụng các yếu tố tự nhiên (tắm nắng, tắm không khí, tắm nước) kết hợp vệ sinh sân tập; bước đầu thực hiện tư thế chuẩn bị và kĩ thuật chạy đổi hướng.\n- Kiến thức lí thuyết lồng ghép (Phần một – Mục I & II: Khái niệm sức khỏe và vai trò của môi trường tự nhiên trong tập luyện TDTT):\n  + Khái niệm sức khỏe (WHO): Là trạng thái hoàn toàn thoải mái về cả 3 mặt: thể chất (cơ thể dẻo dai, cơ bắp khỏe mạnh, chống chọi bệnh tật, chịu đựng điều kiện tự nhiên), tinh thần (lạc quan, tích cực, thoải mái, sẵn sàng đương đầu khó khăn) và xã hội (hòa nhập cộng đồng, quan hệ tốt với bạn bè, được gia đình – nhà trường – xã hội chấp nhận).\n  + Biện pháp giữ gìn sức khỏe: Giữ gìn vệ sinh cá nhân sạch sẽ; xây dựng thói quen tập luyện TDTT đều đặn hằng ngày; thực hiện chế độ dinh dưỡng hợp lí.\n  + Tắm nắng: Thời điểm tốt nhất từ 6–8 giờ sáng, tránh nắng gắt hoặc quá yếu, mỗi lần không quá 30 phút (tốt nhất kết hợp vận động nhẹ); giúp hấp thụ calcium và phosphorus làm xương chắc khỏe, giảm viêm đau cơ và tăng miễn dịch.\n  + Tắm không khí: Dùng kích thích nhiệt độ môi trường không khí; tập vào buổi sáng, bắt đầu 15 phút rồi tăng dần mỗi tuần 5 phút (tối đa không quá 2 giờ), chuyển dần từ ấm áp sang lạnh vừa/lạnh, mặc ít quần áo; trời quá lạnh tập trong nhà thông thoáng kết hợp thể dục buổi sáng.\n  + Tắm nước & Vệ sinh sân tập: Nước truyền nhiệt nhanh hơn không khí 25–28 lần, kích thích co giãn mạch máu và điều tiết thần kinh trung ương; mỗi lần 10–15 phút ở nhiệt độ vừa phải 24–30°C; đồng thời bảo đảm sân tập bằng phẳng, sạch sẽ, không trơn trượt và dụng cụ chắc chắn an toàn.\n- Nhận biết được các lỗi sai thường gặp và cách tự điều chỉnh động tác trong tập luyện.",
+      "objGeneralComp": "- Tự chủ và tự học: Chủ động quan sát video/tranh minh họa kĩ thuật SGK GDTC 10, tự tập luyện và sửa lỗi động tác.\n- Giao tiếp và hợp tác: Phối hợp nhịp nhàng với bạn tập theo cặp, nhóm 5–6 người trong thực hành và trò chơi vận động.\n- Giải quyết vấn đề và sáng tạo: Linh hoạt xử lí tình huống phối hợp trên sân phù hợp điều kiện thể lực.",
+      "objSpecificComp": "- Năng lực chăm sóc sức khỏe: Biết khởi động đúng kĩ thuật các khớp, điều chỉnh lượng vận động phù hợp và đảm bảo an toàn sân tập.\n- Năng lực vận động cơ bản: Thực hiện đúng biên độ, nhịp điệu kĩ thuật động tác Bóng rổ theo yêu cầu cần đạt.\n- Năng lực hoạt động thể dục thể thao: Phối hợp đồng đội trong bài tập nhóm, trò chơi bổ trợ và thi đấu tập.",
+      "objDigitalAiComp": "- Năng lực số: Sử dụng video minh họa quay chậm (0.25x–0.5x) để đối chiếu góc đặt tay, chân trụ và đường bay của bóng.\n- Năng lực AI: Khai thác lộ trình học tập cá nhân hóa từ AI để lựa chọn bài tập bổ trợ phù hợp với trình độ và tay thuận của bản thân.",
+      "objQualities": "- Chăm chỉ, kiên trì lặp lại động tác hình thành kĩ năng vận động chuẩn.\n- Trung thực khi tự đánh giá, chấm điểm bạn học theo bảng rubric và tuân thủ luật thi đấu.",
+      "equipTeacher": "- Giáo án chuẩn 5512, còi, đồng hồ bấm giờ, 15–20 quả bóng rổ (cỡ 6 nữ, cỡ 7 nam), cọc hình nón, sân bóng rổ 28m × 15m.\n- Tranh kĩ thuật SGK GDTC 10 (KNTT) và thiết bị trình chiếu/máy tính bảng minh họa video động tác.\n- Tài liệu/slide nội dung lí thuyết lồng ghép (Phần một – Mục I & II: Khái niệm sức khỏe và vai trò của môi trường tự nhiên trong tập luyện TDTT), phiếu thảo luận nhóm và sơ đồ minh họa.",
+      "equipStudent": "- Trang phục thể thao thoáng mát, giày thể thao bám sân tốt.\n- Tinh thần chủ động, hợp tác cùng bạn tập trong các nhóm 5–6 người.\n- Đọc trước phần kiến thức lí thuyết trong SGK GDTC 10 (KNTT) theo hướng dẫn.",
+      "activities": [
+        {
+          "id": "act_1",
+          "title": "Hoạt động 1: Mở đầu (Khởi động & Xác định nhiệm vụ)",
+          "duration": 8,
+          "objective": "- Làm nóng cơ thể, tăng độ linh hoạt các khớp vai, cổ tay, gối, cổ chân để phòng tránh chấn thương.\n- Tạo hứng thú và xác định rõ mục tiêu tiết học.",
+          "content": "- Nhận lớp, kiểm tra sĩ số, tình hình sức khỏe học sinh.\n- Khởi động chung: Xoay các khớp, căng cơ vai/tay/lưng/đùi, ép dẻo dọc – ngang; chạy bước nhỏ, nâng cao đùi, hất gót, đạp sau, tăng tốc.\n- Khởi động chuyên môn với bóng & Trò chơi: Chim về tổ (Vòng tròn trung tâm r=1,80m và các vòng nhỏ 40–50cm).",
+          "product": "- Học sinh hoàn thành bài khởi động đủ biên độ, nhịp tim tăng hợp lí và sẵn sàng vào nội dung trọng tâm.",
+          "step1": "- GV tập hợp lớp 4 hàng ngang, kiểm tra trang phục, sức khỏe HS; nêu ngắn gọn mục tiêu Tiết 1.\n- Giao nhiệm vụ cho cán sự điều khiển khởi động chung và phổ biến luật trò chơi khởi động.",
+          "step2": "- Cán sự lớp điều khiển cả lớp giãn cách 1 sải tay thực hiện các động tác căng cơ và chạy di chuyển.\n- HS tham gia tích cực trò chơi khởi động theo nhóm dưới sự điều hành của GV.",
+          "step3": "- GV gọi 1–2 nhóm chia sẻ cảm nhận về mức độ sẵn sàng hoặc kiểm tra nhanh nhịp mạch cổ tay sau khởi động.",
+          "step4": "- GV nhận xét thái độ khởi động, nhắc nhở an toàn sân tập và chuyển đội hình sang hoạt động tiếp theo."
+        },
+        {
+          "id": "act_2",
+          "title": "Hoạt động 2: Hình thành kiến thức mới",
+          "duration": 12,
+          "objective": "- Học sinh nắm vững nội dung lí thuyết lồng ghép (Phần một – Mục I & II: Khái niệm sức khỏe và vai trò của môi trường tự nhiên trong tập luyện TDTT) và hiểu rõ cấu trúc kĩ thuật (Bài 1: Kĩ thuật di chuyển).",
+          "content": "- Nội dung lí thuyết lồng ghép (Phần một – Mục I & II: Khái niệm sức khỏe và vai trò của môi trường tự nhiên trong tập luyện TDTT):\n  + Khái niệm sức khỏe (WHO): Là trạng thái hoàn toàn thoải mái về cả 3 mặt: thể chất (cơ thể dẻo dai, cơ bắp khỏe mạnh, chống chọi bệnh tật, chịu đựng điều kiện tự nhiên), tinh thần (lạc quan, tích cực, thoải mái, sẵn sàng đương đầu khó khăn) và xã hội (hòa nhập cộng đồng, quan hệ tốt với bạn bè, được gia đình – nhà trường – xã hội chấp nhận).\n  + Biện pháp giữ gìn sức khỏe: Giữ gìn vệ sinh cá nhân sạch sẽ; xây dựng thói quen tập luyện TDTT đều đặn hằng ngày; thực hiện chế độ dinh dưỡng hợp lí.\n  + Tắm nắng: Thời điểm tốt nhất từ 6–8 giờ sáng, tránh nắng gắt hoặc quá yếu, mỗi lần không quá 30 phút (tốt nhất kết hợp vận động nhẹ); giúp hấp thụ calcium và phosphorus làm xương chắc khỏe, giảm viêm đau cơ và tăng miễn dịch.\n  + Tắm không khí: Dùng kích thích nhiệt độ môi trường không khí; tập vào buổi sáng, bắt đầu 15 phút rồi tăng dần mỗi tuần 5 phút (tối đa không quá 2 giờ), chuyển dần từ ấm áp sang lạnh vừa/lạnh, mặc ít quần áo; trời quá lạnh tập trong nhà thông thoáng kết hợp thể dục buổi sáng.\n  + Tắm nước & Vệ sinh sân tập: Nước truyền nhiệt nhanh hơn không khí 25–28 lần, kích thích co giãn mạch máu và điều tiết thần kinh trung ương; mỗi lần 10–15 phút ở nhiệt độ vừa phải 24–30°C; đồng thời bảo đảm sân tập bằng phẳng, sạch sẽ, không trơn trượt và dụng cụ chắc chắn an toàn.\n- Phân tích cấu trúc kĩ thuật (Bài 1: Kĩ thuật di chuyển) qua 3 giai đoạn: Tư thế chuẩn bị → Thực hiện động tác → Kết thúc động tác.\n- Xem video minh họa phân tích pha động tác và quan sát GV làm mẫu toàn phần, phân đoạn.",
+          "product": "- Học sinh trình bày, giải thích được các nội dung trọng tâm của phần lí thuyết lồng ghép (Phần một – Mục I & II: Khái niệm sức khỏe và vai trò của môi trường tự nhiên trong tập luyện TDTT); trả lời đúng câu hỏi về điểm đặt tay/chân trụ và thực hiện mô phỏng đúng nhịp không bóng.",
+          "step1": "- GV trình chiếu tóm tắt kiến thức lí thuyết (Phần một – Mục I & II: Khái niệm sức khỏe và vai trò của môi trường tự nhiên trong tập luyện TDTT), chia 4 nhóm thảo luận nhanh phiếu câu hỏi trong 3–4 phút.\n- Sau phần lí thuyết, GV cho HS xem tranh/video SGK GDTC 10 và trực tiếp làm mẫu kĩ thuật (Bài 1: Kĩ thuật di chuyển) 2 lần, nêu các lỗi dễ mắc.",
+          "step2": "- HS thảo luận theo nhóm nội dung lí thuyết lồng ghép, ghi nhanh các ý chính theo câu hỏi định hướng.\n- HS quan sát tập trung GV làm mẫu kĩ thuật, trao đổi theo cặp trong 1 phút và thực hiện mô phỏng chậm theo nhịp đếm.",
+          "step3": "- Đại diện 2 nhóm trình bày kết quả thảo luận phần lí thuyết lồng ghép, các nhóm khác bổ sung phản biện.\n- GV mời 2–3 HS thực hiện mô phỏng kĩ thuật trước lớp; các HS khác quan sát và nhận xét theo tiêu chí góc tay, hướng mắt và thăng bằng.",
+          "step4": "- GV chuẩn hóa kiến thức lí thuyết lồng ghép theo SGK GDTC 10 (KNTT) để HS ghi nhớ vận dụng.\n- Chốt lại điểm mấu chốt kĩ thuật (Bài 1: Kĩ thuật di chuyển) và hướng dẫn phương án điều chỉnh cho HS thuận tay trái hoặc thể lực trung bình."
+        },
+        {
+          "id": "act_3",
+          "title": "Hoạt động 3: Luyện tập phân hóa",
+          "duration": 18,
+          "objective": "- Hình thành và củng cố cảm giác bóng, thực hiện đúng chuỗi động tác qua 4 hình thức: cá nhân, cặp đôi, nhóm và đồng loạt.",
+          "content": "- Bài tập 1: Chạy đổi hướng (trái 3 bước, phải 3 bước đến hết sân) (6 phút).\n- Bài tập 2: Trượt ngang phòng thủ dọc đường biên cuối sân theo hiệu lệnh (6 phút).\n- Bài tập 3: Luân phiên chạy đổi hướng và trượt ngang phòng thủ (luyện tập cá nhân, cặp đôi, nhóm 5–6 người, đồng loạt) (6 phút).\n- Phân hóa nhóm tập theo năng lực (nhóm cơ bản củng cố nhịp chân/tiếp xúc bóng; nhóm nâng cao tăng tốc độ và độ chính xác).",
+          "product": "- Mỗi học sinh hoàn thành đủ số lượt lặp lại theo nhóm trình độ và ghi nhận tiến bộ cá nhân.",
+          "step1": "- GV chia khu vực tập luyện theo 4 nhóm trình độ, phân công nhóm trưởng điều hành luân phiên thực hiện và quan sát sửa lỗi cho bạn.",
+          "step2": "- HS thực hiện tuần tự các bài tập từ cá nhân → cặp đôi → nhóm 5–6 người.\n- Các cặp sử dụng bảng kiểm nhanh để nhắc nhau sửa lỗi tư thế.",
+          "step3": "- GV di chuyển bao quát sân, hỗ trợ trực tiếp các HS còn lúng túng; đại diện nhóm báo cáo các lỗi phổ biến vừa khắc phục được.",
+          "step4": "- GV đánh giá mức độ hoàn thành bài tập của từng nhóm, chuẩn hóa lại nhịp động tác trước khi bước sang phần vận dụng."
+        },
+        {
+          "id": "act_4",
+          "title": "Hoạt động 4: Vận dụng, trò chơi bổ trợ & Hồi tĩnh",
+          "duration": 7,
+          "objective": "- Vận dụng kĩ thuật đã học vào tình huống trò chơi thi đua / đấu tập thực tế.\n- Thả lỏng đưa cơ thể về trạng thái hồi tĩnh và giao nhiệm vụ tự tập theo lộ trình cá nhân.",
+          "content": "- Trò chơi bổ trợ: Cua nào nhanh hơn (Di chuyển trượt ngang vòng qua cọc hình nón cự li 16m).\n- Trả lời câu hỏi vận dụng thực tiễn:\n  + Theo WHO, sức khỏe gồm những mặt nào? Có nên tắm ngay sau khi tập luyện không và nhiệt độ nước tắm bao nhiêu là phù hợp (24–30°C)?\n  + Trong thi đấu Bóng rổ, kĩ thuật chạy đổi hướng được sử dụng để làm gì?\n- Thả lỏng tích cực (rũ cơ, hít thở sâu), nhận xét tiết học.",
+          "product": "- Kết quả thi đua giữa các đội; HS nắm vững câu hỏi vận dụng và bài tập tự rèn luyện tuần tới.",
+          "step1": "- GV phổ biến luật chơi an toàn, phân đội thi đua cân bằng và giao nhiệm vụ tự tập theo lộ trình cá nhân hóa.",
+          "step2": "- HS hào hứng tham gia trò chơi vận động; sau đó xếp hàng thực hiện thả lỏng cơ tay, chân và hít thở sâu.",
+          "step3": "- GV mời 1–2 HS trả lời nhanh câu hỏi vận dụng liên hệ kiến thức lí thuyết và luật thi đấu thực tế; các tổ tự nhận xét tinh thần hợp tác.",
+          "step4": "- GV tổng kết tiết học, biểu dương tinh thần rèn luyện, dặn dò chuẩn bị cho tiết tiếp theo và cho lớp giải tán."
+        }
+      ],
+      "reflectionNote": "Đa số học sinh nắm được trọng tâm kĩ thuật. Cần theo dõi thêm nhóm học sinh mới làm quen bóng ở khâu kiểm soát lực cổ tay và giữ trọng tâm thấp.",
+      "approverTitle": "TỔ TRƯỞNG CHUYÊN MÔN",
+      "approverName": "Nguyễn Thị Hoa",
+      "approvalDate": "Ngày ..... tháng ..... năm 2026",
+      "shareId": "br10-tiet-01"
+    },
+    {
+      "id": "plan_seed_12",
+      "createdAt": "2026-12-02T00:55:58.146Z",
+      "updatedAt": "2026-12-02T00:55:58.146Z",
+      "educationLevel": "thpt",
+      "schoolName": "TRƯỜNG THPT HUỲNH TẤN PHÁT",
+      "departmentName": "TỔ: VẬT LÍ - GDTC",
+      "teacherName": "Bồ Công Lâm",
+      "subjectName": "Giáo dục thể chất (Bóng rổ 10)",
+      "gradeLevel": "10",
+      "lessonTitle": "Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu Bóng rổ / Kỹ thuật dẫn bóng",
+      "ppctPeriod": 12,
+      "executionWeek": 6,
+      "periodCount": 1,
+      "layoutStyle": "steps_table",
+      "showDigitalAiComp": true,
+      "showReflection": true,
+      "showSignatures": true,
+      "objKnowledge": "- Nắm kích thước sân chuẩn (28 m × 15 m), độ cao rổ (3,05 m), cỡ bóng nam/nữ, số lượng cầu thủ và thời gian thi đấu theo Luật FIBA 2018; biết cách tiếp xúc bóng bằng ngón tay và chai tay (không chạm lòng bàn tay) khi dẫn bóng tại chỗ.\n- Kiến thức lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục I): Điều luật về sân tập, dụng cụ, đội bóng và thời gian thi đấu (FIBA 2018)):\n  + Điều 1 (Định nghĩa): Mỗi trận đấu gồm 2 đội, mỗi đội có 5 đấu thủ thi đấu trên sân nhằm ném bóng vào rổ đối phương và ngăn đối phương ghi điểm; đội ghi nhiều điểm hơn thắng.\n  + Điều 2 (Sân thi đấu): Mặt sân phẳng cứng, kích thước chuẩn 28 m × 15 m (tính từ mép trong đường biên); vòng tròn giữa sân bán kính 1,80 m; khu vực giới hạn dài 5,8 m × rộng 4,9 m; vạch ném phạt cách bảng rổ 4,60 m; vạch 3 điểm bán kính 6,75 m (tâm rổ cách mép trong đường biên cuối 1,575 m).\n  + Điều 3 (Thiết bị thi đấu): Bảng rổ kích thước 1,8 m × 1,05 m; vòng rổ đường kính trong 45 cm lắp cao 3,05 m so với mặt sân; bóng số 7 dùng cho nam (đường kính 24–24,5 cm), bóng số 6 dùng cho nữ (đường kính 23–24 cm); trang bị đồng hồ thi đấu và đồng hồ 24 giây.\n  + Điều 4 & Điều 8 (Đội bóng & Thời gian thi đấu): Mỗi đội tối đa 12 thành viên (số áo 0, 00 hoặc 1–99); thi đấu 4 hiệp × 10 phút (nghỉ giữa hiệp 1–2 và 3–4 là 2 phút; giữa hai nửa trận 2–3 là 15 phút); nếu hòa thi đấu hiệp phụ 5 phút cho đến khi phân thắng bại.\n- Nhận biết được các lỗi sai thường gặp và cách tự điều chỉnh động tác trong tập luyện.",
+      "objGeneralComp": "- Tự chủ và tự học: Chủ động quan sát video/tranh minh họa kĩ thuật SGK GDTC 10, tự tập luyện và sửa lỗi động tác.\n- Giao tiếp và hợp tác: Phối hợp nhịp nhàng với bạn tập theo cặp, nhóm 5–6 người trong thực hành và trò chơi vận động.\n- Giải quyết vấn đề và sáng tạo: Linh hoạt xử lí tình huống phối hợp trên sân phù hợp điều kiện thể lực.",
+      "objSpecificComp": "- Năng lực chăm sóc sức khỏe: Biết khởi động đúng kĩ thuật các khớp, điều chỉnh lượng vận động phù hợp và đảm bảo an toàn sân tập.\n- Năng lực vận động cơ bản: Thực hiện đúng biên độ, nhịp điệu kĩ thuật động tác Bóng rổ theo yêu cầu cần đạt.\n- Năng lực hoạt động thể dục thể thao: Phối hợp đồng đội trong bài tập nhóm, trò chơi bổ trợ và thi đấu tập.",
+      "objDigitalAiComp": "- Năng lực số: Sử dụng video minh họa quay chậm (0.25x–0.5x) để đối chiếu góc đặt tay, chân trụ và đường bay của bóng.\n- Năng lực AI: Khai thác lộ trình học tập cá nhân hóa từ AI để lựa chọn bài tập bổ trợ phù hợp với trình độ và tay thuận của bản thân.",
+      "objQualities": "- Chăm chỉ, kiên trì lặp lại động tác hình thành kĩ năng vận động chuẩn.\n- Trung thực khi tự đánh giá, chấm điểm bạn học theo bảng rubric và tuân thủ luật thi đấu.",
+      "equipTeacher": "- Giáo án chuẩn 5512, còi, đồng hồ bấm giờ, 15–20 quả bóng rổ (cỡ 6 nữ, cỡ 7 nam), cọc hình nón, sân bóng rổ 28m × 15m.\n- Tranh kĩ thuật SGK GDTC 10 (KNTT) và thiết bị trình chiếu/máy tính bảng minh họa video động tác.\n- Tài liệu/slide nội dung lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục I): Điều luật về sân tập, dụng cụ, đội bóng và thời gian thi đấu (FIBA 2018)), phiếu thảo luận nhóm và sơ đồ minh họa.",
+      "equipStudent": "- Trang phục thể thao thoáng mát, giày thể thao bám sân tốt.\n- Tinh thần chủ động, hợp tác cùng bạn tập trong các nhóm 5–6 người.\n- Đọc trước phần kiến thức lí thuyết trong SGK GDTC 10 (KNTT) theo hướng dẫn.",
+      "activities": [
+        {
+          "id": "act_1",
+          "title": "Hoạt động 1: Mở đầu (Khởi động & Xác định nhiệm vụ)",
+          "duration": 8,
+          "objective": "- Làm nóng cơ thể, tăng độ linh hoạt các khớp vai, cổ tay, gối, cổ chân để phòng tránh chấn thương.\n- Tạo hứng thú và xác định rõ mục tiêu tiết học.",
+          "content": "- Nhận lớp, kiểm tra sĩ số, tình hình sức khỏe học sinh.\n- Khởi động chung: Xoay các khớp, căng cơ vai/tay/lưng/đùi, ép dẻo dọc – ngang; chạy bước nhỏ, nâng cao đùi, hất gót, đạp sau, tăng tốc.\n- Khởi động chuyên môn với bóng & Trò chơi: Ai nhanh hơn (Hai hàng dọc di chuyển giữ bóng bằng trán vòng qua cọc nón 16m).",
+          "product": "- Học sinh hoàn thành bài khởi động đủ biên độ, nhịp tim tăng hợp lí và sẵn sàng vào nội dung trọng tâm.",
+          "step1": "- GV tập hợp lớp 4 hàng ngang, kiểm tra trang phục, sức khỏe HS; nêu ngắn gọn mục tiêu Tiết 12.\n- Giao nhiệm vụ cho cán sự điều khiển khởi động chung và phổ biến luật trò chơi khởi động.",
+          "step2": "- Cán sự lớp điều khiển cả lớp giãn cách 1 sải tay thực hiện các động tác căng cơ và chạy di chuyển.\n- HS tham gia tích cực trò chơi khởi động theo nhóm dưới sự điều hành của GV.",
+          "step3": "- GV gọi 1–2 nhóm chia sẻ cảm nhận về mức độ sẵn sàng hoặc kiểm tra nhanh nhịp mạch cổ tay sau khởi động.",
+          "step4": "- GV nhận xét thái độ khởi động, nhắc nhở an toàn sân tập và chuyển đội hình sang hoạt động tiếp theo."
+        },
+        {
+          "id": "act_2",
+          "title": "Hoạt động 2: Hình thành kiến thức mới",
+          "duration": 12,
+          "objective": "- Học sinh nắm vững nội dung lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục I): Điều luật về sân tập, dụng cụ, đội bóng và thời gian thi đấu (FIBA 2018)) và hiểu rõ cấu trúc kĩ thuật (Bài 2: Kĩ thuật dẫn bóng).",
+          "content": "- Nội dung lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục I): Điều luật về sân tập, dụng cụ, đội bóng và thời gian thi đấu (FIBA 2018)):\n  + Điều 1 (Định nghĩa): Mỗi trận đấu gồm 2 đội, mỗi đội có 5 đấu thủ thi đấu trên sân nhằm ném bóng vào rổ đối phương và ngăn đối phương ghi điểm; đội ghi nhiều điểm hơn thắng.\n  + Điều 2 (Sân thi đấu): Mặt sân phẳng cứng, kích thước chuẩn 28 m × 15 m (tính từ mép trong đường biên); vòng tròn giữa sân bán kính 1,80 m; khu vực giới hạn dài 5,8 m × rộng 4,9 m; vạch ném phạt cách bảng rổ 4,60 m; vạch 3 điểm bán kính 6,75 m (tâm rổ cách mép trong đường biên cuối 1,575 m).\n  + Điều 3 (Thiết bị thi đấu): Bảng rổ kích thước 1,8 m × 1,05 m; vòng rổ đường kính trong 45 cm lắp cao 3,05 m so với mặt sân; bóng số 7 dùng cho nam (đường kính 24–24,5 cm), bóng số 6 dùng cho nữ (đường kính 23–24 cm); trang bị đồng hồ thi đấu và đồng hồ 24 giây.\n  + Điều 4 & Điều 8 (Đội bóng & Thời gian thi đấu): Mỗi đội tối đa 12 thành viên (số áo 0, 00 hoặc 1–99); thi đấu 4 hiệp × 10 phút (nghỉ giữa hiệp 1–2 và 3–4 là 2 phút; giữa hai nửa trận 2–3 là 15 phút); nếu hòa thi đấu hiệp phụ 5 phút cho đến khi phân thắng bại.\n- Phân tích cấu trúc kĩ thuật (Bài 2: Kĩ thuật dẫn bóng) qua 3 giai đoạn: Tư thế chuẩn bị → Thực hiện động tác → Kết thúc động tác.\n- Xem video minh họa phân tích pha động tác và quan sát GV làm mẫu toàn phần, phân đoạn.",
+          "product": "- Học sinh trình bày, giải thích được các nội dung trọng tâm của phần lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục I): Điều luật về sân tập, dụng cụ, đội bóng và thời gian thi đấu (FIBA 2018)); trả lời đúng câu hỏi về điểm đặt tay/chân trụ và thực hiện mô phỏng đúng nhịp không bóng.",
+          "step1": "- GV trình chiếu tóm tắt kiến thức lí thuyết (Chủ đề 1 – Bài 2 (Mục I): Điều luật về sân tập, dụng cụ, đội bóng và thời gian thi đấu (FIBA 2018)), chia 4 nhóm thảo luận nhanh phiếu câu hỏi trong 3–4 phút.\n- Sau phần lí thuyết, GV cho HS xem tranh/video SGK GDTC 10 và trực tiếp làm mẫu kĩ thuật (Bài 2: Kĩ thuật dẫn bóng) 2 lần, nêu các lỗi dễ mắc.",
+          "step2": "- HS thảo luận theo nhóm nội dung lí thuyết lồng ghép, ghi nhanh các ý chính theo câu hỏi định hướng.\n- HS quan sát tập trung GV làm mẫu kĩ thuật, trao đổi theo cặp trong 1 phút và thực hiện mô phỏng chậm theo nhịp đếm.",
+          "step3": "- Đại diện 2 nhóm trình bày kết quả thảo luận phần lí thuyết lồng ghép, các nhóm khác bổ sung phản biện.\n- GV mời 2–3 HS thực hiện mô phỏng kĩ thuật trước lớp; các HS khác quan sát và nhận xét theo tiêu chí góc tay, hướng mắt và thăng bằng.",
+          "step4": "- GV chuẩn hóa kiến thức lí thuyết lồng ghép theo SGK GDTC 10 (KNTT) để HS ghi nhớ vận dụng.\n- Chốt lại điểm mấu chốt kĩ thuật (Bài 2: Kĩ thuật dẫn bóng) và hướng dẫn phương án điều chỉnh cho HS thuận tay trái hoặc thể lực trung bình."
+        },
+        {
+          "id": "act_3",
+          "title": "Hoạt động 3: Luyện tập phân hóa",
+          "duration": 18,
+          "objective": "- Hình thành và củng cố cảm giác bóng, thực hiện đúng chuỗi động tác qua 4 hình thức: cá nhân, cặp đôi, nhóm và đồng loạt.",
+          "content": "- Bài tập 1–3: Dẫn bóng tại chỗ nhanh bằng tay thuận, tay không thuận và luân phiên hai tay (6 phút).\n- Bài tập 4–5: Dẫn bóng di chuyển tiến về phía trước bằng tay thuận và tay không thuận (6 phút).\n- Bài tập 6: Dẫn bóng di chuyển kết hợp đổi tay liên tục với tốc độ tăng dần (6 phút).\n- Phân hóa nhóm tập theo năng lực (nhóm cơ bản củng cố nhịp chân/tiếp xúc bóng; nhóm nâng cao tăng tốc độ và độ chính xác).",
+          "product": "- Mỗi học sinh hoàn thành đủ số lượt lặp lại theo nhóm trình độ và ghi nhận tiến bộ cá nhân.",
+          "step1": "- GV chia khu vực tập luyện theo 4 nhóm trình độ, phân công nhóm trưởng điều hành luân phiên thực hiện và quan sát sửa lỗi cho bạn.",
+          "step2": "- HS thực hiện tuần tự các bài tập từ cá nhân → cặp đôi → nhóm 5–6 người.\n- Các cặp sử dụng bảng kiểm nhanh để nhắc nhau sửa lỗi tư thế.",
+          "step3": "- GV di chuyển bao quát sân, hỗ trợ trực tiếp các HS còn lúng túng; đại diện nhóm báo cáo các lỗi phổ biến vừa khắc phục được.",
+          "step4": "- GV đánh giá mức độ hoàn thành bài tập của từng nhóm, chuẩn hóa lại nhịp động tác trước khi bước sang phần vận dụng."
+        },
+        {
+          "id": "act_4",
+          "title": "Hoạt động 4: Vận dụng, trò chơi bổ trợ & Hồi tĩnh",
+          "duration": 7,
+          "objective": "- Vận dụng kĩ thuật đã học vào tình huống trò chơi thi đua / đấu tập thực tế.\n- Thả lỏng đưa cơ thể về trạng thái hồi tĩnh và giao nhiệm vụ tự tập theo lộ trình cá nhân.",
+          "content": "- Trò chơi bổ trợ: Vượt chướng ngại vật (Dẫn bóng đường dích dắc qua 5 cọc hình nón cách nhau 50–70cm).\n- Trả lời câu hỏi vận dụng thực tiễn:\n  + Nêu kích thước sân Bóng rổ chuẩn (28 m × 15 m), độ cao vòng rổ (3,05 m), cỡ bóng thi đấu nam/nữ và thời gian 4 hiệp đấu theo Luật FIBA 2018?\n  + Khi dẫn bóng di chuyển, mắt nên nhìn bóng hay nhìn về phía trước? Vì sao?\n  + Khi dẫn bóng có được ngửa tay đón bóng rồi tiếp tục dẫn bóng không? Vì sao?\n- Thả lỏng tích cực (rũ cơ, hít thở sâu), nhận xét tiết học.",
+          "product": "- Kết quả thi đua giữa các đội; HS nắm vững câu hỏi vận dụng và bài tập tự rèn luyện tuần tới.",
+          "step1": "- GV phổ biến luật chơi an toàn, phân đội thi đua cân bằng và giao nhiệm vụ tự tập theo lộ trình cá nhân hóa.",
+          "step2": "- HS hào hứng tham gia trò chơi vận động; sau đó xếp hàng thực hiện thả lỏng cơ tay, chân và hít thở sâu.",
+          "step3": "- GV mời 1–2 HS trả lời nhanh câu hỏi vận dụng liên hệ kiến thức lí thuyết và luật thi đấu thực tế; các tổ tự nhận xét tinh thần hợp tác.",
+          "step4": "- GV tổng kết tiết học, biểu dương tinh thần rèn luyện, dặn dò chuẩn bị cho tiết tiếp theo và cho lớp giải tán."
+        }
+      ],
+      "reflectionNote": "Đa số học sinh nắm được trọng tâm kĩ thuật. Cần theo dõi thêm nhóm học sinh mới làm quen bóng ở khâu kiểm soát lực cổ tay và giữ trọng tâm thấp.",
+      "approverTitle": "TỔ TRƯỞNG CHUYÊN MÔN",
+      "approverName": "Nguyễn Thị Hoa",
+      "approvalDate": "Ngày ..... tháng ..... năm 2026",
+      "shareId": "br10-tiet-12"
+    },
+    {
+      "id": "plan_seed_32",
+      "createdAt": "2026-12-02T00:55:58.147Z",
+      "updatedAt": "2026-12-02T00:55:58.147Z",
+      "educationLevel": "thpt",
+      "schoolName": "TRƯỜNG THPT HUỲNH TẤN PHÁT",
+      "departmentName": "TỔ: VẬT LÍ - GDTC",
+      "teacherName": "Bồ Công Lâm",
+      "subjectName": "Giáo dục thể chất (Bóng rổ 10)",
+      "gradeLevel": "10",
+      "lessonTitle": "Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu Bóng rổ / Kỹ thuật tại chỗ ném rổ bằng một tay trên vai",
+      "ppctPeriod": 32,
+      "executionWeek": 16,
+      "periodCount": 1,
+      "layoutStyle": "gv_hs_table",
+      "showDigitalAiComp": true,
+      "showReflection": true,
+      "showSignatures": true,
+      "objKnowledge": "- Nắm vững cách xác định chân trụ, luật chạy bước (Điều 25), các luật thời gian (3 giây, 5 giây, 8 giây, 24 giây) và bóng trở về sân sau; biết cách cầm bóng chữ \"T\" và đặt bóng trên vai không che mắt.\n- Kiến thức lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục II.8–13): Luật chạy bước, xác định chân trụ và các luật thời gian (3s, 5s, 8s, 24s)):\n  + Điều 25 (Xác định chân trụ & Luật chạy bước): Đứng hai chân bắt bóng rồi nhấc một chân thì chân còn lại là chân trụ; di chuyển/kết thúc dẫn bóng mà một chân chạm sàn thì chân đó là chân trụ; tiếp đất đồng thời hai chân rồi nhấc một chân thì chân kia là chân trụ; nhảy lên tiếp đất một chân thì chân đó là chân trụ; nhảy lên tiếp đất đồng thời hai chân thì không có chân trụ (khi dẫn bóng không được nhấc chân trụ trước khi bóng rời tay).\n  + Điều 26 (Luật 3 giây): Đấu thủ không được đứng liên tục quá 3 giây trong khu vực giới hạn của đối phương khi đội mình đang kiểm soát bóng sống ở sân trước và đồng hồ thi đấu đang chạy.\n  + Điều 27 (Luật 5 giây): Đấu thủ cầm bóng bị kèm sát (khoảng cách < 1 m) phải chuyền, ném rổ hoặc dẫn bóng trong 5 giây; khi phát bóng biên hoặc ném phạt cũng không được giữ bóng quá 5 giây.\n  + Điều 28 & Điều 29 (Luật 8 giây & 24 giây): Đội kiểm soát bóng sống ở sân sau phải đưa bóng qua vạch giữa sân sang sân trước trong vòng 8 giây (Điều 28) và phải thực hiện cú ném rổ chạm vòng rổ trong vòng 24 giây (Điều 29).\n  + Điều 30 (Bóng trở về sân sau): Đội đang kiểm soát bóng sống ở sân trước không được đưa bóng trở về sân sau một cách trái luật.\n- Nhận biết được các lỗi sai thường gặp và cách tự điều chỉnh động tác trong tập luyện.",
+      "objGeneralComp": "- Tự chủ và tự học: Chủ động quan sát video/tranh minh họa kĩ thuật SGK GDTC 10, tự tập luyện và sửa lỗi động tác.\n- Giao tiếp và hợp tác: Phối hợp nhịp nhàng với bạn tập theo cặp, nhóm 5–6 người trong thực hành và trò chơi vận động.\n- Giải quyết vấn đề và sáng tạo: Linh hoạt xử lí tình huống phối hợp trên sân phù hợp điều kiện thể lực.",
+      "objSpecificComp": "- Năng lực chăm sóc sức khỏe: Biết khởi động đúng kĩ thuật các khớp, điều chỉnh lượng vận động phù hợp và đảm bảo an toàn sân tập.\n- Năng lực vận động cơ bản: Thực hiện đúng biên độ, nhịp điệu kĩ thuật động tác Bóng rổ theo yêu cầu cần đạt.\n- Năng lực hoạt động thể dục thể thao: Phối hợp đồng đội trong bài tập nhóm, trò chơi bổ trợ và thi đấu tập.",
+      "objDigitalAiComp": "- Năng lực số: Sử dụng video minh họa quay chậm (0.25x–0.5x) để đối chiếu góc đặt tay, chân trụ và đường bay của bóng.\n- Năng lực AI: Khai thác lộ trình học tập cá nhân hóa từ AI để lựa chọn bài tập bổ trợ phù hợp với trình độ và tay thuận của bản thân.",
+      "objQualities": "- Chăm chỉ, kiên trì lặp lại động tác hình thành kĩ năng vận động chuẩn.\n- Trung thực khi tự đánh giá, chấm điểm bạn học theo bảng rubric và tuân thủ luật thi đấu.",
+      "equipTeacher": "- Giáo án chuẩn 5512, còi, đồng hồ bấm giờ, 15–20 quả bóng rổ (cỡ 6 nữ, cỡ 7 nam), cọc hình nón, sân bóng rổ 28m × 15m.\n- Tranh kĩ thuật SGK GDTC 10 (KNTT) và thiết bị trình chiếu/máy tính bảng minh họa video động tác.\n- Tài liệu/slide nội dung lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục II.8–13): Luật chạy bước, xác định chân trụ và các luật thời gian (3s, 5s, 8s, 24s)), phiếu thảo luận nhóm và sơ đồ minh họa.",
+      "equipStudent": "- Trang phục thể thao thoáng mát, giày thể thao bám sân tốt.\n- Tinh thần chủ động, hợp tác cùng bạn tập trong các nhóm 5–6 người.\n- Đọc trước phần kiến thức lí thuyết trong SGK GDTC 10 (KNTT) theo hướng dẫn.",
+      "activities": [
+        {
+          "id": "act_1",
+          "title": "Hoạt động 1: Mở đầu (Khởi động & Xác định nhiệm vụ)",
+          "duration": 8,
+          "objective": "- Làm nóng cơ thể, tăng độ linh hoạt các khớp vai, cổ tay, gối, cổ chân để phòng tránh chấn thương.\n- Tạo hứng thú và xác định rõ mục tiêu tiết học.",
+          "content": "- Nhận lớp, kiểm tra sĩ số, tình hình sức khỏe học sinh.\n- Khởi động chung: Xoay các khớp, căng cơ vai/tay/lưng/đùi, ép dẻo dọc – ngang; chạy bước nhỏ, nâng cao đùi, hất gót, đạp sau, tăng tốc.\n- Khởi động chuyên môn với bóng & Trò chơi: Mèo bắt chuột (Dẫn bóng xung quanh vòng tròn bán kính 1,80m kết hợp phản xạ quan sát).",
+          "product": "- Học sinh hoàn thành bài khởi động đủ biên độ, nhịp tim tăng hợp lí và sẵn sàng vào nội dung trọng tâm.",
+          "step1": "- GV tập hợp lớp 4 hàng ngang, kiểm tra trang phục, sức khỏe HS; nêu ngắn gọn mục tiêu Tiết 32.\n- Giao nhiệm vụ cho cán sự điều khiển khởi động chung và phổ biến luật trò chơi khởi động.",
+          "step2": "- Cán sự lớp điều khiển cả lớp giãn cách 1 sải tay thực hiện các động tác căng cơ và chạy di chuyển.\n- HS tham gia tích cực trò chơi khởi động theo nhóm dưới sự điều hành của GV.",
+          "step3": "- GV gọi 1–2 nhóm chia sẻ cảm nhận về mức độ sẵn sàng hoặc kiểm tra nhanh nhịp mạch cổ tay sau khởi động.",
+          "step4": "- GV nhận xét thái độ khởi động, nhắc nhở an toàn sân tập và chuyển đội hình sang hoạt động tiếp theo."
+        },
+        {
+          "id": "act_2",
+          "title": "Hoạt động 2: Hình thành kiến thức mới",
+          "duration": 12,
+          "objective": "- Học sinh nắm vững nội dung lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục II.8–13): Luật chạy bước, xác định chân trụ và các luật thời gian (3s, 5s, 8s, 24s)) và hiểu rõ cấu trúc kĩ thuật (Bài 1: Kĩ thuật tại chỗ ném rổ bằng một tay trên vai).",
+          "content": "- Nội dung lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục II.8–13): Luật chạy bước, xác định chân trụ và các luật thời gian (3s, 5s, 8s, 24s)):\n  + Điều 25 (Xác định chân trụ & Luật chạy bước): Đứng hai chân bắt bóng rồi nhấc một chân thì chân còn lại là chân trụ; di chuyển/kết thúc dẫn bóng mà một chân chạm sàn thì chân đó là chân trụ; tiếp đất đồng thời hai chân rồi nhấc một chân thì chân kia là chân trụ; nhảy lên tiếp đất một chân thì chân đó là chân trụ; nhảy lên tiếp đất đồng thời hai chân thì không có chân trụ (khi dẫn bóng không được nhấc chân trụ trước khi bóng rời tay).\n  + Điều 26 (Luật 3 giây): Đấu thủ không được đứng liên tục quá 3 giây trong khu vực giới hạn của đối phương khi đội mình đang kiểm soát bóng sống ở sân trước và đồng hồ thi đấu đang chạy.\n  + Điều 27 (Luật 5 giây): Đấu thủ cầm bóng bị kèm sát (khoảng cách < 1 m) phải chuyền, ném rổ hoặc dẫn bóng trong 5 giây; khi phát bóng biên hoặc ném phạt cũng không được giữ bóng quá 5 giây.\n  + Điều 28 & Điều 29 (Luật 8 giây & 24 giây): Đội kiểm soát bóng sống ở sân sau phải đưa bóng qua vạch giữa sân sang sân trước trong vòng 8 giây (Điều 28) và phải thực hiện cú ném rổ chạm vòng rổ trong vòng 24 giây (Điều 29).\n  + Điều 30 (Bóng trở về sân sau): Đội đang kiểm soát bóng sống ở sân trước không được đưa bóng trở về sân sau một cách trái luật.\n- Phân tích cấu trúc kĩ thuật (Bài 1: Kĩ thuật tại chỗ ném rổ bằng một tay trên vai) qua 3 giai đoạn: Tư thế chuẩn bị → Thực hiện động tác → Kết thúc động tác.\n- Xem video minh họa phân tích pha động tác và quan sát GV làm mẫu toàn phần, phân đoạn.",
+          "product": "- Học sinh trình bày, giải thích được các nội dung trọng tâm của phần lí thuyết lồng ghép (Chủ đề 1 – Bài 2 (Mục II.8–13): Luật chạy bước, xác định chân trụ và các luật thời gian (3s, 5s, 8s, 24s)); trả lời đúng câu hỏi về điểm đặt tay/chân trụ và thực hiện mô phỏng đúng nhịp không bóng.",
+          "step1": "- GV trình chiếu tóm tắt kiến thức lí thuyết (Chủ đề 1 – Bài 2 (Mục II.8–13): Luật chạy bước, xác định chân trụ và các luật thời gian (3s, 5s, 8s, 24s)), chia 4 nhóm thảo luận nhanh phiếu câu hỏi trong 3–4 phút.\n- Sau phần lí thuyết, GV cho HS xem tranh/video SGK GDTC 10 và trực tiếp làm mẫu kĩ thuật (Bài 1: Kĩ thuật tại chỗ ném rổ bằng một tay trên vai) 2 lần, nêu các lỗi dễ mắc.",
+          "step2": "- HS thảo luận theo nhóm nội dung lí thuyết lồng ghép, ghi nhanh các ý chính theo câu hỏi định hướng.\n- HS quan sát tập trung GV làm mẫu kĩ thuật, trao đổi theo cặp trong 1 phút và thực hiện mô phỏng chậm theo nhịp đếm.",
+          "step3": "- Đại diện 2 nhóm trình bày kết quả thảo luận phần lí thuyết lồng ghép, các nhóm khác bổ sung phản biện.\n- GV mời 2–3 HS thực hiện mô phỏng kĩ thuật trước lớp; các HS khác quan sát và nhận xét theo tiêu chí góc tay, hướng mắt và thăng bằng.",
+          "step4": "- GV chuẩn hóa kiến thức lí thuyết lồng ghép theo SGK GDTC 10 (KNTT) để HS ghi nhớ vận dụng.\n- Chốt lại điểm mấu chốt kĩ thuật (Bài 1: Kĩ thuật tại chỗ ném rổ bằng một tay trên vai) và hướng dẫn phương án điều chỉnh cho HS thuận tay trái hoặc thể lực trung bình."
+        },
+        {
+          "id": "act_3",
+          "title": "Hoạt động 3: Luyện tập phân hóa",
+          "duration": 18,
+          "objective": "- Hình thành và củng cố cảm giác bóng, thực hiện đúng chuỗi động tác qua 4 hình thức: cá nhân, cặp đôi, nhóm và đồng loạt.",
+          "content": "- Bài tập 1–3: Mô phỏng cầm bóng, động tác ném rổ tại chỗ và động tác hoàn chỉnh (6 phút).\n- Bài tập 4–5: Dẫn bóng bắt bóng tư thế chuẩn bị; tại chỗ ném rổ không bóng (6 phút).\n- Bài tập 6: Tại chỗ ném rổ có bóng theo cặp đôi, nhóm 5–6 người quanh vạch ném phạt (6 phút).\n- Phân hóa nhóm tập theo năng lực (nhóm cơ bản củng cố nhịp chân/tiếp xúc bóng; nhóm nâng cao tăng tốc độ và độ chính xác).",
+          "product": "- Mỗi học sinh hoàn thành đủ số lượt lặp lại theo nhóm trình độ và ghi nhận tiến bộ cá nhân.",
+          "step1": "- GV chia khu vực tập luyện theo 4 nhóm trình độ, phân công nhóm trưởng điều hành luân phiên thực hiện và quan sát sửa lỗi cho bạn.",
+          "step2": "- HS thực hiện tuần tự các bài tập từ cá nhân → cặp đôi → nhóm 5–6 người.\n- Các cặp sử dụng bảng kiểm nhanh để nhắc nhau sửa lỗi tư thế.",
+          "step3": "- GV di chuyển bao quát sân, hỗ trợ trực tiếp các HS còn lúng túng; đại diện nhóm báo cáo các lỗi phổ biến vừa khắc phục được.",
+          "step4": "- GV đánh giá mức độ hoàn thành bài tập của từng nhóm, chuẩn hóa lại nhịp động tác trước khi bước sang phần vận dụng."
+        },
+        {
+          "id": "act_4",
+          "title": "Hoạt động 4: Vận dụng, trò chơi bổ trợ & Hồi tĩnh",
+          "duration": 7,
+          "objective": "- Vận dụng kĩ thuật đã học vào tình huống trò chơi thi đua / đấu tập thực tế.\n- Thả lỏng đưa cơ thể về trạng thái hồi tĩnh và giao nhiệm vụ tự tập theo lộ trình cá nhân.",
+          "content": "- Trò chơi bổ trợ: Ai nhanh hơn (Cặp đôi chuyền và ném rổ nhanh tại vạch ném phạt trong 30 giây).\n- Trả lời câu hỏi vận dụng thực tiễn:\n  + Trình bày cách xác định chân trụ (Điều 25) và phân biệt ý nghĩa của các luật thời gian 3 giây, 5 giây, 8 giây, 24 giây trong thi đấu?\n  + Kĩ thuật ném rổ có tầm quan trọng như thế nào trong thi đấu? Có nên nhảy khi thực hiện kĩ thuật tại chỗ ném rổ hay không?\n- Thả lỏng tích cực (rũ cơ, hít thở sâu), nhận xét tiết học.",
+          "product": "- Kết quả thi đua giữa các đội; HS nắm vững câu hỏi vận dụng và bài tập tự rèn luyện tuần tới.",
+          "step1": "- GV phổ biến luật chơi an toàn, phân đội thi đua cân bằng và giao nhiệm vụ tự tập theo lộ trình cá nhân hóa.",
+          "step2": "- HS hào hứng tham gia trò chơi vận động; sau đó xếp hàng thực hiện thả lỏng cơ tay, chân và hít thở sâu.",
+          "step3": "- GV mời 1–2 HS trả lời nhanh câu hỏi vận dụng liên hệ kiến thức lí thuyết và luật thi đấu thực tế; các tổ tự nhận xét tinh thần hợp tác.",
+          "step4": "- GV tổng kết tiết học, biểu dương tinh thần rèn luyện, dặn dò chuẩn bị cho tiết tiếp theo và cho lớp giải tán."
+        }
+      ],
+      "reflectionNote": "Đa số học sinh nắm được trọng tâm kĩ thuật. Cần theo dõi thêm nhóm học sinh mới làm quen bóng ở khâu kiểm soát lực cổ tay và giữ trọng tâm thấp.",
+      "approverTitle": "TỔ TRƯỞNG CHUYÊN MÔN",
+      "approverName": "Nguyễn Thị Hoa",
+      "approvalDate": "Ngày ..... tháng ..... năm 2026",
+      "shareId": "br10-tiet-32"
+    }
+  ],
+  "rubrics": [
+    {
+      "id": "rubric_move",
+      "title": "Phiếu đánh giá Kĩ thuật Di chuyển (Đổi hướng & Trượt ngang)",
+      "subject": "Giáo dục thể chất (Bóng rổ 10)",
+      "techniqueTag": "Chủ đề 2 · Bài 1",
+      "criteria": [
+        {
+          "id": "c1",
+          "name": "Tư thế trọng tâm & Chân trụ khi đổi hướng",
+          "weight": 35,
+          "levels": {
+            "excellent": "Hạ thấp trọng tâm ổn định (~120°), đạp chân trụ dứt khoát xoay người đúng góc.",
+            "good": "Hạ trọng tâm tương đối tốt, đổi hướng khá nhanh, thỉnh thoảng hơi cao người.",
+            "pass": "Thực hiện được đổi hướng nhưng nhịp đạp chân trụ còn chậm, trọng tâm chưa đều.",
+            "fail": "Đứng thẳng gối, trượt chân hoặc mất thăng bằng khi đổi hướng."
+          }
+        },
+        {
+          "id": "c2",
+          "name": "Kĩ thuật trượt ngang phòng thủ",
+          "weight": 35,
+          "levels": {
+            "excellent": "Trượt nối tiếp nhịp nhàng, không chụm/chéo chân, đầu ổn định không nhấp nhô.",
+            "good": "Trượt đúng biên độ, giữ khoảng cách chân tốt, còn nhấp nhô nhẹ khi tăng tốc.",
+            "pass": "Trượt được hết cự li 15m nhưng nhịp chân đôi lúc bị chậm hoặc chụm gót.",
+            "fail": "Chạy ngang hoặc bắt chéo chân liên tục trong khi trượt."
+          }
+        },
+        {
+          "id": "c3",
+          "name": "Quan sát, tốc độ & Ý thức tập luyện",
+          "weight": 30,
+          "levels": {
+            "excellent": "Mắt quan sát tốt, phản ứng nhanh theo hiệu lệnh, phối hợp tích cực với nhóm.",
+            "good": "Phản ứng kịp thời, hoàn thành đủ số lượt tập với thái độ tự giác.",
+            "pass": "Hoàn thành bài tập ở mức cơ bản, cần nhắc nhở nhẹ về tốc độ.",
+            "fail": "Thiếu tập trung, không hoàn thành đủ lượt di chuyển quy định."
+          }
+        }
+      ]
+    },
+    {
+      "id": "rubric_dribble_pass",
+      "title": "Phiếu đánh giá Kĩ thuật Dẫn bóng & Chuyền hai tay trước ngực",
+      "subject": "Giáo dục thể chất (Bóng rổ 10)",
+      "techniqueTag": "Chủ đề 2 · Bài 2 & 3",
+      "criteria": [
+        {
+          "id": "c1",
+          "name": "Điểm tiếp xúc bóng & Độ nảy khi dẫn bóng",
+          "weight": 35,
+          "levels": {
+            "excellent": "Chỉ tiếp xúc bằng ngón tay và chai tay, lòng bàn tay không chạm bóng, nảy ngang thắt lưng.",
+            "good": "Tiếp xúc ngón tay tốt bằng tay thuận, tay không thuận kiểm soát khá ổn định.",
+            "pass": "Dẫn được bóng di chuyển thẳng nhưng thỉnh thoảng chạm lòng bàn tay hoặc nhìn bóng.",
+            "fail": "Đập bóng bằng lòng bàn tay, mất kiểm soát bóng hoặc dẫn bóng bằng hai tay."
+          }
+        },
+        {
+          "id": "c2",
+          "name": "Kĩ thuật bắt & chuyền bóng hai tay trước ngực",
+          "weight": 35,
+          "levels": {
+            "excellent": "Tạo tay hình phễu hoãn xung êm, miết ngón cái đẩy bóng thẳng tầm ngực đồng đội.",
+            "good": "Bắt và chuyền đúng hình tay, quỹ đạo bóng ổn định ở cự li 4–5m.",
+            "pass": "Bắt được bóng nhưng hoãn xung chưa sâu, chuyền bóng còn hơi cao hoặc hơi nhẹ.",
+            "fail": "Bắt bóng bật tay ra ngoài, chuyền sai tư thế hoặc không tới mục tiêu."
+          }
+        },
+        {
+          "id": "c3",
+          "name": "Khả năng yểm hộ, quan sát sân & Tuân thủ luật",
+          "weight": 30,
+          "levels": {
+            "excellent": "Mắt nhìn bao quát sân, tay phụ yểm hộ tốt, không phạm luật dẫn bóng hai lần.",
+            "good": "Quan sát được phía trước, hạn chế nhìn bóng, chấp hành tốt luật tập.",
+            "pass": "Còn cúi nhìn bóng khi chuyển hướng nhưng không vi phạm lỗi dẫn bóng.",
+            "fail": "Thường xuyên phạm luật dẫn bóng lần hai hoặc ôm bóng chạy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "rubric_shooting",
+      "title": "Phiếu đánh giá Kĩ thuật Ném rổ một tay trên vai & Hai bước ném rổ",
+      "subject": "Giáo dục thể chất (Bóng rổ 10)",
+      "techniqueTag": "Chủ đề 3 · Bài 1, 2, 3",
+      "criteria": [
+        {
+          "id": "c1",
+          "name": "Hình tay cầm bóng (chữ T) & Góc vươn tay 45°–60°",
+          "weight": 35,
+          "levels": {
+            "excellent": "Cầm bóng chuẩn trên chai tay và ngón tay, tay phụ tạo chữ T, kết thúc miết tay xoáy ngược góc 45°–60°.",
+            "good": "Tư thế đặt bóng trên vai đúng trục, cổ tay gập dứt khoát khi bóng rời tay.",
+            "pass": "Đặt bóng đúng vai nhưng tay phụ còn tì lực hoặc góc ném hơi phẳng.",
+            "fail": "Đẩy bóng bằng hai tay hoặc lòng bàn tay úp sấp vào bóng."
+          }
+        },
+        {
+          "id": "c2",
+          "name": "Nhịp hai bước ném rổ & Luật chạy bước",
+          "weight": 35,
+          "levels": {
+            "excellent": "Đúng nhịp Phải dài – Trái ngắn bật cao nhất mới ném, tiếp đất hai chân hoãn xung chuẩn.",
+            "good": "Đúng trình tự hai bước không phạm luật chạy bước, bật nhảy khá cao.",
+            "pass": "Thực hiện được hai bước ở tốc độ chậm, độ bật nhảy ở mức trung bình.",
+            "fail": "Sai chân giậm nhảy, phạm luật chạy bước (3 bước) hoặc tiếp đất mất thăng bằng."
+          }
+        },
+        {
+          "id": "c3",
+          "name": "Hiệu quả ném rổ & Tinh thần đồng đội",
+          "weight": 30,
+          "levels": {
+            "excellent": "Đạt ≥ 60% tỉ lệ trúng rổ/bảng mục tiêu trong cự li bài tập, tích cực hỗ trợ bạn.",
+            "good": "Đạt 40%–59% trúng mục tiêu, quỹ đạo bóng có vòng cung hợp lí.",
+            "pass": "Đạt 20%–39% trúng mục tiêu hoặc bóng chạm vành/ô vuông bảng rổ ổn định.",
+            "fail": "Ném thiếu lực nhiều lần không chạm vành/bảng và chưa nghiêm túc sửa sai."
+          }
+        }
+      ]
+    }
+  ],
+  "evaluations": [
+    {
+      "id": "eval_1",
+      "rubricId": "rubric_move",
+      "rubricTitle": "Phiếu đánh giá Kĩ thuật Di chuyển (Đổi hướng & Trượt ngang)",
+      "studentName": "Nguyễn Gia Bảo",
+      "className": "10A1",
+      "date": "2026-10-12",
+      "scores": {
+        "c1": 4,
+        "c2": 4,
+        "c3": 4
+      },
+      "totalPercent": 100,
+      "resultLabel": "Đạt (Tốt)",
+      "teacherComment": "Trọng tâm ổn định, xoay trụ đổi hướng rất dứt khoát."
+    },
+    {
+      "id": "eval_2",
+      "rubricId": "rubric_dribble_pass",
+      "rubricTitle": "Phiếu đánh giá Kĩ thuật Dẫn bóng & Chuyền hai tay trước ngực",
+      "studentName": "Trần Thảo My",
+      "className": "10A1",
+      "date": "2026-11-04",
+      "scores": {
+        "c1": 2,
+        "c2": 3,
+        "c3": 2
+      },
+      "totalPercent": 58,
+      "resultLabel": "Đạt",
+      "teacherComment": "Cần mở rộng ngón tay khi dẫn bóng, hạn chế nhìn xuống bóng."
+    }
+  ],
+  "weeklyProgress": [
+    {
+      "week": 1,
+      "periodsLabel": "Tiết 1–2",
+      "topicSummary": "Sử dụng các yếu tố tự nhiên, dinh dưỡng để rèn luyện sức khỏe và phát triển thể chất / Kỹ thuật di chuyển",
+      "className": "10A1",
+      "completionRate": 93,
+      "attendanceRate": 97,
+      "status": "hoan_thanh",
+      "commonIssues": "Một số em còn đứng thẳng gối khi trượt ngang đổi hướng.",
+      "weeklyQuizPassRate": 86,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 2,
+      "periodsLabel": "Tiết 3–4",
+      "topicSummary": "Sơ lược lịch sử hình thành phát triển môn bóng rổ trên thế giới và Việt Nam / Kỹ thuật di chuyển",
+      "className": "10A1",
+      "completionRate": 94,
+      "attendanceRate": 98,
+      "status": "hoan_thanh",
+      "commonIssues": "Một số em còn đứng thẳng gối khi trượt ngang đổi hướng.",
+      "weeklyQuizPassRate": 87,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 3,
+      "periodsLabel": "Tiết 5–6",
+      "topicSummary": "Kỹ thuật di chuyển",
+      "className": "10A1",
+      "completionRate": 95,
+      "attendanceRate": 99,
+      "status": "hoan_thanh",
+      "commonIssues": "Một số em còn đứng thẳng gối khi trượt ngang đổi hướng.",
+      "weeklyQuizPassRate": 88,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 4,
+      "periodsLabel": "Tiết 7–8",
+      "topicSummary": "Kỹ thuật di chuyển",
+      "className": "10A1",
+      "completionRate": 96,
+      "attendanceRate": 96,
+      "status": "hoan_thanh",
+      "commonIssues": "Một số em còn đứng thẳng gối khi trượt ngang đổi hướng.",
+      "weeklyQuizPassRate": 89,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 5,
+      "periodsLabel": "Tiết 9–10",
+      "topicSummary": "Kỹ thuật di chuyển",
+      "className": "10A1",
+      "completionRate": 97,
+      "attendanceRate": 97,
+      "status": "hoan_thanh",
+      "commonIssues": "Một số em còn đứng thẳng gối khi trượt ngang đổi hướng.",
+      "weeklyQuizPassRate": 90,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 6,
+      "periodsLabel": "Tiết 11–12",
+      "topicSummary": "Tiết 11: Kỹ thuật di chuyển | Tiết 12: Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu Bóng rổ / Kỹ thuật dẫn bóng",
+      "className": "10A1",
+      "completionRate": 98,
+      "attendanceRate": 98,
+      "status": "hoan_thanh",
+      "commonIssues": "Nhóm nữ cần cải thiện độ mềm cổ tay khi dẫn bóng bằng tay không thuận.",
+      "weeklyQuizPassRate": 91,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 7,
+      "periodsLabel": "Tiết 13–14",
+      "topicSummary": "Kỹ thuật dẫn bóng",
+      "className": "10A1",
+      "completionRate": 92,
+      "attendanceRate": 99,
+      "status": "hoan_thanh",
+      "commonIssues": "Nhóm nữ cần cải thiện độ mềm cổ tay khi dẫn bóng bằng tay không thuận.",
+      "weeklyQuizPassRate": 92,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 8,
+      "periodsLabel": "Tiết 15–16",
+      "topicSummary": "Kỹ thuật dẫn bóng",
+      "className": "10A1",
+      "completionRate": 93,
+      "attendanceRate": 96,
+      "status": "hoan_thanh",
+      "commonIssues": "Nhóm nữ cần cải thiện độ mềm cổ tay khi dẫn bóng bằng tay không thuận.",
+      "weeklyQuizPassRate": 93,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 9,
+      "periodsLabel": "Tiết 17–18",
+      "topicSummary": "Kỹ thuật dẫn bóng",
+      "className": "10A1",
+      "completionRate": 55,
+      "attendanceRate": 97,
+      "status": "dang_day",
+      "commonIssues": "Đang điều chỉnh động tác không nhìn bóng khi dẫn vượt cọc.",
+      "weeklyQuizPassRate": 78,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 10,
+      "periodsLabel": "Tiết 19–20",
+      "topicSummary": "Kỹ thuật dẫn bóng",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 11,
+      "periodsLabel": "Tiết 21–22",
+      "topicSummary": "Tiết 21: Kiểm tra giữa kỳ I | Tiết 22: Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu Bóng rổ / Kỹ thuật bắt và chuyền bóng bằng hai tay trước ngực",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 12,
+      "periodsLabel": "Tiết 23–24",
+      "topicSummary": "Kỹ thuật bắt và chuyền bóng bằng hai tay trước ngực",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 13,
+      "periodsLabel": "Tiết 25–26",
+      "topicSummary": "Kỹ thuật bắt và chuyền bóng bằng hai tay trước ngực",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 14,
+      "periodsLabel": "Tiết 27–28",
+      "topicSummary": "Kỹ thuật bắt và chuyền bóng bằng hai tay trước ngực",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 15,
+      "periodsLabel": "Tiết 29–30",
+      "topicSummary": "Kỹ thuật bắt và chuyền bóng bằng hai tay trước ngực",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 16,
+      "periodsLabel": "Tiết 31–32",
+      "topicSummary": "Tiết 31: Kiểm tra cuối kỳ 1 | Tiết 32: Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu Bóng rổ / Kỹ thuật tại chỗ ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 17,
+      "periodsLabel": "Tiết 33–34",
+      "topicSummary": "Kỹ thuật tại chỗ ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 18,
+      "periodsLabel": "Tiết 35–36",
+      "topicSummary": "Kỹ thuật tại chỗ ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 19,
+      "periodsLabel": "Tiết 37–38",
+      "topicSummary": "Kỹ thuật tại chỗ ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 20,
+      "periodsLabel": "Tiết 39–40",
+      "topicSummary": "Kỹ thuật tại chỗ ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 21,
+      "periodsLabel": "Tiết 41–42",
+      "topicSummary": "Kỹ thuật tại chỗ ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 22,
+      "periodsLabel": "Tiết 43–44",
+      "topicSummary": "Tiết 43: Kỹ thuật tại chỗ ném rổ bằng một tay trên vai | Tiết 44: Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu Bóng rổ / Phối hợp kỹ thuật dẫn bóng tại chỗ và ném rổ",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 23,
+      "periodsLabel": "Tiết 45–46",
+      "topicSummary": "Phối hợp kỹ thuật dẫn bóng tại chỗ và ném rổ",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 24,
+      "periodsLabel": "Tiết 47–48",
+      "topicSummary": "Phối hợp kỹ thuật dẫn bóng tại chỗ và ném rổ",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 25,
+      "periodsLabel": "Tiết 49–50",
+      "topicSummary": "Phối hợp kỹ thuật dẫn bóng tại chỗ và ném rổ",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 26,
+      "periodsLabel": "Tiết 51–52",
+      "topicSummary": "Phối hợp kỹ thuật dẫn bóng tại chỗ và ném rổ",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 27,
+      "periodsLabel": "Tiết 53–54",
+      "topicSummary": "Phối hợp kỹ thuật dẫn bóng tại chỗ và ném rổ",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 28,
+      "periodsLabel": "Tiết 55–56",
+      "topicSummary": "Tiết 55: Phối hợp kỹ thuật dẫn bóng tại chỗ và ném rổ | Tiết 56: Phối hợp kỹ thuật di chuyển ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 29,
+      "periodsLabel": "Tiết 57–58",
+      "topicSummary": "Phối hợp kỹ thuật di chuyển ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 30,
+      "periodsLabel": "Tiết 59–60",
+      "topicSummary": "Phối hợp kỹ thuật di chuyển ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 31,
+      "periodsLabel": "Tiết 61–62",
+      "topicSummary": "Tiết 61: Phối hợp kỹ thuật di chuyển ném rổ bằng một tay trên vai | Tiết 62: Kiểm tra giữa kỳ 2",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 32,
+      "periodsLabel": "Tiết 63–64",
+      "topicSummary": "Phối hợp kỹ thuật di chuyển ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 33,
+      "periodsLabel": "Tiết 65–66",
+      "topicSummary": "Phối hợp kỹ thuật di chuyển ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 34,
+      "periodsLabel": "Tiết 67–68",
+      "topicSummary": "Phối hợp kỹ thuật di chuyển ném rổ bằng một tay trên vai",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    },
+    {
+      "week": 35,
+      "periodsLabel": "Tiết 69–70",
+      "topicSummary": "Tiết 69: Ôn tập | Tiết 70: Kiểm tra cuối kỳ 2",
+      "className": "10A1",
+      "completionRate": 0,
+      "attendanceRate": 0,
+      "status": "chua_day",
+      "commonIssues": "",
+      "weeklyQuizPassRate": 0,
+      "updatedAt": "2026-12-02T00:55:58.147Z"
+    }
+  ],
+  "students": [
+    {
+      "id": "stu_1",
+      "fullName": "Nguyễn Gia Bảo",
+      "className": "10A1",
+      "gender": "Nam",
+      "heightCm": 176,
+      "dominantHand": "Tay phải",
+      "fitnessTier": "Tốt / Năng khiếu",
+      "skills": {
+        "footwork": 5,
+        "dribbling": 4,
+        "chestPass": 5,
+        "setShot": 4,
+        "layup": 4
+      },
+      "shotAccuracyPct": 68,
+      "commonErrors": "Đôi lúc tăng tốc quá nhanh trước khi bắt bước 1 nên lực bật hơi lao về trước.",
+      "teacherGoal": "Hoàn thiện hai bước ném rổ tay nghịch (tay trái) và tăng tỉ lệ ném trung bình lên 75%.",
+      "customNotes": "Thể lực tốt, phù hợp làm nhóm trưởng mẫu cho tổ 1."
+    },
+    {
+      "id": "stu_2",
+      "fullName": "Trần Thảo My",
+      "className": "10A1",
+      "gender": "Nữ",
+      "heightCm": 158,
+      "dominantHand": "Tay trái",
+      "fitnessTier": "Cần hỗ trợ thể lực",
+      "skills": {
+        "footwork": 3,
+        "dribbling": 2,
+        "chestPass": 3,
+        "setShot": 2,
+        "layup": 2
+      },
+      "shotAccuracyPct": 32,
+      "commonErrors": "Thuận tay trái, lực cổ tay yếu nên bóng ném rổ hay thiếu lực chạm mép dưới bảng; hay dùng lòng bàn tay khi dẫn bóng.",
+      "teacherGoal": "Đạt chuẩn kĩ thuật dẫn bóng bằng đầu ngón tay và ném rổ cự li 3.5m đạt 50% trước kiểm tra giữa kỳ II.",
+      "customNotes": "Cần bố trí tập theo gương mẫu tay trái và dùng bóng cỡ 6."
+    },
+    {
+      "id": "stu_3",
+      "fullName": "Lê Minh Khôi",
+      "className": "10A1",
+      "gender": "Nam",
+      "heightCm": 169,
+      "dominantHand": "Tay phải",
+      "fitnessTier": "Trung bình",
+      "skills": {
+        "footwork": 3,
+        "dribbling": 3,
+        "chestPass": 4,
+        "setShot": 3,
+        "layup": 2
+      },
+      "shotAccuracyPct": 45,
+      "commonErrors": "Hay phạm luật chạy bước khi phối hợp di chuyển hai bước ném rổ do bước chân trái trước khi bắt bóng tay phải.",
+      "teacherGoal": "Khắc phục triệt để lỗi chạy bước và thực hiện đúng nhịp Phải dài – Trái ngắn.",
+      "customNotes": "Tích cực hợp tác cặp đôi nhưng cần giảm tốc độ ở nhịp bắt bóng."
+    },
+    {
+      "id": "stu_4",
+      "fullName": "Phạm Ngọc Ánh",
+      "className": "10A2",
+      "gender": "Nữ",
+      "heightCm": 161,
+      "dominantHand": "Tay phải",
+      "fitnessTier": "Điều chỉnh vận động",
+      "skills": {
+        "footwork": 3,
+        "dribbling": 2,
+        "chestPass": 3,
+        "setShot": 3,
+        "layup": 2
+      },
+      "shotAccuracyPct": 38,
+      "commonErrors": "Tâm lí e ngại va chạm khi chơi trò chơi tiếp sức, hay cúi đầu nhìn bóng khi dẫn bóng qua cọc.",
+      "teacherGoal": "Tăng sự tự tin, ngẩng đầu quan sát sân khi dẫn bóng chậm và hoàn thành bài kiểm tra theo nhịp độ cá nhân.",
+      "customNotes": "Cho phép giảm cự li ném rổ xuống 3.5m trong giai đoạn đầu."
+    }
+  ],
+  "forumPosts": [
+    {
+      "id": "post_1",
+      "title": "Kinh nghiệm sửa lỗi nhìn bóng khi dạy Tiết 13–16 Dẫn bóng di chuyển cho học sinh nữ",
+      "category": "Sửa lỗi kỹ thuật",
+      "authorName": "Thầy Bồ Công Lâm",
+      "authorSchool": "THPT Huỳnh Tấn Phát",
+      "content": "Khi dạy Chủ đề 2 Bài 2 theo SGK Kết nối tri thức, nhiều em nữ lớp 10 hay cúi gằm mặt nhìn bóng. Mình áp dụng mẹo: cho các em tập theo cặp, bạn đối diện giơ ngẫu nhiên 1–5 ngón tay sau mỗi 3 nhịp nhồi bóng để bạn đang dẫn phải đọc to số. Chỉ sau 2 tiết, tỉ lệ ngẩng đầu quan sát tăng hẳn!",
+      "attachedPlanId": "plan_seed_12",
+      "attachedPlanTitle": "Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu Bóng rổ / Kỹ thuật dẫn bóng",
+      "attachedShareId": "br10-tiet-12",
+      "likes": 14,
+      "createdAt": "2026-11-18T08:30:00.000Z",
+      "comments": [
+        {
+          "id": "cmt_1",
+          "authorName": "Cô Lê Thu Hà",
+          "authorSchool": "THPT Chu Văn An",
+          "content": "Cách giơ ngón tay rất hiệu quả, mình còn kết hợp thêm gọi tên màu thẻ (đỏ/xanh) trước khi cho các em vào trò chơi Vượt chướng ngại vật.",
+          "createdAt": "2026-11-18T10:15:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "post_2",
+      "title": "Tổ chức trò chơi \"Cua nào nhanh hơn\" và \"Chim về tổ\" khi sân trường chỉ có 1 nửa sân bóng rổ",
+      "category": "Trò chơi & Tổ chức lớp",
+      "authorName": "Cô Nguyễn Thị Hoa",
+      "authorSchool": "THPT Huỳnh Tấn Phát",
+      "content": "Trường mình sân tập hẹp hơn chuẩn 28m×15m nên khi tổ chức trò chơi \"Cua nào nhanh hơn\" cho 45 học sinh, mình chia thành 6 hàng dọc ngắn cự li 10m thay vì 16m, luân phiên 2 lượt chạy xen kẽ quan sát chéo để học sinh không phải chờ lâu và vẫn đảm bảo lượng vận động.",
+      "attachedPlanId": "plan_seed_1",
+      "attachedPlanTitle": "Sử dụng các yếu tố tự nhiên, dinh dưỡng để rèn luyện sức khỏe và phát triển thể chất / Kỹ thuật di chuyển",
+      "attachedShareId": "br10-tiet-01",
+      "likes": 9,
+      "createdAt": "2026-11-22T14:20:00.000Z",
+      "comments": []
+    },
+    {
+      "id": "post_3",
+      "title": "Chia sẻ giáo án mẫu Tiết 32: Lồng ghép Luật chạy bước Điều 25 và Tại chỗ ném rổ một tay trên vai",
+      "category": "Chia sẻ giáo án",
+      "authorName": "Cô Phạm Thanh Mai",
+      "authorSchool": "THPT Trần Phú",
+      "content": "Mình đã soạn sẵn giáo án Tiết 32 theo bảng 2 cột (Các bước – Hoạt động GV & HS) bám sát PPCT 70 tiết. Thầy cô có thể mở xem trực tiếp hoặc tải file Word/PDF về điều chỉnh theo sĩ số lớp mình.",
+      "attachedPlanId": "plan_seed_32",
+      "attachedPlanTitle": "Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu Bóng rổ / Kỹ thuật tại chỗ ném rổ bằng một tay trên vai",
+      "attachedShareId": "br10-tiet-32",
+      "likes": 18,
+      "createdAt": "2026-11-26T09:05:00.000Z",
+      "comments": []
+    }
+  ],
+  "customVideos": {}
+}

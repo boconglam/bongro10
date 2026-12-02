@@ -1,7 +1,8 @@
-import React from 'react';
-import { ArrowLeft, CopyPlus, Download, Printer } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, CopyPlus, Download, FileDown, Printer } from 'lucide-react';
 import { LessonPlan } from '../types';
 import { exportLessonPlanToDocx } from '../utils/docxExport';
+import { exportElementToPdf, tryBrowserPrint } from '../utils/pdfExport';
 import { LessonPreviewSheet } from './LessonPreviewSheet';
 
 interface SharedPlanViewProps {
@@ -19,6 +20,28 @@ export const SharedPlanView: React.FC<SharedPlanViewProps> = ({
   onBackToEditor,
   onDuplicateToEditor,
 }) => {
+  const [exportingPdf, setExportingPdf] = useState(false);
+
+  const handleSavePdf = async () => {
+    if (!plan || exportingPdf) return;
+    try {
+      setExportingPdf(true);
+      const periodTag = plan.ppctPeriod ? `Tiet_${plan.ppctPeriod}_` : '';
+      await exportElementToPdf('sharedPreviewPaper', `Giao_an_${periodTag}${plan.lessonTitle}`, {
+        isA4Sheet: true,
+      });
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  const handlePrint = () => {
+    const triggered = tryBrowserPrint();
+    if (!triggered) {
+      void handleSavePdf();
+    }
+  };
+
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center text-sm text-slate-600">
@@ -81,11 +104,20 @@ export const SharedPlanView: React.FC<SharedPlanViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
-              className="px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              disabled={exportingPdf}
+              onClick={handleSavePdf}
+              className="px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>{exportingPdf ? 'Đang xuất...' : 'Lưu PDF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>In / Lưu PDF</span>
+              <span>In</span>
             </button>
           </div>
         </div>

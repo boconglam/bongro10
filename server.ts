@@ -287,10 +287,21 @@ function loadDb(): AppDatabase {
 
         let next = { ...p };
         const fresh = buildPlanFromPPCTPeriod(targetPeriod, {
+          educationLevel: p.educationLevel,
           layoutStyle: p.layoutStyle,
         });
         if (next.lessonTitle !== fresh.lessonTitle) {
           next.lessonTitle = fresh.lessonTitle;
+          mutated = true;
+        }
+        if (
+          fresh.activities?.[1]?.content?.includes('Nội dung lí thuyết lồng ghép') &&
+          !next.activities?.[1]?.content?.includes('Nội dung lí thuyết lồng ghép')
+        ) {
+          next.objKnowledge = fresh.objKnowledge;
+          next.equipTeacher = fresh.equipTeacher;
+          next.equipStudent = fresh.equipStudent;
+          next.activities = fresh.activities;
           mutated = true;
         }
         if (next.schoolName === 'TRƯỜNG THPT NGUYỄN DU') {
@@ -754,23 +765,23 @@ async function startServer() {
       const totalMinutes = (Number(periodCount) || 1) * minsPerPeriod;
 
       const ai = getGeminiClient();
-      const prompt = `Hãy soạn Kế hoạch bài dạy (Giáo án) theo Chương trình GDPT 2018 (chuẩn ${
+      const prompt = `Hãy soạn Kế hoạch bài dạy (Giáo án) môn Giáo dục thể chất cấp THPT theo Chương trình GDPT 2018 (chuẩn ${
         educationLevel === 'tieu_hoc' ? 'Công văn 2345' : 'Công văn 5512/BGDĐT-GDTrH'
       }) bằng tiếng Việt chuẩn mực sư phạm:
 - Tên bài dạy: ${lessonTitle}
-- Môn học: ${subjectName}
-- Cấp học: ${educationLevel}, Lớp: ${gradeLevel}
+- Phân môn: ${subjectName}
+- Cấp học: THPT, Lớp: ${gradeLevel}
 - Thời lượng: ${periodCount} tiết (${totalMinutes} phút)
-- Yêu cầu trọng tâm / Ghi chú chuyên môn: ${focusNotes || 'Bám sát SGK Kết nối tri thức với cuộc sống, phân hóa năng lực học sinh.'}
+- Yêu cầu trọng tâm / Ghi chú chuyên môn: ${focusNotes || 'Bám sát chương trình GDPT 2018 môn GDTC THPT, phân hóa năng lực học sinh.'}
 
-Yêu cầu trả về đúng 4 hoạt động (Mở đầu, Hình thành kiến thức mới, Luyện tập, Vận dụng) với tổng thời gian đúng bằng ${totalMinutes} phút. Nếu là môn Giáo dục thể chất - Bóng rổ 10, hãy lồng ghép rõ tên trò chơi khởi động, bài tập phân hóa và sửa lỗi kĩ thuật thực tế.`;
+Yêu cầu trả về đúng 4 hoạt động (Mở đầu, Hình thành kiến thức mới, Luyện tập, Vận dụng) với tổng thời gian đúng bằng ${totalMinutes} phút. Lồng ghép rõ trò chơi khởi động với bóng, bài tập phân hóa theo nhóm năng lực, sửa lỗi kĩ thuật/chiến thuật thực tế và câu hỏi vận dụng phù hợp Bóng rổ Lớp ${gradeLevel || '10'}.`;
 
       const response = await ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: prompt,
         config: {
           systemInstruction:
-            'Bạn là chuyên gia sư phạm Việt Nam am hiểu sâu sắc Chương trình GDPT 2018, Công văn 5512 và sách giáo khoa Giáo dục thể chất 10 Bóng rổ (Kết nối tri thức). Viết súc tích, rõ ràng, đúng thuật ngữ sư phạm.',
+            'Bạn là chuyên gia sư phạm Giáo dục thể chất THPT am hiểu sâu sắc Chương trình GDPT 2018, Công văn 5512/BGDĐT-GDTrH và sách giáo khoa Giáo dục thể chất 10, 11, 12 Bóng rổ (Kết nối tri thức). Viết súc tích, rõ ràng, đúng thuật ngữ sư phạm và luật bóng rổ FIBA 2018.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,

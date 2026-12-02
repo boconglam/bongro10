@@ -75,6 +75,8 @@ export interface PPCTPeriod {
   ppctTitle: string;
   lessonName: string;
   integratedTheory?: string;
+  integratedTheoryTitle?: string;
+  integratedTheoryPoints?: string[];
   isExam?: boolean;
   objectives: string;
   warmupGame?: string;
@@ -215,6 +217,27 @@ export interface ForumPost {
   likes: number;
   createdAt: string;
   comments: ForumComment[];
+}
+
+export interface THPTGradeTopicTemplate {
+  id: string;
+  title: string;
+  periodsHint: string;
+  objectives: string;
+  warmupGame: string;
+  drills: string[];
+  supplementaryGame: string;
+  applicationQuestions: string[];
+}
+
+export interface THPTGradeTrack {
+  grade: '10' | '11' | '12';
+  label: string;
+  status: 'active' | 'upcoming';
+  statusLabel: string;
+  subjectName: string;
+  summary: string;
+  suggestedTopics: THPTGradeTopicTemplate[];
 }
 
 export type AppSection = 'editor' | 'videos' | 'assessment' | 'personalized' | 'forum';

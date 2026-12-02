@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  FileDown,
   Plus,
   Printer,
   Save,
@@ -12,8 +13,10 @@ import {
   StudentProfile,
   StudentSkillRatings,
 } from '../types';
+import { exportElementToPdf, tryBrowserPrint } from '../utils/pdfExport';
 
 interface PersonalizedLearningAIProps {
+  activeGrade: '10' | '11' | '12';
   students: StudentProfile[];
   onSaveStudent: (student: StudentProfile) => Promise<StudentProfile>;
   onDeleteStudent: (id: string) => Promise<void>;
@@ -29,6 +32,7 @@ const SKILL_LABELS: { key: keyof StudentSkillRatings; label: string }[] = [
 ];
 
 export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
+  activeGrade,
   students,
   onSaveStudent,
   onDeleteStudent,
@@ -60,7 +64,7 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
     const newStu: StudentProfile = {
       id: `stu_${Date.now()}`,
       fullName: 'Học sinh mới',
-      className: '10A1',
+      className: `${activeGrade}A1`,
       gender: 'Nam',
       heightCm: 165,
       dominantHand: 'Tay phải',
@@ -68,7 +72,7 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
       skills: { footwork: 3, dribbling: 3, chestPass: 3, setShot: 2, layup: 2 },
       shotAccuracyPct: 40,
       commonErrors: 'Cần quan sát và rèn thêm độ ổn định cổ tay khi ném rổ.',
-      teacherGoal: 'Đạt chuẩn kĩ thuật Bóng rổ 10 và tăng tỉ lệ ném trúng đích lên 55%.',
+      teacherGoal: `Đạt chuẩn kĩ thuật Bóng rổ ${activeGrade} và tăng tỉ lệ ném trúng đích lên 55%.`,
       customNotes: '',
     };
     setDraft(newStu);
@@ -142,7 +146,7 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
             Kế hoạch cá nhân hóa & Lộ trình học tập AI
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Phân tích năng lực, thể trạng, tay thuận và lỗi sai của từng học sinh để lập lộ trình rèn luyện riêng biệt.
+            Phân tích năng lực, thể trạng, tay thuận và lỗi sai của học sinh THPT (Bóng rổ {activeGrade}) để lập lộ trình rèn luyện riêng biệt.
           </p>
         </div>
 
@@ -156,7 +160,7 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="print-grid-reset grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Sidebar: Student Roster */}
         <aside className="no-print lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -215,7 +219,7 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
         </aside>
 
         {/* Right: Individual Student Profile + AI Learning Path */}
-        <div className="lg:col-span-8 space-y-5">
+        <div className="print-grid-reset lg:col-span-8 space-y-5">
           {!draft ? (
             <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-500">
               Chọn một học sinh bên trái hoặc bấm "Thêm hồ sơ học sinh" để bắt đầu lập lộ trình.
@@ -529,7 +533,10 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
               </section>
 
               {/* AI Generated Personalized Learning Path Result (Print-ready) */}
-              <section className="print-only-container bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <section
+                id="learningPathPrintArea"
+                className="print-only-container bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                   <div>
                     <h3 className="text-base font-bold text-slate-900">
@@ -540,14 +547,50 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
                     </p>
                   </div>
                   {draft.aiLearningPath && (
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="no-print px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>In / Xuất PDF lộ trình</span>
-                    </button>
+                    <div className="no-print flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const file = await exportElementToPdf(
+                              'learningPathPrintArea',
+                              `Lo_trinh_AI_${draft.fullName}`,
+                              { isA4Sheet: false }
+                            );
+                            onNotify(`Đã xuất file PDF: ${file}`);
+                          } catch (e) {
+                            onNotify(e instanceof Error ? e.message : 'Lỗi xuất PDF.', true);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        <span>Lưu PDF lộ trình</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!tryBrowserPrint()) {
+                            try {
+                              const file = await exportElementToPdf(
+                                'learningPathPrintArea',
+                                `Lo_trinh_AI_${draft.fullName}`,
+                                { isA4Sheet: false }
+                              );
+                              onNotify(
+                                `Khung xem trước chặn hộp thoại In — đã tự động tải PDF: ${file}`
+                              );
+                            } catch (e) {
+                              onNotify(e instanceof Error ? e.message : 'Lỗi xuất PDF.', true);
+                            }
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>In</span>
+                      </button>
+                    </div>
                   )}
                 </div>
 
