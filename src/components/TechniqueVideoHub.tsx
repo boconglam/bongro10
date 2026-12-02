@@ -371,9 +371,9 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
     setIsPlaying(false);
   };
 
-  const openNewLinkForm = () => {
+  const openNewLinkForm = (presetTitle?: unknown) => {
     setEditingLinkId(null);
-    setLinkTitleDraft('');
+    setLinkTitleDraft(typeof presetTitle === 'string' ? presetTitle : '');
     setLinkUrlDraft('');
     setShowAddForm(true);
   };
@@ -848,7 +848,7 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
               </div>
               <button
                 type="button"
-                onClick={openNewLinkForm}
+                onClick={() => openNewLinkForm()}
                 className="px-3 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -863,7 +863,7 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
                 </p>
                 <button
                   type="button"
-                  onClick={openNewLinkForm}
+                  onClick={() => openNewLinkForm()}
                   className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 text-orange-600" />
@@ -988,7 +988,7 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
 
           <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
-              Lỗi sai thường gặp & Cách tự sửa cho học sinh
+              Lỗi sai thường gặp &amp; Cách tự sửa theo SGK
             </h3>
             <div className="divide-y divide-slate-100">
               {currentGuide.commonErrors.map((item, idx) => (
@@ -1000,6 +1000,46 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
               ))}
             </div>
           </section>
+
+          {currentGuide.sgkDrills && currentGuide.sgkDrills.length > 0 && (
+            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Bài tập cơ bản theo chỉ dẫn SGK ({currentGuide.sgkDrills.length})
+                </h3>
+                <span className="text-[11px] font-mono text-slate-500">{currentGuide.topic}</span>
+              </div>
+              <div className="space-y-1.5">
+                {currentGuide.sgkDrills.map((drill, idx) => {
+                  const hasAttached = currentLinks.some(
+                    (l) => l.title.trim().toLowerCase() === drill.trim().toLowerCase()
+                  );
+                  return (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs"
+                    >
+                      <span className="text-slate-800 leading-snug">{drill}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          openNewLinkForm(drill);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className={`shrink-0 px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                          hasAttached
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-white text-orange-700 border border-orange-200 hover:bg-orange-50'
+                        }`}
+                      >
+                        {hasAttached ? '+ Thêm nữa' : '+ Gắn link'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>
@@ -1214,7 +1254,7 @@ function renderTechniqueCanvas(
     ctx.fillStyle = '#0f172a';
     ctx.font = '600 11px "DM Sans", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('Góc cắt đổi hướng 45°–60° · Giữ thân thấp 2–3 bước đầu tách người kèm', 85, 202);
+    ctx.fillText('Chạy đổi hướng ziczac (Trái 3 bước – Đạp trụ phải · Phải 3 bước – Đạp trụ trái)', 85, 202);
 
     drawStickAthlete(ctx, {
       hipX,
@@ -1225,7 +1265,7 @@ function renderTechniqueCanvas(
       arm2Angle: 2.35 - Math.sin(t * Math.PI * 10) * 0.45,
       stride: isPivoting ? 24 : 18 + Math.abs(Math.sin(t * Math.PI * 8)) * 10,
       jerseyColor: '#2563eb',
-      label: isPivoting ? 'Hạ trọng tâm – Đạp trụ ngoài!' : 'Chạy ziczac bứt tốc',
+      label: isPivoting ? 'Hạ trọng tâm – Đạp trụ ngoài!' : 'Chạy đổi hướng ziczac',
     });
   } else if (techId === 'tech_dribble') {
     const xPos = 150 + t * 440;

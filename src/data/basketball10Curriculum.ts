@@ -1144,41 +1144,53 @@ export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
     topic: 'Chủ đề 2 · Bài 1',
     periodsRange: 'Tiết 1 – 11',
     durationSec: 6,
-    keyMetrics: ['Trọng tâm thấp', 'Gối khuỵu ~120°', 'Không bắt chéo chân'],
+    keyMetrics: ['Hai chân rộng hơn vai', 'Trọng tâm thấp ổn định', 'Không bắt chéo chân'],
     phases: [
       {
         id: 'prep',
-        label: '1. Tư thế chuẩn bị phòng thủ',
+        label: '1. Tư thế chuẩn bị',
         description:
-          'Hai bàn chân đứng song song hoặc rộng hơn vai, đầu gối khuỵu hạ thấp trọng tâm, lưng thẳng tự nhiên, hai tay dang vừa phải (một tay giơ cao cản chuyền/ném, một tay hạ thấp cản dẫn bóng), mắt quan sát hông đối phương.',
-        cuePoints: ['Lưng giữ thẳng tự nhiên, không gù', 'Trọng lượng dồn đều lên nửa trước bàn chân'],
+          'Hai chân đứng song song rộng hơn vai, hai gối khuỵu hạ thấp trọng tâm, lưng thẳng tự nhiên hơi ngả về trước, hai tay co hoặc mở tự nhiên trước thân, mắt quan sát hướng di chuyển.',
+        cuePoints: [
+          'Trọng lượng cơ thể dồn đều lên nửa trước hai bàn chân',
+          'Giữ lưng thẳng tự nhiên, không gù lưng',
+        ],
       },
       {
         id: 'action',
-        label: '2. Thực hiện bước trượt ngang',
+        label: '2. Thực hiện động tác',
         description:
-          'Muốn trượt sang bên nào thì bước nhanh chân phía hướng đó rộng ra trước bằng nửa trước bàn chân, đồng thời đạp mạnh chân còn lại kéo sát theo giữ nguyên độ rộng tối thiểu bằng vai. Đầu và hông giữ ngang, không để hai chân chạm nhau hay bắt chéo.',
-        cuePoints: ['Đầu không nhấp nhô lên xuống theo nhịp bước', 'Mũi chân luôn hướng thẳng về phía trước'],
+          'Muốn trượt ngang sang bên nào thì bước chân bên đó sang ngang một bước vừa phải, đồng thời đạp mạnh chân còn lại kéo trượt sát theo về khoảng cách rộng hơn vai. Luôn giữ trọng tâm thấp ổn định, không nhấp nhô lên xuống, không chạm gót hay bắt chéo chân.',
+        cuePoints: [
+          'Đầu và hông giữ ngang bằng, không nhấp nhô theo bước trượt',
+          'Mũi hai bàn chân luôn hướng về phía trước',
+        ],
       },
       {
         id: 'finish',
-        label: '3. Dừng thăng bằng & Chuyển hướng kèm người',
+        label: '3. Kết thúc động tác',
         description:
-          'Dừng thăng bằng vững vàng ở tư thế hạ trọng tâm ngay khi đối phương dừng bóng hoặc đổi hướng, sẵn sàng thu hẹp khoảng cách hoặc chuyển sang trượt ngược chiều.',
-        cuePoints: ['Mắt luôn bao quát cả người cầm bóng và hướng cắt rổ'],
+          'Dừng thăng bằng vững vàng ở tư thế chuẩn bị hạ thấp trọng tâm, sẵn sàng đổi hướng trượt ngang hoặc phối hợp các động tác phòng thủ tiếp theo.',
+        cuePoints: ['Giữ khoảng cách hai chân tối thiểu bằng vai để giữ thăng bằng'],
       },
     ],
     commonErrors: [
       {
         error: 'Nhấp nhô trọng tâm lên xuống khi trượt ngang',
-        cause: 'Duỗi thẳng gối sau mỗi bước trượt',
-        fix: 'Tập trượt ngang dưới thanh xà/dây căng thấp hoặc giữ gối luôn khuỵu ổn định ~120°',
+        cause: 'Duỗi thẳng khớp gối sau mỗi bước trượt',
+        fix: 'Tập trượt ngang chậm dọc đường biên sân, giữ hai gối luôn khuỵu ổn định trong suốt quãng đường',
       },
       {
-        error: 'Bắt chéo chân hoặc chụm gót khi di chuyển nhanh',
-        cause: 'Bước chân sau vượt quá chân trước hoặc thu chân quá hẹp',
-        fix: 'Tập trượt chậm dọc đường biên cuối sân với nhịp đếm 1–2 giữ khoảng cách hai chân tối thiểu bằng vai',
+        error: 'Bắt chéo chân hoặc hai bàn chân chạm nhau khi trượt nhanh',
+        cause: 'Bước chân sau kéo sát quá mức hoặc bước quá dài',
+        fix: 'Tập bước nhịp 1–2 chậm rãi để duy trì độ rộng hai chân luôn lớn hơn vai',
       },
+    ],
+    sgkDrills: [
+      'Bài tập 1 (SGK): Tại chỗ thực hiện tư thế chuẩn bị trượt ngang phòng thủ',
+      'Bài tập 2 (SGK): Trượt ngang phòng thủ dọc đường biên cuối sân theo hiệu lệnh',
+      'Bài tập 3 (SGK): Luân phiên chạy đổi hướng và trượt ngang phòng thủ',
+      'Trò chơi bổ trợ (SGK): Cua nào nhanh hơn (trượt ngang vòng qua cọc nón cự li 16m)',
     ],
   },
   {
@@ -1188,46 +1200,53 @@ export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
     topic: 'Chủ đề 2 · Bài 1',
     periodsRange: 'Tiết 1 – 11',
     durationSec: 6.5,
-    keyMetrics: ['Đặt chân ngoài làm trụ', 'Hạ trọng tâm chuyển góc', 'Bứt tốc 45°–60°'],
+    keyMetrics: ['Đặt chân ngoài làm trụ', 'Hạ thấp trọng tâm', 'Đổi hướng liên tục'],
     phases: [
       {
         id: 'prep',
-        label: '1. Tăng tốc & Giả hướng tiếp cận',
+        label: '1. Tư thế chuẩn bị & Chạy tăng tốc',
         description:
-          'Từ tư thế chuẩn bị (hai gối khuỵu, thân trên hơi ngả về trước), chạy tăng tốc bằng nửa trước bàn chân theo đường chéo đầu tiên để kéo người phòng thủ di chuyển theo hướng giả trước khi ngoặt.',
-        cuePoints: ['Đánh tay nhịp nhàng giữ thăng bằng tốc độ', 'Mắt nhìn thẳng hướng cọc/khoảng trống tấn công'],
+          'Từ tư thế chuẩn bị (đứng chân trước chân sau hoặc hai chân rộng bằng vai, gối hơi khuỵu, thân trên hơi ngả trước), thực hiện chạy tiến về phía trước bằng nửa trước bàn chân, đánh tay nhịp nhàng theo bước chạy.',
+        cuePoints: [
+          'Mắt quan sát thẳng hướng chạy phía trước',
+          'Thân người hơi ngả về trước giữ thăng bằng khi tăng tốc',
+        ],
       },
       {
         id: 'action',
-        label: '2. Đặt chân trụ ngoài – Hạ trọng tâm & Đổi hướng',
+        label: '2. Đạp trụ – Đổi hướng chạy ziczac',
         description:
-          'Khi tới điểm đổi hướng (cách cọc chuẩn hoặc hậu vệ ~1–1,5m), đặt mạnh bàn chân ngoài (chân đối diện hướng rẽ: rẽ trái đạp trụ chân phải, rẽ phải đạp trụ chân trái) hãm đà nhẹ và hạ thấp trọng tâm; xoay mũi bàn chân, hông và vai về hướng mới rồi đạp duỗi mạnh chân trụ để cắt góc 45°–60°.',
-        cuePoints: ['Luôn dùng chân NGOÀI làm trụ để không bị vặn xoắn hông', 'Hạ thấp hông ngay tại bước đặt trụ giúp chuyển lực tức thì'],
+          'Khi muốn đổi hướng sang bên nào, đặt mạnh bàn chân bên phía đối diện (chân ngoài) xuống sân kết hợp hạ thấp trọng tâm; xoay thân người theo hướng mới rồi đạp mạnh chân trụ phối hợp đánh tay chạy tiếp theo đường ziczac.',
+        cuePoints: [
+          'Đổi hướng sang trái thì đặt chân phải làm trụ (và ngược lại)',
+          'Hạ thấp trọng tâm tại điểm đổi hướng giúp chuyển hướng nhanh, vững',
+        ],
       },
       {
         id: 'finish',
-        label: '3. Bứt tốc tách người kèm & Quan sát sân',
+        label: '3. Kết thúc động tác',
         description:
-          'Giữ thân người hơi thấp và ngả về hướng mới trong 2–3 bước đầu để tăng tốc bứt phá qua hậu vệ (theo bài tập ziczac trái 3 bước – phải 3 bước), đầu ngẩng cao quan sát đồng đội và rổ để sẵn sàng nhận bóng hoặc dẫn bóng tấn công.',
-        cuePoints: ['Tạo bước đầu dài, dứt khoát ngay sau khi rời chân trụ', 'Hai tay mở sẵn tư thế hình phễu đón bóng nếu không có bóng'],
+          'Sau các nhịp chạy đổi hướng (trái 3 bước – phải 3 bước), giảm tốc độ dừng thăng bằng ở tư thế chuẩn bị, sẵn sàng bắt bóng, dẫn bóng hoặc phối hợp kĩ thuật tấn công.',
+        cuePoints: ['Giữ đầu ngẩng tự nhiên quan sát sân khi kết thúc nhịp chạy'],
       },
     ],
     commonErrors: [
       {
-        error: 'Chạy vòng cung rộng khi đổi hướng, bị giảm tốc độ mạnh',
-        cause: 'Không hạ thấp trọng tâm và không đặt bàn chân trụ ngoài đủ chắc để hãm lực quán tính',
-        fix: 'Tập chạy ziczac qua 4–5 cọc nón cách nhau 3–4m, quy ước khuỵu gối hạ hông rõ rệt và chạm tay vào gần đỉnh cọc mỗi lần ngoặt',
+        error: 'Không hạ thấp trọng tâm khi chuyển hướng làm người bị lao theo quán tính',
+        cause: 'Thân trên ngả thẳng đứng và gối không khuỵu khi đặt chân trụ',
+        fix: 'Tập chậm theo nhịp trái 3 bước – phải 3 bước, chủ động khuỵu gối hạ hông rõ ở mỗi điểm đổi hướng',
       },
       {
-        error: 'Đặt sai chân trụ (dùng chân cùng phía hướng rẽ) gây loạng choạng',
-        cause: 'Chưa hình thành phản xạ chọn chân ngoài khi đảo hướng ở tốc độ cao',
-        fix: 'Tập chậm theo nhịp khẩu lệnh "Trái 3 bước – Đạp phải! Phải 3 bước – Đạp trái!" dọc vạch sân trước khi tăng tốc',
+        error: 'Đặt chân trụ chưa vững hoặc đổi hướng không dứt khoát',
+        cause: 'Chưa dùng lực đạp từ chân bên đối diện hướng chuyển',
+        fix: 'Tập chạy đổi hướng chậm theo vạch kẻ sân trước khi tăng dần tốc độ qua cọc nón',
       },
-      {
-        error: 'Cúi đầu nhìn cọc/vạch sân khiến mất quan sát đồng đội và hậu vệ',
-        cause: 'Thiếu tự tin ước lượng khoảng cách đặt chân trụ tại điểm ngoặt',
-        fix: 'Kết hợp bài tập chạy ziczac đọc to số ngón tay giáo viên hoặc bạn tập giơ lên ở phía cuối sân',
-      },
+    ],
+    sgkDrills: [
+      'Bài tập 1 (SGK): Chạy đổi hướng theo đường ziczac (trái 3 bước, phải 3 bước đến hết sân)',
+      'Bài tập 2 (SGK): Luân phiên chạy đổi hướng và trượt ngang phòng thủ theo hiệu lệnh',
+      'Bài tập 3 (SGK): Chạy đổi hướng theo nhóm 5–6 người hoặc đồng loạt qua cọc chuẩn',
+      'Trò chơi bổ trợ (SGK): Chim về tổ (di chuyển đổi hướng nhanh vào vòng tròn)',
     ],
   },
   {
@@ -1237,41 +1256,56 @@ export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
     topic: 'Chủ đề 2 · Bài 2',
     periodsRange: 'Tiết 12 – 20',
     durationSec: 6,
-    keyMetrics: ['Nảy cao ngang thắt lưng', 'Tiếp xúc ngón & chai tay', 'Cách gối trước ~20cm'],
+    keyMetrics: ['Tiếp xúc ngón & chai tay', 'Nảy ngang thắt lưng', 'Mắt nhìn về trước'],
     phases: [
       {
         id: 'prep',
         label: '1. Tư thế chuẩn bị',
         description:
-          'Chân trước chân sau (chân bên tay dẫn bóng đặt sau), hai gối hơi khuỵu, thân trên hơi ngả trước; tay dẫn bóng xòe rộng tự nhiên, mắt nhìn về trước.',
-        cuePoints: ['Không nhìn chằm chằm xuống bóng', 'Tay không dẫn bóng co tự nhiên yểm hộ'],
+          'Đứng chân trước chân sau (chân bên tay dẫn bóng đặt sau), hai gối hơi khuỵu, thân trên hơi ngả trước; bàn tay dẫn bóng xòe rộng tự nhiên đặt trên bóng, tay còn lại co tự nhiên yểm hộ, mắt nhìn về trước.',
+        cuePoints: [
+          'Không cúi đầu nhìn chằm chằm xuống bóng',
+          'Bàn tay dẫn bóng mở rộng các ngón tự nhiên',
+        ],
       },
       {
         id: 'action',
         label: '2. Thực hiện động tác',
         description:
-          'Dùng lực cẳng tay và gập duỗi cổ tay nhịp nhàng ấn bóng xuống sân. Chỉ tiếp xúc bóng bằng phần chai tay và các ngón tay, lòng bàn tay không chạm bóng.',
-        cuePoints: ['Điểm chạm bóng ngang bàn chân trước và ngoài bàn chân sau', 'Bóng nảy thấp nhất ngang gối, cao nhất ngang thắt lưng'],
+          'Dùng lực phối hợp từ cẳng tay và cổ tay gập duỗi nhịp nhàng ấn bóng xuống sân. Chỉ tiếp xúc bóng bằng các ngón tay và phần chai tay, lòng bàn tay không chạm bóng. Độ nảy của bóng từ ngang gối đến ngang thắt lưng.',
+        cuePoints: [
+          'Điểm tiếp xúc bóng ở ngang bàn chân trước và phía ngoài bàn chân sau',
+          'Không vỗ hoặc đập mạnh bằng lòng bàn tay',
+        ],
       },
       {
         id: 'finish',
         label: '3. Kết thúc động tác',
         description:
-          'Thu bóng bằng hai tay về trước bụng ngang thắt lưng, giữ thăng bằng chuẩn bị chuyền hoặc ném rổ (lưu ý luật không dẫn bóng hai lần).',
-        cuePoints: ['Tay ôm chắc hai bên bóng', 'Sẵn sàng quan sát đồng đội'],
+          'Thu bóng bằng hai tay về trước thân ngang thắt lưng, giữ thăng bằng chuẩn bị chuyền hoặc ném rổ (lưu ý không dẫn bóng lần thứ hai sau khi đã dừng bóng bằng hai tay).',
+        cuePoints: ['Hai tay giữ chắc hai bên bóng', 'Mắt quan sát đồng đội và rổ'],
       },
     ],
     commonErrors: [
       {
-        error: 'Đập bóng bằng lòng bàn tay phát ra tiếng kêu to',
-        cause: 'Không xòe rộng ngón tay và thiếu độ mềm của cổ tay',
-        fix: 'Tập vỗ bóng nhẹ bằng đầu ngón tay tại chỗ, giữ lòng bàn tay hở khỏi bóng',
+        error: 'Dùng lòng bàn tay đập bóng phát ra tiếng kêu to',
+        cause: 'Chưa xòe rộng các ngón tay và cổ tay còn cứng',
+        fix: 'Tập dẫn bóng tại chỗ với tốc độ chậm, cảm nhận lực ấn bóng bằng đầu ngón tay và phần chai tay',
       },
       {
-        error: 'Cúi đầu nhìn bóng khi dẫn bóng di chuyển',
-        cause: 'Chưa quen cảm giác bóng ở đầu ngón tay',
-        fix: 'Tập dẫn bóng tại chỗ kết hợp đọc số ngón tay giáo viên giơ lên phía trước',
+        error: 'Cúi đầu nhìn xuống bóng khi dẫn bóng di chuyển',
+        cause: 'Chưa quen cảm giác điều khiển độ nảy bóng',
+        fix: 'Tập dẫn bóng tại chỗ kết hợp mắt nhìn thẳng phía trước trước khi dẫn bóng tiến về trước',
       },
+    ],
+    sgkDrills: [
+      'Bài tập 1 (SGK): Dẫn bóng tại chỗ nhanh bằng tay thuận',
+      'Bài tập 2 (SGK): Dẫn bóng tại chỗ nhanh bằng tay không thuận',
+      'Bài tập 3 (SGK): Dẫn bóng tại chỗ luân phiên hai tay',
+      'Bài tập 4 (SGK): Dẫn bóng di chuyển tiến về phía trước bằng tay thuận',
+      'Bài tập 5 (SGK): Dẫn bóng di chuyển tiến về phía trước bằng tay không thuận',
+      'Bài tập 6 (SGK): Dẫn bóng di chuyển kết hợp đổi tay liên tục với tốc độ tăng dần',
+      'Trò chơi bổ trợ (SGK): Vượt chướng ngại vật (dẫn bóng dích dắc qua 5 cọc nón)',
     ],
   },
   {
@@ -1281,41 +1315,56 @@ export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
     topic: 'Chủ đề 2 · Bài 3',
     periodsRange: 'Tiết 22 – 30',
     durationSec: 6,
-    keyMetrics: ['Hai tay hình phễu', 'Hoãn xung về bụng', 'Miết ngón cái đẩy bóng'],
+    keyMetrics: ['Hai tay hình phễu bắt bóng', 'Co tay hoãn xung về bụng', 'Miết ngón tay đẩy bóng'],
     phases: [
       {
         id: 'prep',
         label: '1. Tư thế chuẩn bị',
         description:
-          'Khi bắt bóng: hai tay xòe rộng tạo hình phễu (đường kính nhỏ hơn bóng) đưa đón bóng. Khi chuyền: đứng chân trước chân sau, cầm bóng tự nhiên trước bụng.',
-        cuePoints: ['Khuỷu tay khép tự nhiên, không dang quá rộng', 'Mắt hướng về mục tiêu chuyền'],
+          'Khi bắt bóng: hai tay vươn ra đón bóng, các ngón tay xòe rộng tạo hình phễu (đường kính nhỏ hơn bóng). Khi chuyền bóng: đứng chân trước chân sau, hai tay cầm bóng tự nhiên trước bụng, khuỷu tay khép tự nhiên, mắt nhìn mục tiêu.',
+        cuePoints: [
+          'Hai ngón cái hướng vào nhau khi chuẩn bị đón bóng',
+          'Khuỷu tay khép tự nhiên sát thân, không dang rộng',
+        ],
       },
       {
         id: 'action',
         label: '2. Thực hiện động tác',
         description:
-          'Bắt bóng: chạm bằng ngón tay và chai tay, co khuỷu tay hoãn xung kéo bóng về bụng. Chuyền bóng: kéo bóng theo vòng cung từ dưới lên trước ngực và đẩy thẳng ra trước, miết ngón tay đẩy bóng đi.',
-        cuePoints: ['Truyền lực từ chân sau bước nhẹ phối hợp duỗi tay', 'Quỹ đạo bóng bay thẳng tầm ngực đồng đội'],
+          'Bắt bóng: khi bóng chạm đầu ngón tay và phần chai tay, nhanh chóng nắm bóng đồng thời co khuỷu tay hoãn xung kéo bóng về trước bụng. Chuyền bóng: đưa bóng theo vòng cung từ dưới lên trước ngực, chân sau bước lên phối hợp duỗi thẳng hai tay đẩy bóng đi tầm ngực đồng đội, miết các ngón tay khi bóng rời tay.',
+        cuePoints: [
+          'Hoãn xung nhịp nhàng bằng cách thu tay về khi bắt bóng',
+          'Bóng bay thẳng tầm ngực người nhận',
+        ],
       },
       {
         id: 'finish',
         label: '3. Kết thúc động tác',
         description:
-          'Sau khi bóng rời tay, hai cánh tay duỗi thẳng tự nhiên (hai bàn tay hơi xoay lòng ra ngoài), rồi thả lỏng chuẩn bị bắt nhịp tiếp theo.',
-        cuePoints: ['Ngón cái hướng xuống dưới khi kết thúc miết bóng'],
+          'Sau khi bóng rời tay, hai cánh tay duỗi thẳng tự nhiên về hướng chuyền (hai lòng bàn tay hơi xoay ra ngoài, ngón cái hướng xuống dưới), sau đó thả lỏng chuẩn bị đón bóng tiếp theo.',
+        cuePoints: ['Giữ thăng bằng sau khi bước chân phối hợp lực chuyền'],
       },
     ],
     commonErrors: [
       {
-        error: 'Tay cứng khi bắt bóng làm bóng bật ngược ra ngoài',
-        cause: 'Không co khuỷu tay hoãn xung khi bóng tiếp xúc tay',
-        fix: 'Tập bắt bóng cự li gần 2m với khẩu lệnh "Chạm – Thu về bụng"',
+        error: 'Tay cứng khi đón bóng làm bóng bật ra ngoài',
+        cause: 'Không co khuỷu tay hoãn xung khi bóng tiếp xúc hai bàn tay',
+        fix: 'Tập bắt bóng cự li gần theo cặp, chú ý thu tay kéo bóng về trước bụng ngay khi chạm bóng',
       },
       {
-        error: 'Bóng bay vòng cầu quá cao hoặc chúc xuống đất',
-        cause: 'Điểm thả bóng không ngang ngực hoặc miết tay không đều',
-        fix: 'Chuyền vào điểm đánh dấu ngang ngực trên tường ở cự li 2–3m',
+        error: 'Bóng bay quá cao hoặc chúc xuống sàn',
+        cause: 'Điểm thả bóng không ngang tầm ngực hoặc lực đẩy hai tay không đều',
+        fix: 'Tập chuyền bóng vào điểm ngang ngực trên tường hoặc theo cặp cự li 3–4m',
       },
+    ],
+    sgkDrills: [
+      'Bài tập 1 (SGK): Mô phỏng động tác dẫn bóng tại chỗ, dừng lại bắt bóng và chuyền hai tay trước ngực',
+      'Bài tập 2 (SGK): Mô phỏng động tác dẫn bóng di chuyển, dừng lại bắt bóng và chuyền hai tay trước ngực',
+      'Bài tập 3 (SGK): Dẫn bóng tại chỗ, bắt bóng và chuyền bóng bằng hai tay trước ngực theo cặp',
+      'Bài tập 4 (SGK): Dẫn bóng di chuyển, dừng lại bắt bóng và chuyền hai tay trước ngực theo cặp',
+      'Bài tập 5 (SGK): Chuyền bóng bằng hai tay trước ngực sau khi dẫn bóng tại chỗ',
+      'Bài tập 6 (SGK): Chuyền bóng bằng hai tay trước ngực sau khi dẫn bóng di chuyển',
+      'Trò chơi bổ trợ (SGK): Ai chuyền nhanh hơn (chuyền bật tường và bắt bóng trong 30 giây)',
     ],
   },
   {
@@ -1325,41 +1374,56 @@ export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
     topic: 'Chủ đề 3 · Bài 1',
     periodsRange: 'Tiết 32 – 43',
     durationSec: 7,
-    keyMetrics: ['Ngón cái tạo chữ "T"', 'Góc vươn tay 45°–60°', 'Bóng xoáy ngược'],
+    keyMetrics: ['Chân bên tay ném đứng trước', 'Góc vươn tay 45°–60°', 'Cổ tay miết tạo xoáy ngược'],
     phases: [
       {
         id: 'prep',
         label: '1. Tư thế chuẩn bị',
         description:
-          'Chân bên tay ném đứng trước, chân kia đặt ngang nửa bàn chân trước. Ngón cái chân phải – khuỷu tay – vai – ngón trỏ nằm trên cùng mặt phẳng hướng rổ.',
-        cuePoints: ['Hai tay giữ bóng thoải mái ngang thắt lưng', 'Gối hơi khuỵu sẵn sàng đạp sân'],
+          'Chân cùng bên tay ném đứng trước, chân kia đặt sau ngang khoảng nửa bàn chân, hai gối hơi khuỵu. Hai tay giữ bóng tự nhiên ngang thắt lưng, mũi chân trước – đầu gối – vai – khuỷu tay ném hướng thẳng về phía rổ.',
+        cuePoints: [
+          'Giữ bóng thoải mái bằng ngón tay và phần chai tay',
+          'Mắt hướng về mục tiêu rổ',
+        ],
       },
       {
         id: 'action',
         label: '2. Thực hiện động tác',
         description:
-          'Đưa bóng lên trên vai (cách mắt không che tầm nhìn), tay ném đỡ dưới bóng, tay phụ đặt bên cạnh tạo chữ "T". Đạp chân đẩy tay lên cao, 2/3 quãng đường thì gập cổ tay miết ngón cái – trỏ – giữa đẩy bóng đi.',
-        cuePoints: ['Lòng bàn tay không chạm bóng', 'Hình chiếu bóng nằm sát mũi bàn chân trước'],
+          'Đưa bóng lên phía trên vai bên tay ném (tay ném đỡ phía dưới bóng, tay phụ đặt bên cạnh giữ thăng bằng tạo hình chữ "T", không che tầm mắt). Phối hợp đạp thẳng hai chân và vươn tay ném lên cao chếch trước (45°–60°); khi tay gần duỗi thẳng, gập nhanh cổ tay miết các ngón cái – trỏ – giữa đẩy bóng bay theo đường vòng cung về rổ.',
+        cuePoints: [
+          'Lòng bàn tay không chạm vào bóng khi đỡ bóng trên vai',
+          'Đạp chân và vươn tay phối hợp liên tục, không ngắt quãng',
+        ],
       },
       {
         id: 'finish',
         label: '3. Kết thúc động tác',
         description:
-          'Thân người vươn cao, cánh tay ném duỗi thẳng tạo góc 45°–60° so với thân người, cổ tay gập mềm tạo độ xoáy ngược cho bóng theo trục ngang.',
-        cuePoints: ['Giữ nguyên hình tay vẫy chào rổ đến khi bóng chạm vành'],
+          'Thân người vươn thẳng (hai gót có thể hơi kiễng nhẹ, không nhảy rời sàn), cánh tay ném duỗi thẳng hướng theo rổ, cổ tay gập mềm tạo độ xoáy ngược cho bóng bay vào rổ.',
+        cuePoints: ['Giữ cổ tay gập hướng theo quỹ đạo bóng sau khi bóng rời tay'],
       },
     ],
     commonErrors: [
       {
-        error: 'Khuỷu tay ném bị bẻ ngang ra ngoài làm bóng lệch trái/phải',
-        cause: 'Trục vai – khuỷu – cổ tay không thẳng hàng với tâm rổ',
-        fix: 'Tập nằm ngửa ném bóng thẳng lên không bắt lại để cố định trục khuỷu tay',
+        error: 'Khuỷu tay ném dang ngang làm bóng bay lệch hướng rổ',
+        cause: 'Trục vai – khuỷu tay – bàn tay không thẳng hướng về phía rổ',
+        fix: 'Tập mô phỏng không bóng kiểm tra khuỷu tay ném khép hướng thẳng về rổ trước khi tập có bóng',
       },
       {
-        error: 'Bóng bay phẳng không có vòng cung',
-        cause: 'Đẩy bóng ra trước thay vì vươn lên cao 45°–60°',
-        fix: 'Ném qua một bạn đứng giơ tay cao phía trước cách 1,5m',
+        error: 'Quỹ đạo bóng bay thấp và phẳng',
+        cause: 'Đẩy bóng thẳng về phía trước thay vì vươn tay lên cao góc 45°–60°',
+        fix: 'Tập ném bóng ở cự li gần 3–4m, chú ý vươn cao cánh tay và gập cổ tay mềm khi thả bóng',
       },
+    ],
+    sgkDrills: [
+      'Bài tập 1 (SGK): Mô phỏng động tác cầm bóng ở tư thế chuẩn bị ném rổ',
+      'Bài tập 2 (SGK): Mô phỏng động tác tại chỗ ném rổ một tay trên vai (từng bước)',
+      'Bài tập 3 (SGK): Mô phỏng động tác tại chỗ ném rổ hoàn chỉnh',
+      'Bài tập 4 (SGK): Dẫn bóng và bắt bóng về tư thế chuẩn bị ném rổ',
+      'Bài tập 5 (SGK): Thực hiện động tác tại chỗ ném rổ không bóng',
+      'Bài tập 6 (SGK): Tại chỗ ném rổ có bóng theo cặp đôi và nhóm 5–6 người quanh vạch ném phạt',
+      'Trò chơi bổ trợ (SGK): Ai nhanh hơn (cặp đôi chuyền và ném rổ tại vạch ném phạt trong 30 giây)',
     ],
   },
   {
@@ -1369,42 +1433,54 @@ export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
     topic: 'Chủ đề 3 · Bài 2',
     periodsRange: 'Tiết 44 – 55',
     durationSec: 7,
-    keyMetrics: ['Dẫn 1–2 nhịp tại chỗ', 'Chân tay ném đứng trước', 'Không quá 5 giây'],
+    keyMetrics: ['Dẫn 1–2 nhịp tại chỗ', 'Chân tay ném đứng trước', 'Thực hiện trong 5 giây'],
     phases: [
       {
         id: 'prep',
         label: '1. Tư thế chuẩn bị',
         description:
-          'Đứng tương tự tư thế tại chỗ ném rổ (chân bên tay ném đứng trước), hai tay cầm bóng tự nhiên ngang thắt lưng, mắt ngắm mục tiêu rổ.',
-        cuePoints: ['Giữ trục thân ổn định trước khi nhồi bóng'],
+          'Đứng ở tư thế chuẩn bị tại chỗ ném rổ (chân cùng bên tay ném đứng trước), hai gối hơi khuỵu, hai tay giữ bóng tự nhiên ngang thắt lưng, mắt hướng về rổ.',
+        cuePoints: ['Giữ vị trí hai chân ổn định ngay từ đầu để thuận lợi chuyển sang ném rổ'],
       },
       {
         id: 'action',
         label: '2. Thực hiện động tác',
         description:
-          'Thực hiện dẫn bóng tại chỗ 1–2 lần nhịp nhàng, sau đó bắt bóng thu gọn vào tay ném và lập tức khuỵu gối – đạp chân – đưa bóng lên vai ném rổ một tay trên vai.',
-        cuePoints: ['Chuyển tiếp mượt từ bắt bóng sang nâng bóng không khựng nhịp', 'Tuân thủ luật 5 giây khi bị kèm/ném phạt'],
+          'Thực hiện dẫn bóng tại chỗ 1–2 lần nhịp nhàng, sau đó bắt thu bóng bằng hai tay đưa nhanh lên vai về tư thế ném rổ và lập tức đạp chân, vươn tay thực hiện kĩ thuật tại chỗ ném rổ một tay trên vai.',
+        cuePoints: [
+          'Chuyển tiếp liên tục từ bắt bóng sang đưa bóng lên vai ném rổ',
+          'Tuân thủ quy định luật 5 giây khi giữ bóng ném phạt/bị kèm',
+        ],
       },
       {
         id: 'finish',
         label: '3. Kết thúc động tác',
         description:
-          'Bóng rời tay có độ xoáy ngược, mắt nhìn theo quỹ đạo bóng, hai tay thả lỏng tự nhiên sẵn sàng di chuyển tranh bóng bật bảng.',
-        cuePoints: ['Giữ thăng bằng tại chỗ sau khi ném'],
+          'Bóng rời tay có độ xoáy ngược theo đường vòng cung hướng vào rổ, thân người giữ thăng bằng tại chỗ, mắt theo dõi đường bay của bóng.',
+        cuePoints: ['Giữ thăng bằng tại chỗ, không bước chân phạm luật'],
       },
     ],
     commonErrors: [
       {
-        error: 'Chân bị đổi ngược sau khi dẫn bóng làm mất trục ném rổ',
-        cause: 'Bước chân lung tung khi nhồi bóng tại chỗ',
-        fix: 'Đặt chân bên tay ném cố định ở phía trước ngay từ lúc bắt đầu dẫn bóng',
+        error: 'Chân bị di chuyển lung tung khi dẫn bóng làm mất tư thế ném rổ',
+        cause: 'Không giữ cố định chân bên tay ném ở phía trước khi nhồi bóng tại chỗ',
+        fix: 'Đứng đúng chân trước chân sau cố định, dẫn 1–2 nhịp nhẹ rồi thu bóng lên vai ném rổ ngay',
       },
+    ],
+    sgkDrills: [
+      'Bài tập 1 (SGK): Mô phỏng phối hợp dẫn bóng tại chỗ và tại chỗ ném rổ một tay trên vai',
+      'Bài tập 2 (SGK): Dẫn bóng tại chỗ 1–2 lần rồi bắt bóng ném rổ một tay trên vai',
+      'Bài tập 3 (SGK): Bắt bóng, dẫn bóng tại chỗ rồi ném rổ',
+      'Bài tập 4 (SGK): Di chuyển đến bắt bóng, dẫn bóng tại chỗ rồi ném rổ',
+      'Bài tập 5 (SGK): Dẫn bóng di chuyển, dừng lại bắt bóng và ném rổ',
+      'Bài tập 6 (SGK): Bắt bóng, dẫn bóng di chuyển 4–5m, dừng lại ném rổ',
+      'Trò chơi bổ trợ (SGK): Đội nào ghi điểm nhiều hơn',
     ],
   },
   {
     id: 'tech_layup',
     code: 'CD3-B3',
-    title: 'Phối hợp kĩ thuật di chuyển hai bước ném rổ một tay trên vai',
+    title: 'Phối hợp kĩ thuật di chuyển ném rổ bằng một tay trên vai',
     topic: 'Chủ đề 3 · Bài 3',
     periodsRange: 'Tiết 56 – 68',
     durationSec: 8,
@@ -1412,37 +1488,49 @@ export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
     phases: [
       {
         id: 'prep',
-        label: '1. Tư thế chuẩn bị & Bắt bước',
+        label: '1. Tư thế chuẩn bị & Bắt bước 1',
         description:
-          'Đang dẫn bóng hoặc di chuyển nhận bóng tiến về rổ: đạp chân trái nhảy nhẹ bắt bóng, tiếp đất bằng chân phải (với tay ném phải) với bước dài và thấp, giữ bóng ngang thắt lưng.',
-        cuePoints: ['Bắt bóng dứt khoát bằng hai tay khi bước 1 chạm sàn'],
+          'Khi đang dẫn bóng hoặc di chuyển tiến về rổ: vừa bắt bóng bằng hai tay vừa bước dài và thấp chân cùng bên tay ném (với tay ném phải thì bước 1 là chân phải), giữ bóng gọn ngang thắt lưng.',
+        cuePoints: ['Bắt bóng dứt khoát đúng nhịp bước 1 chạm sàn'],
       },
       {
         id: 'action',
-        label: '2. Thực hiện bước 2 & Bật nhảy ném rổ',
+        label: '2. Bước 2 & Bật nhảy ném rổ',
         description:
-          'Bước chân trái ngắn hơn bước phải, nhanh chóng hạ trọng tâm giậm nhảy mạnh thẳng lên cao, nâng đùi phải gần song song mặt sân. Khi lên gần điểm cao nhất, thả tay trái và miết tay phải ném rổ trực tiếp hoặc tựa bảng.',
-        cuePoints: ['Chuyển động hướng lên trên thay vì lao tới trước', 'Bóng rời tay tại điểm cao nhất'],
+          'Bước tiếp chân còn lại (chân trái) ngắn hơn bước 1, nhanh chóng hạ trọng tâm giậm nhảy mạnh bật cao thẳng lên, đồng thời nâng gối chân phải và đưa bóng lên cao. Khi lên tới điểm cao nhất, thả tay phụ và miết tay ném rổ một tay trên vai vào bảng rổ hoặc trực tiếp vào vành rổ.',
+        cuePoints: [
+          'Nhịp chân rõ ràng: Bước 1 dài (Phải) – Bước 2 ngắn (Trái) – Bật cao',
+          'Đưa bóng rời tay tại điểm cao nhất khi ở trên không',
+        ],
       },
       {
         id: 'finish',
-        label: '3. Kết thúc & Hoãn xung',
+        label: '3. Kết thúc & Tiếp đất hoãn xung',
         description:
-          'Rơi xuống gần vị trí vừa bật nhảy, hai gối khuỵu nhanh để hoãn xung, trọng lượng dồn đều trên hai chân, không lao người vào cột rổ.',
-        cuePoints: ['Tiếp đất bằng cả hai mũi bàn chân rồi chuyển xuống gót'],
+          'Tiếp đất bằng cả hai chân gần vị trí giậm nhảy, nhanh chóng khuỵu hai gối để hoãn xung giữ thăng bằng và đảm bảo an toàn khớp gối, cổ chân.',
+        cuePoints: ['Tiếp đất bằng nửa trước bàn chân rồi chuyển xuống cả bàn chân'],
       },
     ],
     commonErrors: [
       {
-        error: 'Phạm luật chạy bước (bước 3 nhịp trước khi rời tay)',
-        cause: 'Bắt bóng quá sớm hoặc không xác định được chân phải là bước 1',
-        fix: 'Tập không bóng theo khẩu lệnh "Phải (bắt) – Trái (giậm) – Ném"',
+        error: 'Phạm luật chạy bước (bước quá 2 bước khi cầm bóng)',
+        cause: 'Chưa xác định đúng chân bắt bóng (bước 1) trước khi thực hiện bước giậm nhảy',
+        fix: 'Tập chậm không bóng rồi có bóng theo nhịp đếm "Phải (bắt) – Trái (giậm) – Bật ném"',
       },
       {
-        error: 'Bật nhảy lao ngang về trước làm bóng đập bảng quá mạnh',
-        cause: 'Không dùng lực nâng đùi để biến đà ngang thành lực bật cao',
-        fix: 'Đặt vạch mốc giậm nhảy và mục tiêu bật cao chạm lưới/ô vuông bảng rổ',
+        error: 'Bật nhảy lao dài về phía trước thay vì bật lên cao',
+        cause: 'Bước 2 quá dài và thiếu động tác nâng đùi lên cao khi giậm nhảy',
+        fix: 'Rút ngắn bước 2, phối hợp nâng đùi chân bên tay ném hướng thẳng lên cao để giảm đà ngang',
       },
+    ],
+    sgkDrills: [
+      'Bài tập 1 (SGK): Mô phỏng động tác bắt bước hai bước ném rổ từ tư thế chuẩn bị',
+      'Bài tập 2 (SGK): Dẫn bóng tại chỗ và thực hiện bắt bước, bật nhảy đúng chân',
+      'Bài tập 3 (SGK): Mô phỏng dẫn bóng di chuyển thực hiện hai bước ném rổ',
+      'Bài tập 4 (SGK): Dẫn bóng tại chỗ, bắt hai bước ném rổ một tay trên vai',
+      'Bài tập 5 (SGK): Dẫn bóng di chuyển, thực hiện hai bước ném rổ một tay trên vai',
+      'Bài tập 6 (SGK): Di chuyển nhận bóng từ góc giữa sân thực hiện hai bước ném rổ',
+      'Trò chơi bổ trợ (SGK): Ai ném rổ nhanh hơn',
     ],
   },
 ];

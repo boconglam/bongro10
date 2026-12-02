@@ -111,6 +111,7 @@ export interface TechniqueGuide {
     cause: string;
     fix: string;
   }[];
+  sgkDrills?: string[];
   customVideoUrl?: string;
   customVideoLinks?: TechniqueVideoLink[];
 }
