@@ -31,8 +31,16 @@ export async function exportElementToPdf(
     throw new Error('Không tìm thấy vùng nội dung cần xuất PDF.');
   }
 
-  if (document.fonts?.ready) {
+  if (document.fonts) {
     try {
+      await Promise.allSettled([
+        document.fonts.load('400 13pt "Times New Roman"'),
+        document.fonts.load('700 13pt "Times New Roman"'),
+        document.fonts.load('400 13pt "Tinos"'),
+        document.fonts.load('700 13pt "Tinos"'),
+        document.fonts.load('italic 400 13pt "Tinos"'),
+        document.fonts.load('italic 700 13pt "Tinos"'),
+      ]);
       await document.fonts.ready;
     } catch {
       // Ignore font readiness check error
@@ -60,9 +68,12 @@ export async function exportElementToPdf(
   host.style.background = '#ffffff';
   host.style.zIndex = '-1';
   host.style.pointerEvents = 'none';
+  host.style.fontFamily = '"Times New Roman", "Tinos", Times, serif';
 
   const clone = sourceEl.cloneNode(true) as HTMLElement;
   clone.removeAttribute('id');
+  clone.setAttribute('data-pdf-export-root', 'true');
+  clone.classList.add('pdf-times-font');
   clone.querySelectorAll('.no-print').forEach((node) => node.remove());
 
   clone.style.display = 'block';
@@ -75,6 +86,8 @@ export async function exportElementToPdf(
   clone.style.boxShadow = 'none';
   clone.style.border = 'none';
   clone.style.background = '#ffffff';
+  clone.style.fontFamily = '"Times New Roman", "Tinos", Times, serif';
+  clone.style.color = '#000000';
 
   host.appendChild(clone);
   document.body.appendChild(host);
@@ -103,6 +116,16 @@ export async function exportElementToPdf(
       logging: false,
       width: contentWidthPx,
       windowWidth: contentWidthPx,
+      onclone: (clonedDoc) => {
+        const styleEl = clonedDoc.createElement('style');
+        styleEl.textContent = `
+          [data-pdf-export-root],
+          [data-pdf-export-root] * {
+            font-family: "Times New Roman", "Tinos", Times, serif !important;
+          }
+        `;
+        clonedDoc.head.appendChild(styleEl);
+      },
     });
 
     const sortedAnchors = Array.from(breakAnchorsPx)

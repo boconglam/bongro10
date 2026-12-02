@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, FileDown, Printer } from 'lucide-react';
 import { AppSection } from '../types';
+import { PWAInstallHeaderButton } from './PWAInstallPrompt';
 
 interface TopBarProps {
   activeSection: AppSection;
@@ -10,6 +11,7 @@ interface TopBarProps {
   onExportPdf: () => void;
   onDownloadPdf: () => void;
   exportingPdf?: boolean;
+  onNotify?: (msg: string, isError?: boolean) => void;
 }
 
 const NAV_ITEMS: { id: AppSection; label: string }[] = [
@@ -28,6 +30,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onExportPdf,
   onDownloadPdf,
   exportingPdf = false,
+  onNotify,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -98,7 +101,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           })}
         </nav>
 
-        <div ref={menuRef} className="relative flex items-center shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallHeaderButton onNotify={onNotify} />
+
+          <div ref={menuRef} className="relative flex items-center shrink-0">
           <button
             type="button"
             disabled={exportingPdf}
@@ -144,6 +150,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </button>
             </div>
           )}
+          </div>
         </div>
       </div>
 

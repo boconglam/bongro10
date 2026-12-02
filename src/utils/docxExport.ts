@@ -66,6 +66,74 @@ function wMultilineParagraphs(multilineText: string, opts: ParagraphOpts = {}): 
     .join('');
 }
 
+function wShapeHorizontalLine(opts: {
+  id: number;
+  name: string;
+  widthPt: number;
+  spaceBefore?: number;
+  spaceAfter?: number;
+}): string {
+  const { id, name, widthPt, spaceBefore = 0, spaceAfter = 30 } = opts;
+  const cx = Math.round(widthPt * 12700);
+  const safeName = xmlEscape(name);
+
+  return `
+    <w:p>
+      <w:pPr>
+        <w:jc w:val="center"/>
+        <w:spacing w:before="${spaceBefore}" w:after="${spaceAfter}" w:line="240" w:lineRule="auto"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>
+          <w:noProof/>
+          <w:sz w:val="8"/>
+          <w:szCs w:val="8"/>
+        </w:rPr>
+        <mc:AlternateContent>
+          <mc:Choice Requires="wps">
+            <w:drawing>
+              <wp:inline distT="0" distB="0" distL="0" distR="0">
+                <wp:extent cx="${cx}" cy="0"/>
+                <wp:effectExtent l="0" t="6350" r="0" b="6350"/>
+                <wp:docPr id="${id}" name="${safeName}"/>
+                <wp:cNvGraphicFramePr/>
+                <a:graphic>
+                  <a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+                    <wps:wsp>
+                      <wps:cNvSpPr/>
+                      <wps:spPr>
+                        <a:xfrm>
+                          <a:off x="0" y="0"/>
+                          <a:ext cx="${cx}" cy="0"/>
+                        </a:xfrm>
+                        <a:prstGeom prst="line">
+                          <a:avLst/>
+                        </a:prstGeom>
+                        <a:ln w="12700">
+                          <a:solidFill>
+                            <a:srgbClr val="000000"/>
+                          </a:solidFill>
+                        </a:ln>
+                      </wps:spPr>
+                      <wps:bodyPr/>
+                    </wps:wsp>
+                  </a:graphicData>
+                </a:graphic>
+              </wp:inline>
+            </w:drawing>
+          </mc:Choice>
+          <mc:Fallback>
+            <w:pict>
+              <v:line id="${safeName}" style="width:${widthPt}pt;height:0pt" from="0,0" to="${widthPt}pt,0" strokecolor="#000000" strokeweight="1pt"/>
+            </w:pict>
+          </mc:Fallback>
+        </mc:AlternateContent>
+      </w:r>
+    </w:p>
+  `;
+}
+
 function buildStepsTableXml(
   steps: { label: string; content: string }[]
 ): string {
@@ -198,6 +266,9 @@ function buildDocxDocumentXml(plan: LessonPlan): string {
   let bodyXml = '';
   const isPrimary = plan.educationLevel === 'tieu_hoc';
 
+  const deptUpper = (plan.departmentName || 'TỔ CHUYÊN MÔN').toUpperCase();
+  const deptLinePt = Math.max(72, Math.min(130, Math.round(deptUpper.trim().length * 5.2)));
+
   bodyXml += `
     <w:tbl>
       <w:tblPr>
@@ -219,13 +290,15 @@ function buildDocxDocumentXml(plan: LessonPlan): string {
         <w:tc>
           <w:tcPr><w:tcW w:w="4240" w:type="dxa"/></w:tcPr>
           ${wParagraph((plan.schoolName || 'TRƯỜNG ...').toUpperCase(), { bold: true, size: 23, align: 'center', spaceBefore: 0, spaceAfter: 20 })}
-          ${wParagraph((plan.departmentName || 'TỔ CHUYÊN MÔN').toUpperCase(), { bold: true, size: 23, align: 'center', spaceBefore: 0, spaceAfter: 30, underline: true })}
+          ${wParagraph(deptUpper, { bold: true, size: 23, align: 'center', spaceBefore: 0, spaceAfter: 10 })}
+          ${wShapeHorizontalLine({ id: 1, name: 'DuongKeToChuyenMon', widthPt: deptLinePt, spaceBefore: 0, spaceAfter: 40 })}
           ${wParagraph('Giáo viên: ' + (plan.teacherName || '....................'), { italic: true, size: 24, align: 'center', spaceBefore: 20, spaceAfter: 0 })}
         </w:tc>
         <w:tc>
           <w:tcPr><w:tcW w:w="5398" w:type="dxa"/></w:tcPr>
           ${wParagraph('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { bold: true, size: 22, align: 'center', spaceBefore: 0, spaceAfter: 20 })}
-          ${wParagraph('Độc lập - Tự do - Hạnh phúc', { bold: true, size: 24, align: 'center', spaceBefore: 0, spaceAfter: 0, underline: true })}
+          ${wParagraph('Độc lập - Tự do - Hạnh phúc', { bold: true, size: 24, align: 'center', spaceBefore: 0, spaceAfter: 10 })}
+          ${wShapeHorizontalLine({ id: 2, name: 'DuongKeTieuNgu', widthPt: 148, spaceBefore: 0, spaceAfter: 0 })}
         </w:tc>
       </w:tr>
     </w:tbl>
@@ -404,7 +477,15 @@ function buildDocxDocumentXml(plan: LessonPlan): string {
   }
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+      xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+      xmlns:v="urn:schemas-microsoft-com:vml"
+      xmlns:o="urn:schemas-microsoft-com:office:office"
+      mc:Ignorable="wps">
       <w:body>
         ${bodyXml}
         <w:sectPr>

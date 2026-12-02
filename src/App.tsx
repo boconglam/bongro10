@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { EvaluationAndProgress } from './components/EvaluationAndProgress';
 import { LessonEditorWorkspace } from './components/LessonEditorWorkspace';
 import { PersonalizedLearningAI } from './components/PersonalizedLearningAI';
+import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallPrompt';
 import { SharedPlanView } from './components/SharedPlanView';
 import { TeacherForum } from './components/TeacherForum';
 import { TechniqueVideoHub } from './components/TechniqueVideoHub';
@@ -509,6 +510,7 @@ export default function App() {
         onExportPdf={handleExportPdf}
         onDownloadPdf={handleDownloadPdf}
         exportingPdf={exportingPdf}
+        onNotify={notify}
       />
 
       <main className="flex-1">
@@ -576,6 +578,9 @@ export default function App() {
           />
         )}
       </main>
+
+      <PWAInstallBanner onNotify={notify} />
+      <OfflineIndicator />
 
       {toast && (
         <div
