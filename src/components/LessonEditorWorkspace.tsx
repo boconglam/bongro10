@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   AlertTriangle,
   BookOpen,
   Check,
+  ChevronDown,
   Cloud,
   CloudUpload,
   Copy,
@@ -11,6 +12,9 @@ import {
   ExternalLink,
   FileText,
   FolderOpen,
+  HardDriveDownload,
+  HardDriveUpload,
+  History,
   LogOut,
   Plus,
   RefreshCw,
@@ -44,6 +48,14 @@ import {
   saveLessonJsonToDrive,
 } from '../services/googleDrive';
 import { EducationLevel, LayoutStyle, LessonPlan } from '../types';
+import {
+  AppBackupData,
+  downloadSingleLessonJson,
+  FullBackupEnvelope,
+  inspectBackupFile,
+  loadLocalSafetySnapshot,
+  ParsedComputerBackup,
+} from '../utils/backupRestore';
 import { exportLessonPlanToDocx } from '../utils/docxExport';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { LessonPreviewSheet } from './LessonPreviewSheet';
@@ -57,6 +69,11 @@ interface LessonEditorWorkspaceProps {
   onSharePlan: (planToShare: LessonPlan) => Promise<string>;
   onOpenSharePreview: (shareId: string) => void;
   onExportPdf: () => void;
+  onExportFullBackup: () => Promise<string>;
+  onRestoreBackup: (
+    payload: FullBackupEnvelope | AppBackupData,
+    mode: 'merge' | 'replace'
+  ) => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
@@ -69,6 +86,8 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   onSharePlan,
   onOpenSharePreview,
   onExportPdf,
+  onExportFullBackup,
+  onRestoreBackup,
   onNotify,
 }) => {
   const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
@@ -79,7 +98,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   const [curriculumModalTab, setCurriculumModalTab] = useState<'outline' | 'ppct'>('outline');
   const [ppctSearch, setPpctSearch] = useState('');
   const [showRepoModal, setShowRepoModal] = useState(false);
-  const [repoTab, setRepoTab] = useState<'local' | 'drive'>('local');
+  const [repoTab, setRepoTab] = useState<'local' | 'drive' | 'backup'>('local');
   const [showAiModal, setShowAiModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
@@ -90,6 +109,17 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   const [aiNotes, setAiNotes] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
   const [savingPlan, setSavingPlan] = useState(false);
+  const [showSaveMenu, setShowSaveMenu] = useState(false);
+  const [autoDownloadBackupOnSave, setAutoDownloadBackupOnSave] = useState(false);
+  const saveMenuRef = useRef<HTMLDivElement | null>(null);
+  const backupFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Computer backup & restore states
+  const [exportingBackup, setExportingBackup] = useState(false);
+  const [restoringBackup, setRestoringBackup] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState<ParsedComputerBackup | null>(null);
+  const [restoreMode, setRestoreMode] = useState<'merge' | 'replace'>('merge');
+  const [browserSnapshot, setBrowserSnapshot] = useState<FullBackupEnvelope | null>(null);
 
   // Google Drive repository states
   const [driveUser, setDriveUser] = useState<User | null>(null);
@@ -356,15 +386,120 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
     );
   };
 
-  const handleSave = async () => {
+  useEffect(() => {
+    if (!showSaveMenu) return;
+    const handleClickOutside = (ev: MouseEvent) => {
+      if (saveMenuRef.current && !saveMenuRef.current.contains(ev.target as Node)) {
+        setShowSaveMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showSaveMenu]);
+
+  useEffect(() => {
+    if (showRepoModal && repoTab === 'backup') {
+      setBrowserSnapshot(loadLocalSafetySnapshot());
+    }
+  }, [showRepoModal, repoTab, savedPlans.length]);
+
+  const handleSave = async (forceDownloadBackup = false) => {
     try {
       setSavingPlan(true);
-      await onSavePlan(plan);
-      onNotify('Đã lưu giáo án vào Kho bài giảng trực tuyến.');
+      setShowSaveMenu(false);
+      const saved = await onSavePlan(plan);
+      if (forceDownloadBackup || autoDownloadBackupOnSave) {
+        const fileName = downloadSingleLessonJson(saved);
+        onNotify(`Đã lưu giáo án và tải file sao lưu "${fileName}" về máy tính.`);
+      } else {
+        onNotify('Đã lưu giáo án vào Kho bài giảng trực tuyến.');
+      }
     } catch (e) {
       onNotify(e instanceof Error ? e.message : 'Lỗi khi lưu giáo án.', true);
     } finally {
       setSavingPlan(false);
+    }
+  };
+
+  const handleDownloadFullBackup = async () => {
+    try {
+      setExportingBackup(true);
+      setShowSaveMenu(false);
+      const fileName = await onExportFullBackup();
+      onNotify(`Đã lưu tệp sao lưu toàn bộ dữ liệu "${fileName}" về máy tính.`);
+    } catch (e) {
+      onNotify(e instanceof Error ? e.message : 'Không thể xuất tệp sao lưu.', true);
+    } finally {
+      setExportingBackup(false);
+    }
+  };
+
+  const handleSelectBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = await inspectBackupFile(file);
+      setPendingRestore(parsed);
+      setRestoreMode('merge');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Không thể đọc tệp sao lưu.', true);
+    }
+  };
+
+  const handleConfirmSingleLessonRestore = async (alsoSaveToRepo: boolean) => {
+    if (!pendingRestore || pendingRestore.kind !== 'single-lesson') return;
+    try {
+      setRestoringBackup(true);
+      const importedPlan: LessonPlan = {
+        ...pendingRestore.plan,
+        updatedAt: new Date().toISOString(),
+      };
+      if (alsoSaveToRepo) {
+        const saved = await onSavePlan(importedPlan);
+        onChangePlan(saved);
+        onNotify(`Đã khôi phục giáo án "${saved.lessonTitle}" vào trình soạn thảo và Kho trực tuyến.`);
+      } else {
+        onChangePlan(importedPlan);
+        onNotify(`Đã mở giáo án "${importedPlan.lessonTitle}" từ tệp trên máy tính.`);
+      }
+      setPendingRestore(null);
+      setShowRepoModal(false);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Lỗi khi mở tệp giáo án.', true);
+    } finally {
+      setRestoringBackup(false);
+    }
+  };
+
+  const handleConfirmFullRestore = async () => {
+    if (!pendingRestore || pendingRestore.kind !== 'full-backup') return;
+    try {
+      setRestoringBackup(true);
+      await onRestoreBackup(pendingRestore.payload, restoreMode);
+      setPendingRestore(null);
+      onNotify(
+        restoreMode === 'replace'
+          ? 'Đã khôi phục toàn bộ dữ liệu từ tệp sao lưu trên máy tính.'
+          : 'Đã gộp và khôi phục dữ liệu thành công từ tệp sao lưu.'
+      );
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Khôi phục dữ liệu thất bại.', true);
+    } finally {
+      setRestoringBackup(false);
+    }
+  };
+
+  const handleRestoreBrowserSnapshot = async () => {
+    if (!browserSnapshot) return;
+    try {
+      setRestoringBackup(true);
+      await onRestoreBackup(browserSnapshot, 'merge');
+      onNotify('Đã khôi phục bản lưu tạm gần nhất từ trình duyệt.');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Không thể khôi phục bản lưu tạm.', true);
+    } finally {
+      setRestoringBackup(false);
     }
   };
 
@@ -691,15 +826,83 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
             <span>AI Soạn giáo án</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={savingPlan}
-            className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-          >
-            <Save className="w-3.5 h-3.5 text-orange-600" />
-            <span>{savingPlan ? 'Đang lưu...' : 'Lưu bài giảng'}</span>
-          </button>
+          <div ref={saveMenuRef} className="relative inline-flex rounded-lg">
+            <button
+              type="button"
+              onClick={() => void handleSave(false)}
+              disabled={savingPlan}
+              className="px-3 py-2 rounded-l-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <Save className="w-3.5 h-3.5 text-orange-600" />
+              <span>{savingPlan ? 'Đang lưu...' : 'Lưu bài giảng'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSaveMenu((prev) => !prev)}
+              disabled={savingPlan}
+              aria-label="Tùy chọn lưu và sao lưu về máy tính"
+              className="px-2 py-2 rounded-r-lg border border-l-0 border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center cursor-pointer transition-colors"
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+
+            {showSaveMenu && (
+              <div className="absolute left-0 top-full mt-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => void handleSave(false)}
+                  className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                  <span>Lưu vào Kho trực tuyến</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSave(true)}
+                  className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
+                >
+                  <HardDriveDownload className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Lưu &amp; Tải file giáo án về máy (.eduplan.json)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadFullBackup()}
+                  disabled={exportingBackup}
+                  className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>
+                    {exportingBackup
+                      ? 'Đang tạo tệp sao lưu...'
+                      : 'Sao lưu toàn bộ dữ liệu về máy (.json)'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSaveMenu(false);
+                    setRepoTab('backup');
+                    setShowRepoModal(true);
+                  }}
+                  className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
+                >
+                  <HardDriveUpload className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  <span>Khôi phục / Mở file sao lưu từ máy tính...</span>
+                </button>
+                <div className="mt-1 pt-1.5 px-3.5 pb-1 border-t border-slate-100">
+                  <label className="flex items-start gap-2 cursor-pointer text-[11px] text-slate-600 leading-snug">
+                    <input
+                      type="checkbox"
+                      checked={autoDownloadBackupOnSave}
+                      onChange={(e) => setAutoDownloadBackupOnSave(e.target.checked)}
+                      className="mt-0.5 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                    />
+                    <span>Tự tải file sao lưu (.eduplan.json) mỗi khi bấm Lưu</span>
+                  </label>
+                </div>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
@@ -1543,11 +1746,11 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
 
             {/* Repo Source Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-slate-100">
-              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setRepoTab('local')}
-                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
                     repoTab === 'local'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -1558,7 +1761,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setRepoTab('drive')}
-                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer transition-colors ${
                     repoTab === 'drive'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -1568,6 +1771,18 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                   <span>
                     Kho Google Drive {!needsDriveAuth ? `(${driveFiles.length})` : ''}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRepoTab('backup')}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    repoTab === 'backup'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <HardDriveDownload className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Sao lưu &amp; Khôi phục (Máy tính)</span>
                 </button>
               </div>
 
@@ -1643,6 +1858,17 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                           </button>
                           <button
                             type="button"
+                            onClick={() => {
+                              const fileName = downloadSingleLessonJson(item);
+                              onNotify(`Đã tải file sao lưu "${fileName}" về máy tính.`);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                            title="Tải file sao lưu giáo án về máy tính"
+                          >
+                            Sao lưu
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => exportLessonPlanToDocx(item)}
                             className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer"
                           >
@@ -1674,7 +1900,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                   )}
                 </div>
               </>
-            ) : (
+            ) : repoTab === 'drive' ? (
               <div className="flex-1 flex flex-col min-h-0 pt-3 space-y-3">
                 {needsDriveAuth ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-4 space-y-4 bg-slate-50 rounded-xl border border-slate-200">
@@ -1869,6 +2095,265 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                       )}
                     </div>
                   </>
+                )}
+              </div>
+            ) : (
+              <div className="flex-1 overflow-y-auto pt-4 space-y-4">
+                {/* Export Backup to Computer */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 flex flex-col justify-between space-y-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                        <Save className="w-4 h-4 text-orange-600" />
+                        <span>Lưu &amp; Tải giáo án đang soạn về máy</span>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Lưu giáo án <strong>{plan.lessonTitle}</strong> vào kho và tải xuống tệp{' '}
+                        <code className="font-mono text-[11px] bg-white px-1 py-0.5 rounded border border-slate-200">
+                          .eduplan.json
+                        </code>{' '}
+                        để lưu trữ trên máy tính.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingPlan}
+                      onClick={() => void handleSave(true)}
+                      className="w-full py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <HardDriveDownload className="w-3.5 h-3.5" />
+                      <span>{savingPlan ? 'Đang lưu...' : 'Lưu & Tải giáo án (.eduplan.json)'}</span>
+                    </button>
+                  </div>
+
+                  <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 flex flex-col justify-between space-y-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                        <Download className="w-4 h-4 text-sky-600" />
+                        <span>Sao lưu toàn bộ dữ liệu về máy tính</span>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Đóng gói toàn bộ <strong>{savedPlans.length} giáo án</strong>, tiến độ 35 tuần, hồ sơ học sinh &amp; lộ trình AI, biểu mẫu đánh giá, diễn đàn và video thành 1 tệp{' '}
+                        <code className="font-mono text-[11px] bg-white px-1 py-0.5 rounded border border-slate-200">
+                          .json
+                        </code>.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={exportingBackup}
+                      onClick={() => void handleDownloadFullBackup()}
+                      className="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <HardDriveDownload className="w-3.5 h-3.5 text-sky-400" />
+                      <span>
+                        {exportingBackup
+                          ? 'Đang đóng gói...'
+                          : 'Tải file sao lưu toàn bộ (.json)'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Auto-download setting */}
+                <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-white cursor-pointer text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={autoDownloadBackupOnSave}
+                    onChange={(e) => setAutoDownloadBackupOnSave(e.target.checked)}
+                    className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                  />
+                  <span>
+                    <strong>Tự động tải file sao lưu giáo án</strong> (.eduplan.json) về máy tính mỗi khi bấm nút &ldquo;Lưu bài giảng&rdquo;
+                  </span>
+                </label>
+
+                {/* Restore from Computer */}
+                <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                        <HardDriveUpload className="w-4 h-4 text-emerald-600" />
+                        <span>Khôi phục dữ liệu / Mở giáo án từ máy tính</span>
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Hỗ trợ cả tệp sao lưu toàn hệ thống (.json) và tệp giáo án riêng lẻ (.eduplan.json)
+                      </p>
+                    </div>
+                    <input
+                      ref={backupFileInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={handleSelectBackupFile}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => backupFileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FolderOpen className="w-3.5 h-3.5" />
+                      <span>Chọn tệp từ máy tính...</span>
+                    </button>
+                  </div>
+
+                  {pendingRestore && pendingRestore.kind === 'single-lesson' && (
+                    <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 space-y-3">
+                      <div className="space-y-1 text-xs">
+                        <p className="font-bold text-slate-900">
+                          Đã nhận diện tệp giáo án: {pendingRestore.fileName}
+                        </p>
+                        <p className="text-slate-700">
+                          <strong>Tên bài dạy:</strong> {pendingRestore.plan.lessonTitle}
+                        </p>
+                        <p className="text-slate-600">
+                          {pendingRestore.plan.subjectName} · Lớp {pendingRestore.plan.gradeLevel} · GV:{' '}
+                          {pendingRestore.plan.teacherName}
+                          {pendingRestore.plan.ppctPeriod
+                            ? ` · Tiết PPCT ${pendingRestore.plan.ppctPeriod}`
+                            : ''}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPendingRestore(null)}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          disabled={restoringBackup}
+                          onClick={() => void handleConfirmSingleLessonRestore(false)}
+                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                        >
+                          Chỉ mở vào trình soạn thảo
+                        </button>
+                        <button
+                          type="button"
+                          disabled={restoringBackup}
+                          onClick={() => void handleConfirmSingleLessonRestore(true)}
+                          className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer"
+                        >
+                          {restoringBackup ? 'Đang khôi phục...' : 'Mở & Lưu vào Kho'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {pendingRestore && pendingRestore.kind === 'full-backup' && (
+                    <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5 space-y-3">
+                      <div className="space-y-1.5 text-xs">
+                        <p className="font-bold text-slate-900">
+                          Đã nhận diện tệp sao lưu toàn hệ thống: {pendingRestore.fileName}
+                        </p>
+                        {pendingRestore.exportedAt && (
+                          <p className="text-slate-600">
+                            Thời điểm sao lưu:{' '}
+                            <strong>
+                              {new Date(pendingRestore.exportedAt).toLocaleString('vi-VN')}
+                            </strong>
+                          </p>
+                        )}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-[11px] text-slate-700">
+                          <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200 tabular-nums">
+                            Giáo án: <strong>{pendingRestore.counts.plans}</strong>
+                          </div>
+                          <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200 tabular-nums">
+                            Học sinh &amp; AI: <strong>{pendingRestore.counts.students}</strong>
+                          </div>
+                          <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200 tabular-nums">
+                            Phiếu đánh giá: <strong>{pendingRestore.counts.evaluations}</strong>
+                          </div>
+                          <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200 tabular-nums">
+                            Tiến độ tuần: <strong>{pendingRestore.counts.weeklyProgress}</strong>
+                          </div>
+                          <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200 tabular-nums">
+                            Biểu mẫu: <strong>{pendingRestore.counts.rubrics}</strong>
+                          </div>
+                          <div className="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200 tabular-nums">
+                            Bài diễn đàn: <strong>{pendingRestore.counts.forumPosts}</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5 text-xs">
+                        <label className="flex items-start gap-2 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="restoreMode"
+                            checked={restoreMode === 'merge'}
+                            onChange={() => setRestoreMode('merge')}
+                            className="mt-0.5 text-orange-600 focus:ring-orange-500"
+                          />
+                          <span>
+                            <strong>Gộp thêm vào dữ liệu hiện có (Khuyến nghị):</strong> Giữ nguyên các mục hiện tại và bổ sung/cập nhật từ tệp sao lưu.
+                          </span>
+                        </label>
+                        <label className="flex items-start gap-2 cursor-pointer text-rose-800">
+                          <input
+                            type="radio"
+                            name="restoreMode"
+                            checked={restoreMode === 'replace'}
+                            onChange={() => setRestoreMode('replace')}
+                            className="mt-0.5 text-rose-600 focus:ring-rose-500"
+                          />
+                          <span>
+                            <strong>Thay thế toàn bộ dữ liệu hiện tại:</strong> Ghi đè toàn bộ kho bài giảng và dữ liệu hiện có bằng tệp sao lưu này.
+                          </span>
+                        </label>
+                      </div>
+
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={restoringBackup}
+                          onClick={() => setPendingRestore(null)}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          disabled={restoringBackup}
+                          onClick={() => void handleConfirmFullRestore()}
+                          className={`px-3.5 py-1.5 rounded-lg text-white text-xs font-semibold cursor-pointer disabled:opacity-60 ${
+                            restoreMode === 'replace'
+                              ? 'bg-rose-600 hover:bg-rose-700'
+                              : 'bg-sky-600 hover:bg-sky-700'
+                          }`}
+                        >
+                          {restoringBackup ? 'Đang khôi phục...' : 'Xác nhận khôi phục dữ liệu'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Browser local safety snapshot */}
+                {browserSnapshot && (
+                  <div className="border border-slate-200 rounded-xl p-3.5 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5 text-xs">
+                      <p className="font-semibold text-slate-900 flex items-center gap-1.5">
+                        <History className="w-3.5 h-3.5 text-slate-600" />
+                        <span>Bản lưu tạm tự động trên trình duyệt</span>
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Cập nhật lúc {new Date(browserSnapshot.exportedAt).toLocaleString('vi-VN')} ·{' '}
+                        {browserSnapshot.data.plans.length} giáo án ·{' '}
+                        {browserSnapshot.data.students.length} hồ sơ học sinh
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={restoringBackup}
+                      onClick={() => void handleRestoreBrowserSnapshot()}
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer"
+                    >
+                      Khôi phục bản lưu tạm
+                    </button>
+                  </div>
                 )}
               </div>
             )}

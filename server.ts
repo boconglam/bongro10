@@ -393,6 +393,138 @@ async function startServer() {
     res.json(db);
   });
 
+  // Export full database backup JSON for computer download
+  app.get('/api/backup', (_req: Request, res: Response) => {
+    db = loadDb();
+    res.json({
+      format: 'eduplan-5512-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data: db,
+    });
+  });
+
+  // Restore full database or single-lesson backup from computer JSON file
+  app.post('/api/restore', (req: Request, res: Response) => {
+    try {
+      const body = req.body as {
+        payload?: unknown;
+        mode?: 'merge' | 'replace';
+      };
+      const mode: 'merge' | 'replace' = body?.mode === 'replace' ? 'replace' : 'merge';
+      const raw = body?.payload as Record<string, unknown> | undefined;
+
+      if (!raw || typeof raw !== 'object') {
+        res.status(400).json({ error: 'Tệp sao lưu không hợp lệ hoặc bị trống.' });
+        return;
+      }
+
+      // Support both wrapped { format: 'eduplan-5512-backup', data: AppDatabase } and direct AppDatabase
+      const incoming =
+        raw.data && typeof raw.data === 'object'
+          ? (raw.data as Partial<AppDatabase>)
+          : (raw as Partial<AppDatabase>);
+
+      const hasAnySection =
+        Array.isArray(incoming.plans) ||
+        Array.isArray(incoming.rubrics) ||
+        Array.isArray(incoming.evaluations) ||
+        Array.isArray(incoming.weeklyProgress) ||
+        Array.isArray(incoming.students) ||
+        Array.isArray(incoming.forumPosts) ||
+        (incoming.customVideos && typeof incoming.customVideos === 'object');
+
+      if (!hasAnySection) {
+        res.status(400).json({
+          error: 'Không nhận diện được cấu trúc dữ liệu sao lưu EduPlan 5512 trong tệp đã chọn.',
+        });
+        return;
+      }
+
+      db = loadDb();
+
+      const mergeById = <T extends { id: string }>(current: T[], added?: T[]): T[] => {
+        if (!Array.isArray(added) || added.length === 0) return current;
+        const map = new Map<string, T>();
+        current.forEach((item) => {
+          if (item && item.id) map.set(item.id, item);
+        });
+        added.forEach((item) => {
+          if (item && item.id) map.set(item.id, item);
+        });
+        return Array.from(map.values());
+      };
+
+      const mergeWeekly = (
+        current: WeeklyProgressEntry[],
+        added?: WeeklyProgressEntry[]
+      ): WeeklyProgressEntry[] => {
+        if (!Array.isArray(added) || added.length === 0) return current;
+        const map = new Map<number, WeeklyProgressEntry>();
+        current.forEach((w) => map.set(w.week, w));
+        added.forEach((w) => {
+          if (typeof w?.week === 'number') map.set(w.week, w);
+        });
+        return Array.from(map.values()).sort((a, b) => a.week - b.week);
+      };
+
+      if (mode === 'replace') {
+        const fallback = createInitialDatabase();
+        db = {
+          plans: Array.isArray(incoming.plans) ? incoming.plans : fallback.plans,
+          rubrics:
+            Array.isArray(incoming.rubrics) && incoming.rubrics.length > 0
+              ? incoming.rubrics
+              : fallback.rubrics,
+          evaluations: Array.isArray(incoming.evaluations) ? incoming.evaluations : [],
+          weeklyProgress:
+            Array.isArray(incoming.weeklyProgress) && incoming.weeklyProgress.length > 0
+              ? incoming.weeklyProgress
+              : fallback.weeklyProgress,
+          students: Array.isArray(incoming.students) ? incoming.students : [],
+          forumPosts: Array.isArray(incoming.forumPosts) ? incoming.forumPosts : [],
+          customVideos:
+            incoming.customVideos && typeof incoming.customVideos === 'object'
+              ? incoming.customVideos
+              : {},
+        };
+      } else {
+        db = {
+          plans: mergeById(db.plans, incoming.plans),
+          rubrics: mergeById(db.rubrics, incoming.rubrics),
+          evaluations: mergeById(db.evaluations, incoming.evaluations),
+          weeklyProgress: mergeWeekly(db.weeklyProgress, incoming.weeklyProgress),
+          students: mergeById(db.students, incoming.students),
+          forumPosts: mergeById(db.forumPosts, incoming.forumPosts),
+          customVideos: {
+            ...db.customVideos,
+            ...(incoming.customVideos && typeof incoming.customVideos === 'object'
+              ? incoming.customVideos
+              : {}),
+          },
+        };
+      }
+
+      saveDb(db);
+      res.json({
+        ok: true,
+        mode,
+        db,
+        summary: {
+          plans: db.plans.length,
+          rubrics: db.rubrics.length,
+          evaluations: db.evaluations.length,
+          weeklyProgress: db.weeklyProgress.length,
+          students: db.students.length,
+          forumPosts: db.forumPosts.length,
+        },
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Lỗi khi khôi phục dữ liệu.';
+      res.status(500).json({ error: msg });
+    }
+  });
+
   // Lesson Plans CRUD + Online Sharing
   app.post('/api/plans', (req: Request, res: Response) => {
     const plan = req.body as LessonPlan;

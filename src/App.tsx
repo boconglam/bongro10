@@ -16,6 +16,12 @@ import {
   StudentProfile,
   WeeklyProgressEntry,
 } from './types';
+import {
+  AppBackupData,
+  downloadFullBackupJson,
+  FullBackupEnvelope,
+  saveLocalSafetySnapshot,
+} from './utils/backupRestore';
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<AppSection>('editor');
@@ -50,6 +56,8 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  const [bootstrapped, setBootstrapped] = useState(false);
+
   // Load initial data from Express server
   useEffect(() => {
     fetch('/api/bootstrap')
@@ -67,11 +75,35 @@ export default function App() {
         if (Array.isArray(data.students)) setStudents(data.students);
         if (Array.isArray(data.forumPosts)) setForumPosts(data.forumPosts);
         if (data.customVideos) setCustomVideos(data.customVideos);
+        setBootstrapped(true);
       })
       .catch(() => {
         notify('Không thể tải dữ liệu từ máy chủ, đang dùng dữ liệu mặc định.', true);
       });
   }, [notify]);
+
+  // Keep a resilient local browser snapshot whenever workspace data changes
+  useEffect(() => {
+    if (!bootstrapped) return;
+    saveLocalSafetySnapshot({
+      plans: savedPlans,
+      rubrics,
+      evaluations,
+      weeklyProgress,
+      students,
+      forumPosts,
+      customVideos,
+    });
+  }, [
+    bootstrapped,
+    savedPlans,
+    rubrics,
+    evaluations,
+    weeklyProgress,
+    students,
+    forumPosts,
+    customVideos,
+  ]);
 
   // Load shared plan when shareIdView is active
   useEffect(() => {
@@ -143,6 +175,64 @@ export default function App() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Lỗi tạo liên kết chia sẻ.');
     return data.shareId;
+  };
+
+  const handleExportFullBackup = async (): Promise<string> => {
+    try {
+      const res = await fetch('/api/backup');
+      if (res.ok) {
+        const envelope = (await res.json()) as FullBackupEnvelope;
+        return downloadFullBackupJson(envelope);
+      }
+    } catch {
+      // Fallback to in-memory state if server request fails
+    }
+    const fallbackEnvelope: FullBackupEnvelope = {
+      format: 'eduplan-5512-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data: {
+        plans: savedPlans,
+        rubrics,
+        evaluations,
+        weeklyProgress,
+        students,
+        forumPosts,
+        customVideos,
+      },
+    };
+    return downloadFullBackupJson(fallbackEnvelope);
+  };
+
+  const handleRestoreBackup = async (
+    payload: FullBackupEnvelope | AppBackupData,
+    mode: 'merge' | 'replace'
+  ): Promise<void> => {
+    const res = await fetch('/api/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payload, mode }),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      throw new Error(result.error || 'Không thể khôi phục dữ liệu từ tệp sao lưu.');
+    }
+    const db = result.db as AppBackupData;
+    if (Array.isArray(db.plans)) {
+      setSavedPlans(db.plans);
+      if (mode === 'replace' && db.plans[0]) {
+        setCurrentPlan(db.plans[0]);
+      } else {
+        const updatedCurrent = db.plans.find((p) => p.id === currentPlan.id);
+        if (updatedCurrent) setCurrentPlan(updatedCurrent);
+      }
+    }
+    if (Array.isArray(db.rubrics)) setRubrics(db.rubrics);
+    if (Array.isArray(db.evaluations)) setEvaluations(db.evaluations);
+    if (Array.isArray(db.weeklyProgress)) setWeeklyProgress(db.weeklyProgress);
+    if (Array.isArray(db.students)) setStudents(db.students);
+    if (Array.isArray(db.forumPosts)) setForumPosts(db.forumPosts);
+    if (db.customVideos) setCustomVideos(db.customVideos);
   };
 
   const handleSaveVideoUrl = async (techId: string, url: string) => {
@@ -315,6 +405,8 @@ export default function App() {
             onSharePlan={handleSharePlan}
             onOpenSharePreview={openSharePreview}
             onExportPdf={handleExportPdf}
+            onExportFullBackup={handleExportFullBackup}
+            onRestoreBackup={handleRestoreBackup}
             onNotify={notify}
           />
         )}
