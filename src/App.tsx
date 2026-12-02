@@ -20,6 +20,7 @@ import {
   ForumPost,
   LessonPlan,
   StudentProfile,
+  TechniqueVideoLink,
   WeeklyProgressEntry,
 } from './types';
 import {
@@ -41,7 +42,42 @@ export default function App() {
   const [weeklyProgress, setWeeklyProgress] = useState<WeeklyProgressEntry[]>([]);
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [forumPosts, setForumPosts] = useState<ForumPost[]>([]);
-  const [customVideos, setCustomVideos] = useState<Record<string, string>>({});
+  const [customVideos, setCustomVideos] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem('eduplan_custom_videos');
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [techniqueLinks, setTechniqueLinks] = useState<Record<string, TechniqueVideoLink[]>>(() => {
+    try {
+      const rawLinks = localStorage.getItem('eduplan_technique_links');
+      if (rawLinks) {
+        return JSON.parse(rawLinks) as Record<string, TechniqueVideoLink[]>;
+      }
+      const rawLegacy = localStorage.getItem('eduplan_custom_videos');
+      if (rawLegacy) {
+        const legacyMap = JSON.parse(rawLegacy) as Record<string, string>;
+        const migrated: Record<string, TechniqueVideoLink[]> = {};
+        for (const [techId, url] of Object.entries(legacyMap)) {
+          if (typeof url === 'string' && url.trim()) {
+            migrated[techId] = [
+              {
+                id: `vid_legacy_${techId}`,
+                title: 'Video minh họa kỹ thuật',
+                url: url.trim(),
+              },
+            ];
+          }
+        }
+        return migrated;
+      }
+      return {};
+    } catch {
+      return {};
+    }
+  });
 
   const [shareIdView, setShareIdView] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -92,7 +128,45 @@ export default function App() {
         if (Array.isArray(data.weeklyProgress)) setWeeklyProgress(data.weeklyProgress);
         if (Array.isArray(data.students)) setStudents(data.students);
         if (Array.isArray(data.forumPosts)) setForumPosts(data.forumPosts);
-        if (data.customVideos) setCustomVideos(data.customVideos);
+        if (data.customVideos && typeof data.customVideos === 'object') {
+          setCustomVideos((prev) => {
+            const merged = { ...prev, ...data.customVideos };
+            Object.keys(merged).forEach((k) => {
+              if (!merged[k]) delete merged[k];
+            });
+            try {
+              localStorage.setItem('eduplan_custom_videos', JSON.stringify(merged));
+            } catch {
+              // Ignore storage error
+            }
+            return merged;
+          });
+        }
+        if (data.techniqueLinks && typeof data.techniqueLinks === 'object') {
+          setTechniqueLinks((prev) => {
+            const serverMap = data.techniqueLinks as Record<string, TechniqueVideoLink[]>;
+            const merged: Record<string, TechniqueVideoLink[]> = { ...prev };
+            for (const [techId, list] of Object.entries(serverMap)) {
+              if (Array.isArray(list) && list.length > 0) {
+                const existing = Array.isArray(merged[techId]) ? merged[techId] : [];
+                const byUrl = new Map<string, TechniqueVideoLink>();
+                list.forEach((item) => {
+                  if (item?.url) byUrl.set(item.url, item);
+                });
+                existing.forEach((item) => {
+                  if (item?.url && !byUrl.has(item.url)) byUrl.set(item.url, item);
+                });
+                merged[techId] = Array.from(byUrl.values());
+              }
+            }
+            try {
+              localStorage.setItem('eduplan_technique_links', JSON.stringify(merged));
+            } catch {
+              // Ignore storage error
+            }
+            return merged;
+          });
+        }
         setBootstrapped(true);
       })
       .catch(() => {
@@ -111,6 +185,7 @@ export default function App() {
       students,
       forumPosts,
       customVideos,
+      techniqueLinks,
     });
   }, [
     bootstrapped,
@@ -121,6 +196,7 @@ export default function App() {
     students,
     forumPosts,
     customVideos,
+    techniqueLinks,
   ]);
 
   // Load shared plan when shareIdView is active
@@ -217,6 +293,7 @@ export default function App() {
         students,
         forumPosts,
         customVideos,
+        techniqueLinks,
       },
     };
     return downloadFullBackupJson(fallbackEnvelope);
@@ -251,17 +328,68 @@ export default function App() {
     if (Array.isArray(db.students)) setStudents(db.students);
     if (Array.isArray(db.forumPosts)) setForumPosts(db.forumPosts);
     if (db.customVideos) setCustomVideos(db.customVideos);
+    if (db.techniqueLinks) setTechniqueLinks(db.techniqueLinks);
   };
 
-  const handleSaveVideoUrl = async (techId: string, url: string) => {
-    const res = await fetch(`/api/videos/${encodeURIComponent(techId)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Lỗi lưu video.');
-    setCustomVideos(data.customVideos || {});
+  const handleSaveTechniqueLinks = async (techId: string, links: TechniqueVideoLink[]) => {
+    const cleaned = links
+      .map((l, idx) => ({
+        id: l.id || `vid_${Date.now()}_${idx}`,
+        title: (l.title || '').trim() || `Bài tập ${idx + 1}`,
+        url: (l.url || '').trim(),
+        addedAt: l.addedAt || new Date().toISOString(),
+      }))
+      .filter((l) => Boolean(l.url));
+
+    const nextLinksMap = { ...techniqueLinks };
+    const nextLegacyMap = { ...customVideos };
+    if (cleaned.length > 0) {
+      nextLinksMap[techId] = cleaned;
+      nextLegacyMap[techId] = cleaned[0].url;
+    } else {
+      delete nextLinksMap[techId];
+      delete nextLegacyMap[techId];
+    }
+
+    setTechniqueLinks(nextLinksMap);
+    setCustomVideos(nextLegacyMap);
+    try {
+      localStorage.setItem('eduplan_technique_links', JSON.stringify(nextLinksMap));
+      localStorage.setItem('eduplan_custom_videos', JSON.stringify(nextLegacyMap));
+    } catch {
+      // Ignore storage error
+    }
+
+    try {
+      const res = await fetch(`/api/videos/${encodeURIComponent(techId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ links: cleaned }),
+      });
+      if (!res.ok) return;
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const data = await res.json();
+        if (data.techniqueLinks && typeof data.techniqueLinks === 'object') {
+          setTechniqueLinks(data.techniqueLinks);
+          try {
+            localStorage.setItem('eduplan_technique_links', JSON.stringify(data.techniqueLinks));
+          } catch {
+            // Ignore storage error
+          }
+        }
+        if (data.customVideos && typeof data.customVideos === 'object') {
+          setCustomVideos(data.customVideos);
+          try {
+            localStorage.setItem('eduplan_custom_videos', JSON.stringify(data.customVideos));
+          } catch {
+            // Ignore storage error
+          }
+        }
+      }
+    } catch {
+      // Keep local attached links when offline or server temporarily unreachable
+    }
   };
 
   const handleSaveEvaluation = async (record: Omit<EvaluationRecord, 'id'>) => {
@@ -535,8 +663,8 @@ export default function App() {
         {activeSection === 'videos' && (
           <TechniqueVideoHub
             activeGrade={activeGrade}
-            customVideos={customVideos}
-            onSaveVideoUrl={handleSaveVideoUrl}
+            techniqueLinks={techniqueLinks}
+            onSaveTechniqueLinks={handleSaveTechniqueLinks}
             onNotify={notify}
           />
         )}

@@ -1,31 +1,129 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Check,
+  ExternalLink,
   Link2,
+  ListVideo,
   Pause,
+  Pencil,
   Play,
+  Plus,
   RotateCcw,
+  Trash2,
   Video,
+  X,
 } from 'lucide-react';
 import { TECHNIQUE_GUIDES } from '../data/basketball10Curriculum';
-import { TechniqueGuide } from '../types';
+import { TechniqueGuide, TechniqueVideoLink } from '../types';
 
 interface TechniqueVideoHubProps {
   activeGrade: '10' | '11' | '12';
-  customVideos: Record<string, string>;
-  onSaveVideoUrl: (techId: string, url: string) => Promise<void>;
+  techniqueLinks: Record<string, TechniqueVideoLink[]>;
+  onSaveTechniqueLinks: (techId: string, links: TechniqueVideoLink[]) => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
-function getEmbedUrl(rawUrl: string): { kind: 'youtube' | 'mp4'; src: string } | null {
-  const url = rawUrl.trim();
+function normalizeVideoUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  if (/^(https?:\/\/|\/)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function getSourceLabel(url: string): string {
+  const normalized = normalizeVideoUrl(url).toLowerCase();
+  if (normalized.includes('youtube.com') || normalized.includes('youtu.be')) return 'YouTube';
+  if (normalized.includes('drive.google.com')) return 'Google Drive';
+  if (normalized.includes('vimeo.com')) return 'Vimeo';
+  if (/\.(mp4|webm|ogg|ogv|mov|m4v)(?:$|[?#])/i.test(normalized)) return 'Video MP4';
+  return 'Liên kết web';
+}
+
+function getEmbedUrl(
+  rawUrl: string
+): { kind: 'youtube' | 'iframe' | 'mp4' | 'external'; src: string; originalUrl: string } | null {
+  const url = normalizeVideoUrl(rawUrl);
   if (!url) return null;
-  const ytMatch = url.match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/
-  );
-  if (ytMatch && ytMatch[1]) {
-    return { kind: 'youtube', src: `https://www.youtube.com/embed/${ytMatch[1]}` };
+
+  try {
+    const parsed = new URL(url, window.location.origin);
+    const host = parsed.hostname.toLowerCase();
+
+    // YouTube (watch, shorts, live, embed, youtu.be)
+    if (
+      host.includes('youtube.com') ||
+      host.includes('youtu.be') ||
+      host.includes('youtube-nocookie.com')
+    ) {
+      let videoId = '';
+      if (host.includes('youtu.be')) {
+        videoId = parsed.pathname.split('/').filter(Boolean)[0] || '';
+      } else {
+        videoId = parsed.searchParams.get('v') || '';
+        if (!videoId) {
+          const match = parsed.pathname.match(/\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{6,})/);
+          if (match?.[1]) videoId = match[1];
+        }
+      }
+      if (videoId) {
+        return {
+          kind: 'youtube',
+          src: `https://www.youtube.com/embed/${videoId}?rel=0`,
+          originalUrl: url,
+        };
+      }
+    }
+
+    // Google Drive video preview
+    if (host.includes('drive.google.com')) {
+      const fileMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const idParam = parsed.searchParams.get('id');
+      const fileId = fileMatch?.[1] || idParam;
+      if (fileId) {
+        return {
+          kind: 'iframe',
+          src: `https://drive.google.com/file/d/${fileId}/preview`,
+          originalUrl: url,
+        };
+      }
+    }
+
+    // Vimeo
+    if (host.includes('vimeo.com')) {
+      const vimeoMatch = parsed.pathname.match(/\/(?:video\/)?(\d{5,})/);
+      if (vimeoMatch?.[1]) {
+        return {
+          kind: 'iframe',
+          src: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
+          originalUrl: url,
+        };
+      }
+    }
+
+    // Direct HTML5 video file
+    if (/\.(mp4|webm|ogg|ogv|mov|m4v)(?:$|\?)/i.test(parsed.pathname)) {
+      return { kind: 'mp4', src: url, originalUrl: url };
+    }
+  } catch {
+    // Fall through to regex/external fallback
   }
-  return { kind: 'mp4', src: url };
+
+  const fallbackYt = url.match(
+    /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/
+  );
+  if (fallbackYt?.[1]) {
+    return {
+      kind: 'youtube',
+      src: `https://www.youtube.com/embed/${fallbackYt[1]}?rel=0`,
+      originalUrl: url,
+    };
+  }
+
+  if (/\.(mp4|webm|ogg|ogv|mov|m4v)(?:$|[?#])/i.test(url)) {
+    return { kind: 'mp4', src: url, originalUrl: url };
+  }
+
+  return { kind: 'external', src: url, originalUrl: url };
 }
 
 function drawBasketball(
@@ -172,8 +270,8 @@ function drawStickAthlete(
 
 export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
   activeGrade,
-  customVideos,
-  onSaveVideoUrl,
+  techniqueLinks,
+  onSaveTechniqueLinks,
   onNotify,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(TECHNIQUE_GUIDES[0].id);
@@ -181,8 +279,14 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
   const [isPlaying, setIsPlaying] = useState(true);
   const [speed, setSpeed] = useState<0.25 | 0.5 | 1>(1);
   const [progress, setProgress] = useState(0); // 0..1
-  const [videoUrlDraft, setVideoUrlDraft] = useState('');
-  const [showUrlForm, setShowUrlForm] = useState(false);
+
+  const [activeLinkId, setActiveLinkId] = useState<string | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [editingLinkId, setEditingLinkId] = useState<string | null>(null);
+  const [linkTitleDraft, setLinkTitleDraft] = useState('');
+  const [linkUrlDraft, setLinkUrlDraft] = useState('');
+  const [savingLink, setSavingLink] = useState(false);
+  const [mp4LoadError, setMp4LoadError] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const progressRef = useRef(0);
@@ -197,12 +301,34 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
         ? currentGuide.phases[1]
         : currentGuide.phases[2];
 
+  const currentLinks = techniqueLinks[selectedId] || [];
+  const activeLink =
+    currentLinks.find((l) => l.id === activeLinkId) || currentLinks[0] || null;
+  const attachedUrl = activeLink?.url || '';
+
   useEffect(() => {
-    setVideoUrlDraft(customVideos[selectedId] || '');
+    setMp4LoadError(false);
+    setShowAddForm(false);
+    setEditingLinkId(null);
+    setLinkTitleDraft('');
+    setLinkUrlDraft('');
     progressRef.current = 0;
     setProgress(0);
-    setViewMode(customVideos[selectedId] ? 'video' : 'simulation');
-  }, [selectedId, customVideos]);
+    const list = techniqueLinks[selectedId] || [];
+    setActiveLinkId(list[0]?.id || null);
+    setViewMode(list.length > 0 ? 'video' : 'simulation');
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (currentLinks.length === 0) {
+      setActiveLinkId(null);
+      if (viewMode === 'video') setViewMode('simulation');
+      return;
+    }
+    if (!activeLinkId || !currentLinks.some((l) => l.id === activeLinkId)) {
+      setActiveLinkId(currentLinks[0].id);
+    }
+  }, [currentLinks, activeLinkId, viewMode]);
 
   useEffect(() => {
     progressRef.current = progress;
@@ -245,23 +371,101 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
     setIsPlaying(false);
   };
 
-  const handleSaveCustomVideo = async () => {
+  const openNewLinkForm = () => {
+    setEditingLinkId(null);
+    setLinkTitleDraft('');
+    setLinkUrlDraft('');
+    setShowAddForm(true);
+  };
+
+  const openEditLinkForm = (link: TechniqueVideoLink) => {
+    setEditingLinkId(link.id);
+    setLinkTitleDraft(link.title);
+    setLinkUrlDraft(link.url);
+    setShowAddForm(true);
+  };
+
+  const handleSubmitLinkForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalizedUrl = normalizeVideoUrl(linkUrlDraft);
+    if (!normalizedUrl) {
+      onNotify('Vui lòng nhập đường dẫn video hoặc liên kết bài tập.', true);
+      return;
+    }
+
     try {
-      await onSaveVideoUrl(selectedId, videoUrlDraft);
-      setShowUrlForm(false);
-      if (videoUrlDraft.trim()) {
+      setSavingLink(true);
+      setMp4LoadError(false);
+
+      if (editingLinkId) {
+        const updated = currentLinks.map((item, idx) =>
+          item.id === editingLinkId
+            ? {
+                ...item,
+                title: linkTitleDraft.trim() || `Bài tập ${idx + 1}`,
+                url: normalizedUrl,
+              }
+            : item
+        );
+        await onSaveTechniqueLinks(selectedId, updated);
+        setActiveLinkId(editingLinkId);
         setViewMode('video');
-        onNotify('Đã đính kèm liên kết video minh họa cho học sinh.');
+        onNotify('Đã cập nhật liên kết bài tập.');
       } else {
-        setViewMode('simulation');
-        onNotify('Đã gỡ liên kết video, sử dụng mô phỏng tương tác.');
+        const newId = `vid_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const newItem: TechniqueVideoLink = {
+          id: newId,
+          title: linkTitleDraft.trim() || `Bài tập ${currentLinks.length + 1}`,
+          url: normalizedUrl,
+          addedAt: new Date().toISOString(),
+        };
+        const updated = [...currentLinks, newItem];
+        await onSaveTechniqueLinks(selectedId, updated);
+        setActiveLinkId(newId);
+        setViewMode('video');
+        onNotify(`Đã thêm liên kết "${newItem.title}" (${updated.length} liên kết trong chủ đề này).`);
       }
-    } catch (e) {
-      onNotify(e instanceof Error ? e.message : 'Lỗi khi lưu liên kết video.', true);
+
+      setShowAddForm(false);
+      setEditingLinkId(null);
+      setLinkTitleDraft('');
+      setLinkUrlDraft('');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Lỗi khi lưu liên kết.', true);
+    } finally {
+      setSavingLink(false);
     }
   };
 
-  const embeddedVideo = getEmbedUrl(customVideos[selectedId] || '');
+  const handleRemoveSingleLink = async (linkId: string) => {
+    try {
+      setSavingLink(true);
+      const target = currentLinks.find((l) => l.id === linkId);
+      const updated = currentLinks.filter((l) => l.id !== linkId);
+      await onSaveTechniqueLinks(selectedId, updated);
+      if (editingLinkId === linkId) {
+        setShowAddForm(false);
+        setEditingLinkId(null);
+      }
+      if (activeLinkId === linkId) {
+        setActiveLinkId(updated[0]?.id || null);
+      }
+      if (updated.length === 0) {
+        setViewMode('simulation');
+      }
+      onNotify(
+        target
+          ? `Đã xóa liên kết "${target.title}".`
+          : 'Đã xóa liên kết bài tập.'
+      );
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Không thể xóa liên kết.', true);
+    } finally {
+      setSavingLink(false);
+    }
+  };
+
+  const embeddedVideo = getEmbedUrl(attachedUrl);
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 space-y-6">
@@ -273,27 +477,34 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
           </h1>
           <p className="text-sm text-slate-600 mt-1">
             {activeGrade === '10'
-              ? 'Minh họa trực quan 6 kỹ thuật trọng tâm Bóng rổ 10 (SGK Kết nối tri thức) với chế độ quay chậm phân tích pha động tác.'
-              : `Đang chọn Bóng rổ ${activeGrade}: sử dụng 6 mô phỏng kỹ thuật nền tảng (SGK Kết nối tri thức) để ôn tập, chỉnh lỗi và khởi động trước khi tập kỹ chiến thuật Khối ${activeGrade}.`}
+              ? 'Minh họa trực quan 7 kỹ thuật trọng tâm Bóng rổ 10 (SGK Kết nối tri thức, tách riêng Trượt ngang phòng thủ & Chạy đổi hướng ziczac tấn công), hỗ trợ thêm nhiều liên kết bài tập trong mỗi chủ đề.'
+              : `Đang chọn Bóng rổ ${activeGrade}: sử dụng 7 mô phỏng kỹ thuật nền tảng và kho liên kết bài tập tùy chỉnh để ôn tập, chỉnh lỗi trước khi tập Khối ${activeGrade}.`}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowUrlForm((v) => !v)}
-            className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            onClick={() => {
+              if (showAddForm && !editingLinkId) {
+                setShowAddForm(false);
+              } else {
+                openNewLinkForm();
+              }
+            }}
+            className="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            <Link2 className="w-3.5 h-3.5 text-orange-600" />
-            <span>{customVideos[selectedId] ? 'Đổi link video trường' : 'Đính kèm link video MP4/YouTube'}</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>Thêm link liên kết bài tập</span>
           </button>
         </div>
       </div>
 
       {/* Technique Selector Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
         {TECHNIQUE_GUIDES.map((tech) => {
           const active = tech.id === selectedId;
+          const linkCount = (techniqueLinks[tech.id] || []).length;
           return (
             <button
               key={tech.id}
@@ -311,6 +522,7 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
                 }`}
               >
                 {tech.topic} · {tech.periodsRange}
+                {linkCount > 0 ? ` · ${linkCount} link` : ''}
               </div>
               <div className="text-xs font-semibold mt-1 line-clamp-2">{tech.title}</div>
             </button>
@@ -318,186 +530,425 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
         })}
       </div>
 
-      {showUrlForm && (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center gap-3">
-          <input
-            type="url"
-            value={videoUrlDraft}
-            onChange={(e) => setVideoUrlDraft(e.target.value)}
-            placeholder="Dán URL video YouTube hoặc tệp MP4 minh họa của nhà trường..."
-            className="flex-1 min-w-[240px] rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
-          />
-          <button
-            type="button"
-            onClick={handleSaveCustomVideo}
-            className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer"
-          >
-            Lưu liên kết
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowUrlForm(false)}
-            className="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
-          >
-            Hủy
-          </button>
-        </div>
+      {showAddForm && (
+        <form
+          onSubmit={handleSubmitLinkForm}
+          className="bg-white border border-orange-200 rounded-xl p-4 space-y-3 shadow-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+              <Link2 className="w-3.5 h-3.5 text-orange-600" />
+              <span>
+                {editingLinkId
+                  ? `Chỉnh sửa liên kết trong "${currentGuide.title}"`
+                  : `Thêm liên kết bài tập mới cho "${currentGuide.title}"`}
+              </span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddForm(false);
+                setEditingLinkId(null);
+              }}
+              className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              title="Đóng"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+            <div className="md:col-span-4">
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Tên bài tập / kỹ thuật
+              </label>
+              <input
+                type="text"
+                value={linkTitleDraft}
+                onChange={(e) => setLinkTitleDraft(e.target.value)}
+                placeholder={`VD: Bài tập ${currentLinks.length + 1} - Kỹ thuật bổ trợ...`}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <div className="md:col-span-6">
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Đường dẫn video / trang bài tập
+              </label>
+              <input
+                type="text"
+                value={linkUrlDraft}
+                onChange={(e) => setLinkUrlDraft(e.target.value)}
+                placeholder="Dán link YouTube, Shorts, Google Drive, Vimeo, MP4 hoặc link web..."
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <div className="md:col-span-2 flex items-end gap-2">
+              <button
+                type="submit"
+                disabled={savingLink}
+                className="w-full px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>{savingLink ? 'Đang lưu...' : editingLinkId ? 'Cập nhật' : 'Thêm link'}</span>
+              </button>
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Mỗi chủ đề/bài có thể thêm nhiều liên kết bài tập khác nhau (YouTube, Shorts, Google Drive, Vimeo, MP4 hoặc trang tài liệu). Các link đã thêm sẽ lưu thành danh sách bên dưới khung phát.
+          </p>
+        </form>
       )}
 
       {/* Two-Zone Sandbox Layout (60% Stage / 40% Concept Deck) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Interactive Stage */}
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">{currentGuide.title}</h2>
-              <p className="text-xs text-slate-500">
-                {currentGuide.keyMetrics.join(' · ')}
-              </p>
-            </div>
-            {embeddedVideo && (
-              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('simulation')}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
-                    viewMode === 'simulation'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600'
-                  }`}
-                >
-                  Mô phỏng 2D
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('video')}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md flex items-center gap-1 cursor-pointer ${
-                    viewMode === 'video'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600'
-                  }`}
-                >
-                  <Video className="w-3 h-3" />
-                  <span>Video đính kèm</span>
-                </button>
+        {/* Left: Interactive Stage + Drill Links List */}
+        <div className="lg:col-span-7 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">{currentGuide.title}</h2>
+                <p className="text-xs text-slate-500">
+                  {currentGuide.keyMetrics.join(' · ')}
+                </p>
               </div>
-            )}
-          </div>
-
-          {viewMode === 'video' && embeddedVideo ? (
-            <div className="aspect-video bg-slate-950">
-              {embeddedVideo.kind === 'youtube' ? (
-                <iframe
-                  title={currentGuide.title}
-                  src={embeddedVideo.src}
-                  className="w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <video
-                  src={embeddedVideo.src}
-                  controls
-                  className="w-full h-full object-contain"
-                />
+              {currentLinks.length > 0 && (
+                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('simulation')}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                      viewMode === 'simulation'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    Mô phỏng 2D
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('video')}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md flex items-center gap-1 cursor-pointer ${
+                      viewMode === 'video'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    <Video className="w-3 h-3" />
+                    <span>Video bài tập ({currentLinks.length})</span>
+                  </button>
+                </div>
               )}
             </div>
-          ) : (
-            <div>
-              <div className="bg-slate-50 border-b border-slate-200">
-                <canvas
-                  ref={canvasRef}
-                  width={760}
-                  height={400}
-                  className="w-full h-auto block"
-                />
-              </div>
 
-              {/* Playback & Slow-Motion Controls */}
-              <div className="p-4 space-y-3 bg-white">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+            {viewMode === 'video' && embeddedVideo && activeLink ? (
+              <div>
+                {embeddedVideo.kind === 'youtube' || embeddedVideo.kind === 'iframe' ? (
+                  <div className="aspect-video bg-slate-950">
+                    <iframe
+                      key={activeLink.id}
+                      title={activeLink.title || currentGuide.title}
+                      src={embeddedVideo.src}
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                      allowFullScreen
+                    />
+                  </div>
+                ) : embeddedVideo.kind === 'mp4' && !mp4LoadError ? (
+                  <div className="aspect-video bg-slate-950">
+                    <video
+                      key={activeLink.id}
+                      src={embeddedVideo.src}
+                      controls
+                      playsInline
+                      onError={() => setMp4LoadError(true)}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="p-8 bg-slate-50 border-b border-slate-200 text-center space-y-3">
+                    <div className="w-11 h-11 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center mx-auto">
+                      <Link2 className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1 max-w-md mx-auto">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        {mp4LoadError
+                          ? 'Không thể phát trực tiếp tệp video trong trình duyệt'
+                          : activeLink.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 break-all">
+                        {embeddedVideo.originalUrl}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      <a
+                        href={embeddedVideo.originalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Mở liên kết bài tập trong tab mới</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode('simulation')}
+                        className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                      >
+                        Xem mô phỏng 2D
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-semibold text-slate-900 truncate max-w-[260px]">
+                      {activeLink.title}
+                    </span>
+                    <span className="text-slate-300">•</span>
+                    <a
+                      href={embeddedVideo.originalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sky-700 hover:underline font-medium inline-flex items-center gap-1 shrink-0"
+                      title={embeddedVideo.originalUrl}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span>Mở liên kết gốc</span>
+                    </a>
+                  </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setIsPlaying((p) => !p)}
-                      className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      onClick={() => openEditLinkForm(activeLink)}
+                      className="text-slate-700 hover:text-slate-900 font-semibold cursor-pointer"
                     >
-                      {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                      <span>{isPlaying ? 'Tạm dừng' : 'Phát động tác'}</span>
+                      Sửa link này
                     </button>
+                    <span className="text-slate-300">|</span>
                     <button
                       type="button"
-                      onClick={() => {
-                        progressRef.current = 0;
-                        setProgress(0);
-                      }}
-                      className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
-                      title="Xem lại từ đầu"
+                      onClick={() => void handleRemoveSingleLink(activeLink.id)}
+                      className="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      Xóa link này
                     </button>
                   </div>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="bg-slate-50 border-b border-slate-200">
+                  <canvas
+                    ref={canvasRef}
+                    width={760}
+                    height={400}
+                    className="w-full h-auto block"
+                  />
+                </div>
 
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="text-slate-500 mr-1">Tốc độ quay chậm:</span>
-                    {([0.25, 0.5, 1] as const).map((spd) => (
+                {/* Playback & Slow-Motion Controls */}
+                <div className="p-4 space-y-3 bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
                       <button
-                        key={spd}
                         type="button"
-                        onClick={() => setSpeed(spd)}
-                        className={`px-2.5 py-1 rounded-md font-mono font-semibold tabular-nums cursor-pointer ${
-                          speed === spd
-                            ? 'bg-orange-600 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        onClick={() => setIsPlaying((p) => !p)}
+                        className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                        <span>{isPlaying ? 'Tạm dừng' : 'Phát động tác'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          progressRef.current = 0;
+                          setProgress(0);
+                        }}
+                        className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
+                        title="Xem lại từ đầu"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <span className="text-slate-500 mr-1">Tốc độ quay chậm:</span>
+                      {([0.25, 0.5, 1] as const).map((spd) => (
+                        <button
+                          key={spd}
+                          type="button"
+                          onClick={() => setSpeed(spd)}
+                          className={`px-2.5 py-1 rounded-md font-mono font-semibold tabular-nums cursor-pointer ${
+                            speed === spd
+                              ? 'bg-orange-600 text-white'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          {spd}x
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Scrubber */}
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-xs text-slate-600">
+                      <span>Pha hiện tại: <strong className="text-slate-900">{currentPhase.label}</strong></span>
+                      <span className="font-mono tabular-nums">{Math.round(progress * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(progress * 100)}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) / 100;
+                        setIsPlaying(false);
+                        progressRef.current = val;
+                        setProgress(val);
+                      }}
+                      className="w-full accent-orange-600 cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Phase Jump Buttons */}
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    {currentGuide.phases.map((ph) => (
+                      <button
+                        key={ph.id}
+                        type="button"
+                        onClick={() => jumpToPhase(ph.id)}
+                        className={`px-2.5 py-2 rounded-lg border text-xs font-semibold text-left cursor-pointer transition-colors ${
+                          currentPhase.id === ph.id
+                            ? 'border-orange-500 bg-orange-50 text-orange-900'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                       >
-                        {spd}x
+                        {ph.label}
                       </button>
                     ))}
                   </div>
                 </div>
+              </div>
+            )}
+          </div>
 
-                {/* Scrubber */}
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs text-slate-600">
-                    <span>Pha hiện tại: <strong className="text-slate-900">{currentPhase.label}</strong></span>
-                    <span className="font-mono tabular-nums">{Math.round(progress * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={Math.round(progress * 100)}
-                    onChange={(e) => {
-                      const val = Number(e.target.value) / 100;
-                      setIsPlaying(false);
-                      progressRef.current = val;
-                      setProgress(val);
-                    }}
-                    className="w-full accent-orange-600 cursor-pointer"
-                  />
-                </div>
+          {/* Exercise / Video Links Playlist for Current Topic */}
+          <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <ListVideo className="w-4 h-4 text-orange-600" />
+                  <span>Danh sách liên kết bài tập kỹ thuật ({currentLinks.length})</span>
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Chủ đề: {currentGuide.topic} — Nhấp vào từng bài tập để phát hoặc mở liên kết minh họa.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openNewLinkForm}
+                className="px-3 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Thêm link</span>
+              </button>
+            </div>
 
-                {/* Phase Jump Buttons */}
-                <div className="grid grid-cols-3 gap-2 pt-1">
-                  {currentGuide.phases.map((ph) => (
-                    <button
-                      key={ph.id}
-                      type="button"
-                      onClick={() => jumpToPhase(ph.id)}
-                      className={`px-2.5 py-2 rounded-lg border text-xs font-semibold text-left cursor-pointer transition-colors ${
-                        currentPhase.id === ph.id
-                          ? 'border-orange-500 bg-orange-50 text-orange-900'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            {currentLinks.length === 0 ? (
+              <div className="p-4 rounded-lg bg-slate-50 border border-dashed border-slate-200 text-center space-y-2">
+                <p className="text-xs text-slate-600">
+                  Chưa có liên kết bài tập nào cho <strong>{currentGuide.title}</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={openNewLinkForm}
+                  className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-orange-600" />
+                  <span>Thêm liên kết bài tập đầu tiên</span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {currentLinks.map((item, idx) => {
+                  const isActiveItem = viewMode === 'video' && activeLink?.id === item.id;
+                  const sourceLabel = getSourceLabel(item.url);
+                  return (
+                    <div
+                      key={item.id}
+                      className={`flex items-center justify-between gap-2.5 p-2.5 rounded-lg border transition-colors ${
+                        isActiveItem
+                          ? 'border-orange-400 bg-orange-50/70'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
-                      {ph.label}
-                    </button>
-                  ))}
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMp4LoadError(false);
+                          setActiveLinkId(item.id);
+                          setViewMode('video');
+                        }}
+                        className="flex-1 min-w-0 text-left flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                            isActiveItem
+                              ? 'bg-orange-600 text-white'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-900 truncate">
+                              {item.title}
+                            </span>
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+                              {sourceLabel}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 truncate mt-0.5">{item.url}</p>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <a
+                          href={normalizeVideoUrl(item.url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-md text-slate-500 hover:text-sky-700 hover:bg-sky-50"
+                          title="Mở liên kết trong tab mới"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => openEditLinkForm(item)}
+                          className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                          title="Chỉnh sửa tên hoặc đường dẫn"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingLink}
+                          onClick={() => void handleRemoveSingleLink(item.id)}
+                          className="p-1.5 rounded-md text-slate-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                          title="Xóa liên kết này"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
-          )}
+            )}
+          </section>
         </div>
 
         {/* Right: Concept & Error Correction Deck */}
@@ -673,6 +1124,108 @@ function renderTechniqueCanvas(
       arm2Angle: Math.PI + 0.35,
       stride,
       label: 'Trượt ngang phòng thủ',
+    });
+  } else if (techId === 'tech_zigzag') {
+    // Attacking Zigzag change-of-direction through 3 training cones
+    const waypoints = [
+      { x: 95, y: 245, plantLabel: 'Xuất phát tăng tốc' },
+      { x: 240, y: 298, plantLabel: 'Đạp trụ chân PHẢI (rẽ lên)' },
+      { x: 425, y: 236, plantLabel: 'Đạp trụ chân TRÁI (rẽ xuống)' },
+      { x: 595, y: 296, plantLabel: 'Đạp trụ chân PHẢI (cắt rổ)' },
+      { x: 690, y: 248, plantLabel: 'Bứt tốc tấn công' },
+    ];
+
+    // Court perspective floor highlight
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(0, 220, w, floorY - 220);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 220);
+    ctx.lineTo(w, 220);
+    ctx.stroke();
+
+    // Dashed zigzag attack route
+    ctx.strokeStyle = '#0284c7';
+    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    waypoints.forEach((wp, idx) => {
+      if (idx === 0) ctx.moveTo(wp.x, wp.y + 40);
+      else ctx.lineTo(wp.x, wp.y + 40);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw 3 cones at pivot vertices (indices 1, 2, 3)
+    const cones = [
+      { x: 240, y: 344, side: 'Chân ngoài: PHẢI' },
+      { x: 425, y: 270, side: 'Chân ngoài: TRÁI' },
+      { x: 595, y: 342, side: 'Chân ngoài: PHẢI' },
+    ];
+    cones.forEach((c) => {
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.moveTo(c.x - 11, c.y);
+      ctx.lineTo(c.x + 11, c.y);
+      ctx.lineTo(c.x + 3, c.y - 24);
+      ctx.lineTo(c.x - 3, c.y - 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0369a1';
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(c.side, c.x, c.y + 15);
+    });
+
+    // Compute segmented progress across the 4 segments
+    const segCount = waypoints.length - 1;
+    const scaled = t * segCount;
+    const segIdx = Math.min(segCount - 1, Math.floor(scaled));
+    const localT = scaled - segIdx;
+    const pStart = waypoints[segIdx];
+    const pEnd = waypoints[segIdx + 1];
+
+    const hipX = pStart.x + (pEnd.x - pStart.x) * localT;
+    const hipY = pStart.y + (pEnd.y - pStart.y) * localT;
+
+    // Detect proximity to pivot points (1, 2, 3) to emphasize knee bend & plant foot
+    const distToPivot = Math.min(
+      segIdx > 0 ? localT : 1,
+      segIdx < segCount - 1 ? 1 - localT : 1
+    );
+    const isPivoting = distToPivot < 0.22;
+    const kneeBend = isPivoting ? 24 : 13;
+    const dy = pEnd.y - pStart.y;
+    const torsoLean = dy > 0 ? 0.22 : 0.16;
+
+    if (isPivoting) {
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hipX, hipY + 56, 16, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '600 11px "DM Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Góc cắt đổi hướng 45°–60° · Giữ thân thấp 2–3 bước đầu tách người kèm', 85, 202);
+
+    drawStickAthlete(ctx, {
+      hipX,
+      hipY,
+      kneeBend,
+      torsoLean,
+      armAngle: -0.2 + Math.sin(t * Math.PI * 10) * 0.45,
+      arm2Angle: 2.35 - Math.sin(t * Math.PI * 10) * 0.45,
+      stride: isPivoting ? 24 : 18 + Math.abs(Math.sin(t * Math.PI * 8)) * 10,
+      jerseyColor: '#2563eb',
+      label: isPivoting ? 'Hạ trọng tâm – Đạp trụ ngoài!' : 'Chạy ziczac bứt tốc',
     });
   } else if (techId === 'tech_dribble') {
     const xPos = 150 + t * 440;

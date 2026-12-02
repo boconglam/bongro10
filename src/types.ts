@@ -85,6 +85,13 @@ export interface PPCTPeriod {
   applicationQuestions: string[];
 }
 
+export interface TechniqueVideoLink {
+  id: string;
+  title: string;
+  url: string;
+  addedAt?: string;
+}
+
 export interface TechniqueGuide {
   id: string;
   code: string;
@@ -105,6 +112,7 @@ export interface TechniqueGuide {
     fix: string;
   }[];
   customVideoUrl?: string;
+  customVideoLinks?: TechniqueVideoLink[];
 }
 
 export interface RubricCriterion {

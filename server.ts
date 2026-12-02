@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
@@ -16,6 +17,7 @@ import type {
   ForumPost,
   LessonPlan,
   StudentProfile,
+  TechniqueVideoLink,
   WeeklyProgressEntry,
 } from './src/types.ts';
 
@@ -32,6 +34,88 @@ interface AppDatabase {
   students: StudentProfile[];
   forumPosts: ForumPost[];
   customVideos: Record<string, string>;
+  techniqueLinks: Record<string, TechniqueVideoLink[]>;
+}
+
+function sanitizeVideoLinks(rawList: unknown): TechniqueVideoLink[] {
+  if (!Array.isArray(rawList)) return [];
+  const seen = new Set<string>();
+  const cleaned: TechniqueVideoLink[] = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Partial<TechniqueVideoLink>;
+    const url = typeof obj.url === 'string' ? obj.url.trim() : '';
+    if (!url) continue;
+    const id =
+      typeof obj.id === 'string' && obj.id.trim()
+        ? obj.id.trim()
+        : `vid_${Date.now()}_${cleaned.length}`;
+    const title =
+      typeof obj.title === 'string' && obj.title.trim()
+        ? obj.title.trim()
+        : `Bài tập ${cleaned.length + 1}`;
+    const dedupKey = `${id}::${url}`;
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+    cleaned.push({
+      id,
+      title,
+      url,
+      addedAt: typeof obj.addedAt === 'string' ? obj.addedAt : new Date().toISOString(),
+    });
+  }
+  return cleaned;
+}
+
+function syncVideoMaps(db: AppDatabase): boolean {
+  let mutated = false;
+  if (!db.customVideos || typeof db.customVideos !== 'object') {
+    db.customVideos = {};
+    mutated = true;
+  }
+  if (!db.techniqueLinks || typeof db.techniqueLinks !== 'object') {
+    db.techniqueLinks = {};
+    mutated = true;
+  }
+
+  for (const [techId, rawUrl] of Object.entries(db.customVideos)) {
+    const trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+    if (!trimmed) continue;
+    const existingList = sanitizeVideoLinks(db.techniqueLinks[techId]);
+    if (!existingList.some((l) => l.url === trimmed)) {
+      db.techniqueLinks[techId] = [
+        {
+          id: `vid_legacy_${techId}`,
+          title: 'Video minh họa kỹ thuật',
+          url: trimmed,
+          addedAt: new Date().toISOString(),
+        },
+        ...existingList,
+      ];
+      mutated = true;
+    }
+  }
+
+  for (const [techId, rawList] of Object.entries(db.techniqueLinks)) {
+    const cleaned = sanitizeVideoLinks(rawList);
+    if (cleaned.length !== (Array.isArray(rawList) ? rawList.length : 0)) {
+      db.techniqueLinks[techId] = cleaned;
+      mutated = true;
+    }
+    if (cleaned.length > 0) {
+      if (db.customVideos[techId] !== cleaned[0].url) {
+        db.customVideos[techId] = cleaned[0].url;
+        mutated = true;
+      }
+    } else {
+      delete db.techniqueLinks[techId];
+      if (db.customVideos[techId]) {
+        delete db.customVideos[techId];
+      }
+    }
+  }
+
+  return mutated;
 }
 
 function createInitialDatabase(): AppDatabase {
@@ -217,9 +301,18 @@ function createInitialDatabase(): AppDatabase {
   ];
 
   const customVideos: Record<string, string> = {};
+  const techniqueLinks: Record<string, TechniqueVideoLink[]> = {};
   TECHNIQUE_GUIDES.forEach((t) => {
     if (t.customVideoUrl) {
       customVideos[t.id] = t.customVideoUrl;
+      techniqueLinks[t.id] = [
+        {
+          id: `vid_seed_${t.id}`,
+          title: 'Video minh họa kỹ thuật',
+          url: t.customVideoUrl,
+          addedAt: new Date().toISOString(),
+        },
+      ];
     }
   });
 
@@ -231,6 +324,7 @@ function createInitialDatabase(): AppDatabase {
     students,
     forumPosts,
     customVideos,
+    techniqueLinks,
   };
 }
 
@@ -359,6 +453,10 @@ function loadDb(): AppDatabase {
       });
     }
 
+    if (syncVideoMaps(parsed)) {
+      mutated = true;
+    }
+
     if (mutated) {
       fs.writeFileSync(DB_PATH, JSON.stringify(parsed, null, 2), 'utf-8');
     }
@@ -443,7 +541,8 @@ async function startServer() {
         Array.isArray(incoming.weeklyProgress) ||
         Array.isArray(incoming.students) ||
         Array.isArray(incoming.forumPosts) ||
-        (incoming.customVideos && typeof incoming.customVideos === 'object');
+        (incoming.customVideos && typeof incoming.customVideos === 'object') ||
+        (incoming.techniqueLinks && typeof incoming.techniqueLinks === 'object');
 
       if (!hasAnySection) {
         res.status(400).json({
@@ -498,8 +597,23 @@ async function startServer() {
             incoming.customVideos && typeof incoming.customVideos === 'object'
               ? incoming.customVideos
               : {},
+          techniqueLinks:
+            incoming.techniqueLinks && typeof incoming.techniqueLinks === 'object'
+              ? incoming.techniqueLinks
+              : {},
         };
       } else {
+        const mergedLinks: Record<string, TechniqueVideoLink[]> = { ...(db.techniqueLinks || {}) };
+        if (incoming.techniqueLinks && typeof incoming.techniqueLinks === 'object') {
+          for (const [techId, list] of Object.entries(incoming.techniqueLinks)) {
+            const currentList = sanitizeVideoLinks(mergedLinks[techId]);
+            const addedList = sanitizeVideoLinks(list);
+            const urlMap = new Map<string, TechniqueVideoLink>();
+            currentList.forEach((item) => urlMap.set(item.url, item));
+            addedList.forEach((item) => urlMap.set(item.url, item));
+            mergedLinks[techId] = Array.from(urlMap.values());
+          }
+        }
         db = {
           plans: mergeById(db.plans, incoming.plans),
           rubrics: mergeById(db.rubrics, incoming.rubrics),
@@ -513,9 +627,11 @@ async function startServer() {
               ? incoming.customVideos
               : {}),
           },
+          techniqueLinks: mergedLinks,
         };
       }
 
+      syncVideoMaps(db);
       saveDb(db);
       res.json({
         ok: true,
@@ -593,13 +709,53 @@ async function startServer() {
     res.json(plan);
   });
 
-  // Custom video URLs for Technique Hub
+  // Custom video/exercise links for Technique Hub (supports multiple links per topic)
   app.put('/api/videos/:techId', (req: Request, res: Response) => {
     const { techId } = req.params;
-    const { url } = req.body as { url?: string };
-    db.customVideos[techId] = (url || '').trim();
+    if (!db.customVideos || typeof db.customVideos !== 'object') {
+      db.customVideos = {};
+    }
+    if (!db.techniqueLinks || typeof db.techniqueLinks !== 'object') {
+      db.techniqueLinks = {};
+    }
+
+    if (Array.isArray(req.body?.links)) {
+      const cleaned = sanitizeVideoLinks(req.body.links);
+      if (cleaned.length > 0) {
+        db.techniqueLinks[techId] = cleaned;
+        db.customVideos[techId] = cleaned[0].url;
+      } else {
+        delete db.techniqueLinks[techId];
+        delete db.customVideos[techId];
+      }
+    } else {
+      const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+      const rawTitle =
+        typeof req.body?.title === 'string' && req.body.title.trim()
+          ? req.body.title.trim()
+          : 'Video minh họa kỹ thuật';
+      if (rawUrl) {
+        db.techniqueLinks[techId] = [
+          {
+            id: `vid_${Date.now()}`,
+            title: rawTitle,
+            url: rawUrl,
+            addedAt: new Date().toISOString(),
+          },
+        ];
+        db.customVideos[techId] = rawUrl;
+      } else {
+        delete db.techniqueLinks[techId];
+        delete db.customVideos[techId];
+      }
+    }
+
     saveDb(db);
-    res.json({ ok: true, customVideos: db.customVideos });
+    res.json({
+      ok: true,
+      customVideos: db.customVideos,
+      techniqueLinks: db.techniqueLinks,
+    });
   });
 
   // Rubrics & Evaluations
@@ -940,10 +1096,18 @@ Yêu cầu:
     }
   });
 
+  const httpServer = http.createServer(app);
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: {
+          server: httpServer,
+        },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -956,7 +1120,7 @@ Yêu cầu:
   }
 
   const PORT = Number(process.env.PORT) || 3000;
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
   });
 }

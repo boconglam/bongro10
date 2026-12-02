@@ -1139,8 +1139,8 @@ export function buildStarterPlanForGradeTrack(
 export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
   {
     id: 'tech_move',
-    code: 'CD2-B1',
-    title: 'Kĩ thuật di chuyển đổi hướng & Trượt ngang phòng thủ',
+    code: 'CD2-B1a',
+    title: 'Kĩ thuật chạy trượt ngang (Phòng thủ)',
     topic: 'Chủ đề 2 · Bài 1',
     periodsRange: 'Tiết 1 – 11',
     durationSec: 6,
@@ -1148,36 +1148,85 @@ export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
     phases: [
       {
         id: 'prep',
-        label: '1. Tư thế chuẩn bị',
+        label: '1. Tư thế chuẩn bị phòng thủ',
         description:
-          'Hai bàn chân đứng song song hoặc rộng hơn vai, đầu gối hơi khuỵu hạ thấp trọng tâm, hai tay co tự nhiên, mắt quan sát hướng di chuyển.',
-        cuePoints: ['Lưng giữ thẳng tự nhiên', 'Trọng lượng dồn đều lên nửa trước bàn chân'],
+          'Hai bàn chân đứng song song hoặc rộng hơn vai, đầu gối khuỵu hạ thấp trọng tâm, lưng thẳng tự nhiên, hai tay dang vừa phải (một tay giơ cao cản chuyền/ném, một tay hạ thấp cản dẫn bóng), mắt quan sát hông đối phương.',
+        cuePoints: ['Lưng giữ thẳng tự nhiên, không gù', 'Trọng lượng dồn đều lên nửa trước bàn chân'],
       },
       {
         id: 'action',
-        label: '2. Thực hiện động tác',
+        label: '2. Thực hiện bước trượt ngang',
         description:
-          'Khi đổi hướng: đạp mạnh chân bên hướng chạy làm trụ xoay người. Khi trượt ngang: bước chân gần hướng đi trước rồi kéo chân còn lại sát vào, không để hai chân chạm nhau hay bắt chéo.',
-        cuePoints: ['Đầu không nhấp nhô lên xuống', 'Duy trì khoảng cách hai chân tối thiểu bằng vai'],
+          'Muốn trượt sang bên nào thì bước nhanh chân phía hướng đó rộng ra trước bằng nửa trước bàn chân, đồng thời đạp mạnh chân còn lại kéo sát theo giữ nguyên độ rộng tối thiểu bằng vai. Đầu và hông giữ ngang, không để hai chân chạm nhau hay bắt chéo.',
+        cuePoints: ['Đầu không nhấp nhô lên xuống theo nhịp bước', 'Mũi chân luôn hướng thẳng về phía trước'],
       },
       {
         id: 'finish',
-        label: '3. Kết thúc động tác',
+        label: '3. Dừng thăng bằng & Chuyển hướng kèm người',
         description:
-          'Dừng thăng bằng vững vàng ở tư thế hạ trọng tâm, sẵn sàng chuyển sang dẫn bóng, chuyền bóng hoặc kèm người phòng thủ.',
-        cuePoints: ['Mắt luôn giữ tầm nhìn bao quát sân'],
+          'Dừng thăng bằng vững vàng ở tư thế hạ trọng tâm ngay khi đối phương dừng bóng hoặc đổi hướng, sẵn sàng thu hẹp khoảng cách hoặc chuyển sang trượt ngược chiều.',
+        cuePoints: ['Mắt luôn bao quát cả người cầm bóng và hướng cắt rổ'],
       },
     ],
     commonErrors: [
       {
         error: 'Nhấp nhô trọng tâm lên xuống khi trượt ngang',
         cause: 'Duỗi thẳng gối sau mỗi bước trượt',
-        fix: 'Tập trượt ngang dưới thanh xà thấp hoặc giữ gối luôn khuỵu ổn định',
+        fix: 'Tập trượt ngang dưới thanh xà/dây căng thấp hoặc giữ gối luôn khuỵu ổn định ~120°',
       },
       {
         error: 'Bắt chéo chân hoặc chụm gót khi di chuyển nhanh',
-        cause: 'Bước chân sau vượt quá chân trước',
-        fix: 'Tập trượt chậm theo vạch kẻ sân với nhịp đếm 1-2 giữ khoảng cách chân',
+        cause: 'Bước chân sau vượt quá chân trước hoặc thu chân quá hẹp',
+        fix: 'Tập trượt chậm dọc đường biên cuối sân với nhịp đếm 1–2 giữ khoảng cách hai chân tối thiểu bằng vai',
+      },
+    ],
+  },
+  {
+    id: 'tech_zigzag',
+    code: 'CD2-B1b',
+    title: 'Kĩ thuật chạy đổi hướng ziczac (Tấn công)',
+    topic: 'Chủ đề 2 · Bài 1',
+    periodsRange: 'Tiết 1 – 11',
+    durationSec: 6.5,
+    keyMetrics: ['Đặt chân ngoài làm trụ', 'Hạ trọng tâm chuyển góc', 'Bứt tốc 45°–60°'],
+    phases: [
+      {
+        id: 'prep',
+        label: '1. Tăng tốc & Giả hướng tiếp cận',
+        description:
+          'Từ tư thế chuẩn bị (hai gối khuỵu, thân trên hơi ngả về trước), chạy tăng tốc bằng nửa trước bàn chân theo đường chéo đầu tiên để kéo người phòng thủ di chuyển theo hướng giả trước khi ngoặt.',
+        cuePoints: ['Đánh tay nhịp nhàng giữ thăng bằng tốc độ', 'Mắt nhìn thẳng hướng cọc/khoảng trống tấn công'],
+      },
+      {
+        id: 'action',
+        label: '2. Đặt chân trụ ngoài – Hạ trọng tâm & Đổi hướng',
+        description:
+          'Khi tới điểm đổi hướng (cách cọc chuẩn hoặc hậu vệ ~1–1,5m), đặt mạnh bàn chân ngoài (chân đối diện hướng rẽ: rẽ trái đạp trụ chân phải, rẽ phải đạp trụ chân trái) hãm đà nhẹ và hạ thấp trọng tâm; xoay mũi bàn chân, hông và vai về hướng mới rồi đạp duỗi mạnh chân trụ để cắt góc 45°–60°.',
+        cuePoints: ['Luôn dùng chân NGOÀI làm trụ để không bị vặn xoắn hông', 'Hạ thấp hông ngay tại bước đặt trụ giúp chuyển lực tức thì'],
+      },
+      {
+        id: 'finish',
+        label: '3. Bứt tốc tách người kèm & Quan sát sân',
+        description:
+          'Giữ thân người hơi thấp và ngả về hướng mới trong 2–3 bước đầu để tăng tốc bứt phá qua hậu vệ (theo bài tập ziczac trái 3 bước – phải 3 bước), đầu ngẩng cao quan sát đồng đội và rổ để sẵn sàng nhận bóng hoặc dẫn bóng tấn công.',
+        cuePoints: ['Tạo bước đầu dài, dứt khoát ngay sau khi rời chân trụ', 'Hai tay mở sẵn tư thế hình phễu đón bóng nếu không có bóng'],
+      },
+    ],
+    commonErrors: [
+      {
+        error: 'Chạy vòng cung rộng khi đổi hướng, bị giảm tốc độ mạnh',
+        cause: 'Không hạ thấp trọng tâm và không đặt bàn chân trụ ngoài đủ chắc để hãm lực quán tính',
+        fix: 'Tập chạy ziczac qua 4–5 cọc nón cách nhau 3–4m, quy ước khuỵu gối hạ hông rõ rệt và chạm tay vào gần đỉnh cọc mỗi lần ngoặt',
+      },
+      {
+        error: 'Đặt sai chân trụ (dùng chân cùng phía hướng rẽ) gây loạng choạng',
+        cause: 'Chưa hình thành phản xạ chọn chân ngoài khi đảo hướng ở tốc độ cao',
+        fix: 'Tập chậm theo nhịp khẩu lệnh "Trái 3 bước – Đạp phải! Phải 3 bước – Đạp trái!" dọc vạch sân trước khi tăng tốc',
+      },
+      {
+        error: 'Cúi đầu nhìn cọc/vạch sân khiến mất quan sát đồng đội và hậu vệ',
+        cause: 'Thiếu tự tin ước lượng khoảng cách đặt chân trụ tại điểm ngoặt',
+        fix: 'Kết hợp bài tập chạy ziczac đọc to số ngón tay giáo viên hoặc bạn tập giơ lên ở phía cuối sân',
       },
     ],
   },

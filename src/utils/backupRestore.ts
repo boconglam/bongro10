@@ -4,6 +4,7 @@ import {
   ForumPost,
   LessonPlan,
   StudentProfile,
+  TechniqueVideoLink,
   WeeklyProgressEntry,
 } from '../types';
 
@@ -15,6 +16,7 @@ export interface AppBackupData {
   students: StudentProfile[];
   forumPosts: ForumPost[];
   customVideos: Record<string, string>;
+  techniqueLinks?: Record<string, TechniqueVideoLink[]>;
 }
 
 export interface FullBackupEnvelope {
@@ -128,7 +130,8 @@ export async function inspectBackupFile(file: File): Promise<ParsedComputerBacku
     Array.isArray(dataObj.evaluations) ||
     Array.isArray(dataObj.weeklyProgress) ||
     Array.isArray(dataObj.students) ||
-    Array.isArray(dataObj.forumPosts);
+    Array.isArray(dataObj.forumPosts) ||
+    (dataObj.techniqueLinks && typeof dataObj.techniqueLinks === 'object');
 
   if (!hasAnyCollection) {
     throw new Error(
