@@ -12,7 +12,7 @@ service cloud.firestore {
     // Global Hardened Primitives
     // =========================================================================
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
     function incoming() {
@@ -35,22 +35,144 @@ service cloud.firestore {
       return isEmailVerified() && request.auth.uid == userId;
     }
 
+    // Bootstrapped Super Admin (no DB read required; safe for list queries)
+    function isBootstrappedSuperAdmin() {
+      return isEmailVerified() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'boconglam@gmail.com';
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedSuperAdmin() || (
+        isEmailVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin'
+      );
+    }
+
+    function hasPermission(permKey) {
+      return isSuperAdmin() || (
+        isEmailVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        'permissions' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.permissions[permKey] == true
+      );
+    }
+
     function workspaceExists(userId) {
       return exists(/databases/$(database)/documents/users/$(userId)) &&
-        get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+        get(/databases/$(database)/documents/users/$(userId)).data.uid == userId;
     }
 
     // =========================================================================
     // Entity Validation Blueprints (Anti-Update-Gap)
     // =========================================================================
+    function isValidPermissions(perms) {
+      return perms is map &&
+        perms.keys().hasAll([
+          'canManageClasses', 'canManageStudents', 'canEditLessonPlans',
+          'canSyncLessonPlans', 'canManageVideos', 'canManageAssessments',
+          'canManageLearningPaths', 'canPostForum'
+        ]) &&
+        perms.keys().hasOnly([
+          'canManageClasses', 'canManageStudents', 'canEditLessonPlans',
+          'canSyncLessonPlans', 'canManageVideos', 'canManageAssessments',
+          'canManageLearningPaths', 'canPostForum'
+        ]) &&
+        perms.canManageClasses is bool &&
+        perms.canManageStudents is bool &&
+        perms.canEditLessonPlans is bool &&
+        perms.canSyncLessonPlans is bool &&
+        perms.canManageVideos is bool &&
+        perms.canManageAssessments is bool &&
+        perms.canManageLearningPaths is bool &&
+        perms.canPostForum is bool;
+    }
+
+    function isStrictStudentPermissions(perms) {
+      return isValidPermissions(perms) &&
+        perms.canManageClasses == false &&
+        perms.canManageStudents == false &&
+        perms.canEditLessonPlans == false &&
+        perms.canSyncLessonPlans == false &&
+        perms.canManageVideos == false &&
+        perms.canManageAssessments == false &&
+        perms.canManageLearningPaths == false &&
+        perms.canPostForum == true;
+    }
+
+    function isAllTruePermissions(perms) {
+      return isValidPermissions(perms) &&
+        perms.canManageClasses == true &&
+        perms.canManageStudents == true &&
+        perms.canEditLessonPlans == true &&
+        perms.canSyncLessonPlans == true &&
+        perms.canManageVideos == true &&
+        perms.canManageAssessments == true &&
+        perms.canManageLearningPaths == true &&
+        perms.canPostForum == true;
+    }
+
+    function matchesValidRoleInvite(data) {
+      return isValidId(data.claimedInviteId) &&
+        exists(/databases/$(database)/documents/roleInvites/$(data.claimedInviteId)) &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        get(/databases/$(database)/documents/roleInvites/$(data.claimedInviteId)).data.email.lower() == request.auth.token.email.lower() &&
+        get(/databases/$(database)/documents/roleInvites/$(data.claimedInviteId)).data.role == data.role &&
+        get(/databases/$(database)/documents/roleInvites/$(data.claimedInviteId)).data.permissions == data.permissions;
+    }
+
+    function isLegacyUserWorkspace(data) {
+      return !('role' in data) ||
+        !('permissions' in data) ||
+        !('claimedInviteId' in data) ||
+        !('photoURL' in data) ||
+        !('createdAt' in data) ||
+        !(data.createdAt is timestamp) ||
+        !data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'role',
+          'permissions', 'claimedInviteId', 'createdAt', 'updatedAt'
+        ]);
+    }
+
     function isValidUserWorkspace(data, userId) {
-      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL', 'role',
+          'permissions', 'claimedInviteId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'role',
+          'permissions', 'claimedInviteId', 'createdAt', 'updatedAt'
+        ]) &&
         isValidId(data.uid) &&
         data.uid == userId &&
-        data.uid == request.auth.uid &&
         data.email is string && data.email.size() <= 200 &&
         data.displayName is string && data.displayName.size() <= 120 &&
+        data.photoURL is string && data.photoURL.size() <= 500 &&
+        data.role is string && data.role.size() <= 32 &&
+        data.role in ['super_admin', 'admin', 'member', 'student'] &&
+        isValidPermissions(data.permissions) &&
+        data.claimedInviteId is string && data.claimedInviteId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoleInvite(data, inviteId) {
+      return data.keys().hasAll([
+          'id', 'email', 'role', 'permissions', 'assignedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'email', 'role', 'permissions', 'assignedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == inviteId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.role is string && data.role.size() <= 32 &&
+        data.role in ['admin', 'member', 'student'] &&
+        isValidPermissions(data.permissions) &&
+        isValidId(data.assignedBy) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -71,9 +193,9 @@ service cloud.firestore {
         act.step4 is string && act.step4.size() <= 12000;
     }
 
-    function isValidCloudLessonPlan(data, userId, planId) {
+    function isValidCloudLessonPlan(data, expectedOwnerId, planId) {
       return data.keys().hasAll([
-          'id', 'ownerId', 'shareId', 'clientCreatedAt', 'clientUpdatedAt',
+          'id', 'ownerId', 'shareId', 'visibility', 'clientCreatedAt', 'clientUpdatedAt',
           'createdAt', 'updatedAt', 'educationLevel', 'schoolName', 'departmentName',
           'teacherName', 'subjectName', 'gradeLevel', 'lessonTitle', 'ppctPeriod',
           'executionWeek', 'periodCount', 'layoutStyle', 'showDigitalAiComp',
@@ -83,7 +205,7 @@ service cloud.firestore {
           'approverName', 'approvalDate'
         ]) &&
         data.keys().hasOnly([
-          'id', 'ownerId', 'shareId', 'clientCreatedAt', 'clientUpdatedAt',
+          'id', 'ownerId', 'shareId', 'visibility', 'clientCreatedAt', 'clientUpdatedAt',
           'createdAt', 'updatedAt', 'educationLevel', 'schoolName', 'departmentName',
           'teacherName', 'subjectName', 'gradeLevel', 'lessonTitle', 'ppctPeriod',
           'executionWeek', 'periodCount', 'layoutStyle', 'showDigitalAiComp',
@@ -93,8 +215,10 @@ service cloud.firestore {
           'approverName', 'approvalDate'
         ]) &&
         isValidId(data.id) && data.id == planId &&
-        isValidId(data.ownerId) && data.ownerId == userId && data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) && data.ownerId == expectedOwnerId &&
         data.shareId is string && data.shareId.size() <= 128 &&
+        data.visibility is string && data.visibility.size() <= 32 &&
+        data.visibility in ['private', 'class'] &&
         data.clientCreatedAt is string && data.clientCreatedAt.size() <= 64 &&
         data.clientUpdatedAt is string && data.clientUpdatedAt.size() <= 64 &&
         data.createdAt is timestamp &&
@@ -130,26 +254,210 @@ service cloud.firestore {
         data.approvalDate is string && data.approvalDate.size() <= 120;
     }
 
+    function isValidSchoolClass(data, classId) {
+      return data.keys().hasAll([
+          'id', 'name', 'grade', 'schoolYear', 'teacherName', 'note',
+          'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'grade', 'schoolYear', 'teacherName', 'note',
+          'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == classId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        data.grade is string && data.grade.size() <= 8 && data.grade in ['10', '11', '12'] &&
+        data.schoolYear is string && data.schoolYear.size() <= 32 &&
+        data.teacherName is string && data.teacherName.size() <= 120 &&
+        data.note is string && data.note.size() <= 500 &&
+        data.visibility is string && data.visibility == 'school' &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSkillsMap(skills) {
+      return skills is map &&
+        skills.keys().hasAll(['footwork', 'dribbling', 'chestPass', 'setShot', 'layup']) &&
+        skills.keys().hasOnly(['footwork', 'dribbling', 'chestPass', 'setShot', 'layup']) &&
+        skills.footwork is number && skills.footwork >= 1 && skills.footwork <= 5 &&
+        skills.dribbling is number && skills.dribbling >= 1 && skills.dribbling <= 5 &&
+        skills.chestPass is number && skills.chestPass >= 1 && skills.chestPass <= 5 &&
+        skills.setShot is number && skills.setShot >= 1 && skills.setShot <= 5 &&
+        skills.layup is number && skills.layup >= 1 && skills.layup <= 5;
+    }
+
+    function isValidCloudStudent(data, studentId) {
+      return data.keys().hasAll([
+          'id', 'fullName', 'className', 'gender', 'heightCm', 'dominantHand',
+          'fitnessTier', 'skills', 'shotAccuracyPct', 'commonErrors', 'teacherGoal',
+          'customNotes', 'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'fullName', 'className', 'gender', 'heightCm', 'dominantHand',
+          'fitnessTier', 'skills', 'shotAccuracyPct', 'commonErrors', 'teacherGoal',
+          'customNotes', 'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == studentId &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
+        data.gender is string && data.gender.size() <= 16 && data.gender in ['Nam', 'Nữ'] &&
+        data.heightCm is number && data.heightCm >= 100 && data.heightCm <= 230 &&
+        data.dominantHand is string && data.dominantHand.size() <= 32 && data.dominantHand in ['Tay phải', 'Tay trái'] &&
+        data.fitnessTier is string && data.fitnessTier.size() <= 64 &&
+        data.fitnessTier in ['Tốt / Năng khiếu', 'Trung bình', 'Cần hỗ trợ thể lực', 'Điều chỉnh vận động'] &&
+        isValidSkillsMap(data.skills) &&
+        data.shotAccuracyPct is number && data.shotAccuracyPct >= 0 && data.shotAccuracyPct <= 100 &&
+        data.commonErrors is string && data.commonErrors.size() <= 1000 &&
+        data.teacherGoal is string && data.teacherGoal.size() <= 1000 &&
+        data.customNotes is string && data.customNotes.size() <= 1000 &&
+        data.visibility is string && data.visibility == 'school' &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVideoLink(link) {
+      return link is map &&
+        link.keys().hasAll(['id', 'title', 'url', 'addedAt']) &&
+        link.keys().hasOnly(['id', 'title', 'url', 'addedAt']) &&
+        isValidId(link.id) &&
+        link.title is string && link.title.size() >= 1 && link.title.size() <= 200 &&
+        link.url is string && link.url.size() >= 4 && link.url.size() <= 1000 &&
+        link.addedAt is string && link.addedAt.size() <= 64;
+    }
+
+    function isValidTechniqueLinksDoc(data, techId) {
+      return data.keys().hasAll(['techId', 'links', 'visibility', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['techId', 'links', 'visibility', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.techId) && data.techId == techId &&
+        data.links is list && data.links.size() <= 30 &&
+        (data.links.size() == 0 || isValidVideoLink(data.links[0])) &&
+        data.visibility is string && data.visibility == 'public' &&
+        isValidId(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidForumComment(cmt) {
+      return cmt is map &&
+        cmt.keys().hasAll(['id', 'authorName', 'authorSchool', 'content', 'createdAt']) &&
+        cmt.keys().hasOnly(['id', 'authorName', 'authorSchool', 'content', 'createdAt']) &&
+        isValidId(cmt.id) &&
+        cmt.authorName is string && cmt.authorName.size() >= 1 && cmt.authorName.size() <= 120 &&
+        cmt.authorSchool is string && cmt.authorSchool.size() <= 160 &&
+        cmt.content is string && cmt.content.size() >= 1 && cmt.content.size() <= 2000 &&
+        cmt.createdAt is string && cmt.createdAt.size() <= 64;
+    }
+
+    function isValidForumPost(data, postId) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'authorId', 'authorName', 'authorRole',
+          'authorSchool', 'content', 'attachedPlanId', 'attachedPlanTitle',
+          'attachedShareId', 'likes', 'comments', 'visibility', 'clientCreatedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'category', 'authorId', 'authorName', 'authorRole',
+          'authorSchool', 'content', 'attachedPlanId', 'attachedPlanTitle',
+          'attachedShareId', 'likes', 'comments', 'visibility', 'clientCreatedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == postId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.category is string && data.category.size() <= 64 &&
+        data.category in ['Phương pháp giảng dạy', 'Sửa lỗi kỹ thuật', 'Trò chơi & Tổ chức lớp', 'Chia sẻ giáo án', 'Hỏi đáp học sinh'] &&
+        isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.authorRole is string && data.authorRole.size() <= 32 &&
+        data.authorRole in ['super_admin', 'admin', 'member', 'student'] &&
+        data.authorSchool is string && data.authorSchool.size() <= 160 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 6000 &&
+        data.attachedPlanId is string && data.attachedPlanId.size() <= 128 &&
+        data.attachedPlanTitle is string && data.attachedPlanTitle.size() <= 300 &&
+        data.attachedShareId is string && data.attachedShareId.size() <= 128 &&
+        data.likes is number && data.likes >= 0 && data.likes <= 100000 &&
+        data.comments is list && data.comments.size() <= 100 &&
+        (data.comments.size() == 0 || isValidForumComment(data.comments[0])) &&
+        data.visibility is string && data.visibility == 'community' &&
+        data.clientCreatedAt is string && data.clientCreatedAt.size() <= 64 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // =========================================================================
-    // Collection: /users/{userId} (Private Teacher Workspace & PII)
+    // Collection: /users/{userId} (PII Isolated to Owner & Super Admin)
     // =========================================================================
     match /users/{userId} {
-      allow get: if isOwner(userId) && isValidId(userId);
-      allow list: if false;
+      allow get: if isEmailVerified() && isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if isBootstrappedSuperAdmin();
 
       allow create: if isOwner(userId) &&
         isValidId(userId) &&
         isValidUserWorkspace(incoming(), userId) &&
+        incoming().uid == request.auth.uid &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        incoming().email.lower() == request.auth.token.email.lower() &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
+        incoming().updatedAt == request.time && (
+          // Bootstrapped Super Admin
+          (isBootstrappedSuperAdmin() && incoming().role == 'super_admin' && isAllTruePermissions(incoming().permissions)) ||
+          // Default safe role for new users: student (no self-assigned privileges)
+          (incoming().role == 'student' && isStrictStudentPermissions(incoming().permissions) && incoming().claimedInviteId == '') ||
+          // Pre-assigned invite created by Super Admin
+          matchesValidRoleInvite(incoming())
+        );
 
-      allow update: if isOwner(userId) &&
+      allow update: if isEmailVerified() &&
         isValidId(userId) &&
         isValidUserWorkspace(incoming(), userId) &&
-        incoming().uid == existing().uid &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+        incoming().updatedAt == request.time && (
+          // Tier 0: Owner one-time migration of legacy workspace doc (missing RBAC fields, missing/non-timestamp createdAt, or extra legacy keys)
+          (
+            isOwner(userId) &&
+            isLegacyUserWorkspace(existing()) &&
+            incoming().uid == request.auth.uid &&
+            'email' in request.auth.token &&
+            request.auth.token.email is string &&
+            incoming().email.lower() == request.auth.token.email.lower() &&
+            (
+              ('createdAt' in existing() && existing().createdAt is timestamp && incoming().createdAt == existing().createdAt) ||
+              ((!('createdAt' in existing()) || !(existing().createdAt is timestamp)) && incoming().createdAt == request.time)
+            ) && (
+              (isBootstrappedSuperAdmin() && incoming().role == 'super_admin' && isAllTruePermissions(incoming().permissions)) ||
+              (incoming().role == 'student' && isStrictStudentPermissions(incoming().permissions) && incoming().claimedInviteId == '') ||
+              matchesValidRoleInvite(incoming())
+            )
+          ) ||
+          // Standard updates for migrated workspace documents
+          (
+            !isLegacyUserWorkspace(existing()) &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().createdAt == existing().createdAt && (
+              // Tier 1: Super Admin managing roles & permissions (cannot demote bootstrapped Super Admin)
+              (
+                isSuperAdmin() &&
+                (existing().email.lower() != 'boconglam@gmail.com' || (incoming().role == 'super_admin' && isAllTruePermissions(incoming().permissions))) &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['role', 'permissions', 'displayName', 'photoURL', 'claimedInviteId', 'updatedAt'])
+              ) ||
+              // Tier 2b: Owner claiming a Super-Admin-created roleInvite
+              (
+                isOwner(userId) &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['role', 'permissions', 'claimedInviteId', 'displayName', 'photoURL', 'updatedAt']) &&
+                matchesValidRoleInvite(incoming())
+              ) ||
+              // Tier 2c: Owner updating own display profile only (role & permissions strictly immutable)
+              (
+                isOwner(userId) &&
+                incoming().role == existing().role &&
+                incoming().permissions == existing().permissions &&
+                incoming().claimedInviteId == existing().claimedInviteId &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+              )
+            )
+          )
+        );
 
       allow delete: if false;
 
@@ -157,24 +465,27 @@ service cloud.firestore {
       // Subcollection: /users/{userId}/lessonPlans/{planId}
       // =======================================================================
       match /lessonPlans/{planId} {
-        allow get: if isOwner(userId) &&
+        allow get: if isEmailVerified() &&
           isValidId(userId) &&
           isValidId(planId) &&
-          existing().ownerId == request.auth.uid &&
+          (resource == null || existing().ownerId == userId) &&
+          (isOwner(userId) || isSuperAdmin()) &&
           workspaceExists(userId);
 
-        allow list: if isOwner(userId) &&
-          resource.data.ownerId == request.auth.uid;
+        allow list: if isBootstrappedSuperAdmin() ||
+          (isOwner(userId) && resource.data.ownerId == request.auth.uid);
 
-        allow create: if isOwner(userId) &&
+        allow create: if isEmailVerified() &&
           isValidId(userId) &&
           isValidId(planId) &&
           isValidCloudLessonPlan(incoming(), userId, planId) &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
+          (isOwner(userId) || isSuperAdmin()) &&
+          (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans')) &&
           workspaceExists(userId);
 
-        allow update: if isOwner(userId) &&
+        allow update: if isEmailVerified() &&
           isValidId(userId) &&
           isValidId(planId) &&
           isValidCloudLessonPlan(incoming(), userId, planId) &&
@@ -182,11 +493,9 @@ service cloud.firestore {
           incoming().ownerId == existing().ownerId &&
           incoming().clientCreatedAt == existing().clientCreatedAt &&
           incoming().createdAt == existing().createdAt &&
-          incoming().updatedAt == request.time &&
-          workspaceExists(userId) && (
-            // Action: Update Lesson Plan Content & Metadata
+          incoming().updatedAt == request.time && (
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'shareId', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
+              'shareId', 'visibility', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
               'schoolName', 'departmentName', 'teacherName', 'subjectName',
               'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
               'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
@@ -195,18 +504,238 @@ service cloud.firestore {
               'activities', 'reflectionNote', 'approverTitle', 'approverName',
               'approvalDate'
             ]) ||
-            // Action: Attach / Sync Share Link Only
             incoming().diff(existing()).affectedKeys().hasOnly([
               'shareId', 'clientUpdatedAt', 'updatedAt'
             ])
-          );
+          ) &&
+          (isOwner(userId) || isSuperAdmin()) &&
+          (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans')) &&
+          workspaceExists(userId);
 
-        allow delete: if isOwner(userId) &&
+        allow delete: if isEmailVerified() &&
           isValidId(userId) &&
           isValidId(planId) &&
-          existing().ownerId == request.auth.uid &&
+          existing().ownerId == userId &&
+          (isOwner(userId) || isSuperAdmin()) &&
+          (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans')) &&
           workspaceExists(userId);
       }
+    }
+
+    // =========================================================================
+    // Collection: /roleInvites/{inviteId} (Pre-assigned roles by Super Admin)
+    // =========================================================================
+    match /roleInvites/{inviteId} {
+      allow get: if isEmailVerified() && isValidId(inviteId) && (
+        (resource != null && 'email' in request.auth.token && request.auth.token.email is string && resource.data.email.lower() == request.auth.token.email.lower()) ||
+        isSuperAdmin()
+      );
+
+      allow list: if isBootstrappedSuperAdmin() ||
+        (isEmailVerified() && 'email' in request.auth.token && request.auth.token.email is string && resource.data.email == request.auth.token.email.lower());
+
+      allow create: if isEmailVerified() &&
+        isValidId(inviteId) &&
+        isValidRoleInvite(incoming(), inviteId) &&
+        incoming().assignedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isSuperAdmin();
+
+      allow update: if isEmailVerified() &&
+        isValidId(inviteId) &&
+        isValidRoleInvite(incoming(), inviteId) &&
+        incoming().id == existing().id &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role', 'permissions', 'assignedBy', 'updatedAt']) &&
+        isSuperAdmin();
+
+      allow delete: if isEmailVerified() && isValidId(inviteId) && isSuperAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /sharedLessons/{planId} (Readable by Students & Teachers)
+    // =========================================================================
+    match /sharedLessons/{planId} {
+      allow get: if isEmailVerified() && isValidId(planId);
+      allow list: if isEmailVerified() && resource.data.visibility == 'class';
+
+      allow create: if isEmailVerified() &&
+        isValidId(planId) &&
+        isValidCloudLessonPlan(incoming(), request.auth.uid, planId) &&
+        incoming().visibility == 'class' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans'));
+
+      allow update: if isEmailVerified() &&
+        isValidId(planId) &&
+        isValidCloudLessonPlan(incoming(), existing().ownerId, planId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().clientCreatedAt == existing().clientCreatedAt &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'shareId', 'visibility', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
+          'schoolName', 'departmentName', 'teacherName', 'subjectName',
+          'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
+          'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
+          'showSignatures', 'objKnowledge', 'objGeneralComp', 'objSpecificComp',
+          'objDigitalAiComp', 'objQualities', 'equipTeacher', 'equipStudent',
+          'activities', 'reflectionNote', 'approverTitle', 'approverName',
+          'approvalDate'
+        ]) &&
+        (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans'));
+
+      allow delete: if isEmailVerified() &&
+        isValidId(planId) &&
+        (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans'));
+    }
+
+    // =========================================================================
+    // Collection: /classes/{classId}
+    // =========================================================================
+    match /classes/{classId} {
+      allow get: if isEmailVerified() && isValidId(classId);
+      allow list: if isEmailVerified() && resource.data.visibility == 'school';
+
+      allow create: if isEmailVerified() &&
+        isValidId(classId) &&
+        isValidSchoolClass(incoming(), classId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        hasPermission('canManageClasses');
+
+      allow update: if isEmailVerified() &&
+        isValidId(classId) &&
+        isValidSchoolClass(incoming(), classId) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'grade', 'schoolYear', 'teacherName', 'note', 'updatedAt'
+        ]) &&
+        hasPermission('canManageClasses');
+
+      allow delete: if isEmailVerified() &&
+        isValidId(classId) &&
+        hasPermission('canManageClasses');
+    }
+
+    // =========================================================================
+    // Collection: /students/{studentId}
+    // =========================================================================
+    match /students/{studentId} {
+      allow get: if isEmailVerified() && isValidId(studentId);
+      allow list: if isEmailVerified() && resource.data.visibility == 'school';
+
+      allow create: if isEmailVerified() &&
+        isValidId(studentId) &&
+        isValidCloudStudent(incoming(), studentId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (hasPermission('canManageStudents') || hasPermission('canManageLearningPaths'));
+
+      allow update: if isEmailVerified() &&
+        isValidId(studentId) &&
+        isValidCloudStudent(incoming(), studentId) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'className', 'gender', 'heightCm', 'dominantHand',
+          'fitnessTier', 'skills', 'shotAccuracyPct', 'commonErrors',
+          'teacherGoal', 'customNotes', 'updatedAt'
+        ]) &&
+        (hasPermission('canManageStudents') || hasPermission('canManageLearningPaths'));
+
+      allow delete: if isEmailVerified() &&
+        isValidId(studentId) &&
+        (hasPermission('canManageStudents') || hasPermission('canManageLearningPaths'));
+    }
+
+    // =========================================================================
+    // Collection: /techniqueLinks/{techId}
+    // =========================================================================
+    match /techniqueLinks/{techId} {
+      allow get: if isEmailVerified() && isValidId(techId);
+      allow list: if isEmailVerified() && resource.data.visibility == 'public';
+
+      allow create: if isEmailVerified() &&
+        isValidId(techId) &&
+        isValidTechniqueLinksDoc(incoming(), techId) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        hasPermission('canManageVideos');
+
+      allow update: if isEmailVerified() &&
+        isValidId(techId) &&
+        isValidTechniqueLinksDoc(incoming(), techId) &&
+        incoming().techId == existing().techId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['links', 'updatedBy', 'updatedAt']) &&
+        hasPermission('canManageVideos');
+
+      allow delete: if isEmailVerified() &&
+        isValidId(techId) &&
+        hasPermission('canManageVideos');
+    }
+
+    // =========================================================================
+    // Collection: /forumPosts/{postId} (Students & Teachers Q&A)
+    // =========================================================================
+    match /forumPosts/{postId} {
+      allow get: if isEmailVerified() && isValidId(postId);
+      allow list: if isEmailVerified() && resource.data.visibility == 'community';
+
+      allow create: if isEmailVerified() &&
+        isValidId(postId) &&
+        isValidForumPost(incoming(), postId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().likes == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        hasPermission('canPostForum');
+
+      allow update: if isEmailVerified() &&
+        isValidId(postId) &&
+        isValidForumPost(incoming(), postId) &&
+        incoming().id == existing().id &&
+        incoming().authorId == existing().authorId &&
+        incoming().clientCreatedAt == existing().clientCreatedAt &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Like Post (+1)
+          (
+            incoming().likes == existing().likes + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'updatedAt'])
+          ) ||
+          // Action: Reply / Add Comment (Students & Teachers)
+          (
+            incoming().comments.size() == existing().comments.size() + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['comments', 'updatedAt']) &&
+            hasPermission('canPostForum')
+          ) ||
+          // Action: Author or Super Admin Edit
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'content', 'updatedAt']) &&
+            (existing().authorId == request.auth.uid || isSuperAdmin())
+          )
+        );
+
+      allow delete: if isEmailVerified() &&
+        isValidId(postId) &&
+        (existing().authorId == request.auth.uid || isSuperAdmin());
     }
   }
 }

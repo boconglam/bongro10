@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FileText,
   MessageSquare,
@@ -8,12 +8,15 @@ import {
   ThumbsUp,
   X,
 } from 'lucide-react';
-import { ForumPost, LessonPlan } from '../types';
+import { ROLE_LABELS } from '../services/rbac';
+import { ForumPost, LessonPlan, UserAccount } from '../types';
 
 interface TeacherForumProps {
   activeGrade: '10' | '11' | '12';
   posts: ForumPost[];
   savedPlans: LessonPlan[];
+  userAccount?: UserAccount | null;
+  canPostForum?: boolean;
   onCreatePost: (post: {
     title: string;
     category: ForumPost['category'];
@@ -35,6 +38,7 @@ interface TeacherForumProps {
 
 const CATEGORIES: ('Tất cả' | ForumPost['category'])[] = [
   'Tất cả',
+  'Hỏi đáp học sinh',
   'Phương pháp giảng dạy',
   'Sửa lỗi kỹ thuật',
   'Trò chơi & Tổ chức lớp',
@@ -45,6 +49,8 @@ export const TeacherForum: React.FC<TeacherForumProps> = ({
   activeGrade,
   posts,
   savedPlans,
+  userAccount = null,
+  canPostForum = true,
   onCreatePost,
   onLikePost,
   onAddComment,
@@ -55,16 +61,39 @@ export const TeacherForum: React.FC<TeacherForumProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showNewModal, setShowNewModal] = useState(false);
 
+  const isStudent = !userAccount || userAccount.role === 'student';
+
   const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<ForumPost['category']>('Phương pháp giảng dạy');
-  const [newAuthor, setNewAuthor] = useState('Bồ Công Lâm');
-  const [newSchool, setNewSchool] = useState('THPT Huỳnh Tấn Phát');
+  const [newCategory, setNewCategory] = useState<ForumPost['category']>(
+    isStudent ? 'Hỏi đáp học sinh' : 'Phương pháp giảng dạy'
+  );
+  const [newAuthor, setNewAuthor] = useState(userAccount?.displayName || 'Học sinh / Giáo viên');
+  const [newSchool, setNewSchool] = useState(
+    isStudent ? 'Học sinh THPT' : 'THPT Huỳnh Tấn Phát'
+  );
   const [newContent, setNewContent] = useState('');
   const [attachedPlanId, setAttachedPlanId] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
-  const [commentAuthor, setCommentAuthor] = useState('Bồ Công Lâm');
+  const [commentAuthor, setCommentAuthor] = useState(
+    userAccount?.displayName || 'Thành viên'
+  );
+
+  useEffect(() => {
+    if (userAccount) {
+      setNewAuthor(userAccount.displayName);
+      setCommentAuthor(userAccount.displayName);
+      setNewSchool(
+        userAccount.role === 'student'
+          ? 'Học sinh THPT'
+          : `${ROLE_LABELS[userAccount.role]} · THPT Huỳnh Tấn Phát`
+      );
+      if (userAccount.role === 'student') {
+        setNewCategory('Hỏi đáp học sinh');
+      }
+    }
+  }, [userAccount]);
 
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -126,21 +155,23 @@ export const TeacherForum: React.FC<TeacherForumProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 text-balance">
-            Diễn đàn trao đổi kinh nghiệm chuyên môn
+            Diễn đàn trao đổi chuyên môn & Hỏi đáp học sinh
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Chia sẻ sáng kiến tổ chức lớp học Giáo dục thể chất THPT, mẹo sửa lỗi kỹ thuật Bóng rổ {activeGrade} và đính kèm giáo án CV 5512.
+            Nơi giáo viên chia sẻ kinh nghiệm giảng dạy Bóng rổ {activeGrade} và học sinh đặt câu hỏi, trao đổi bài tập kỹ thuật.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowNewModal(true)}
-          className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Tạo chủ đề mới</span>
-        </button>
+        {canPostForum && (
+          <button
+            type="button"
+            onClick={() => setShowNewModal(true)}
+            className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{isStudent ? 'Đặt câu hỏi mới' : 'Tạo chủ đề mới'}</span>
+          </button>
+        )}
       </div>
 
       {/* Filter & Search Bar */}
@@ -250,35 +281,37 @@ export const TeacherForum: React.FC<TeacherForumProps> = ({
                   </div>
                 ))}
 
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <input
-                    type="text"
-                    value={commentAuthor}
-                    onChange={(e) => setCommentAuthor(e.target.value)}
-                    placeholder="Tên của bạn"
-                    className="w-36 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={commentDrafts[post.id] || ''}
-                    onChange={(e) =>
-                      setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
-                    }
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSendComment(post.id);
-                    }}
-                    placeholder="Chia sẻ kinh nghiệm hoặc góp ý chuyên môn..."
-                    className="flex-1 min-w-[200px] rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleSendComment(post.id)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
-                  >
-                    <Send className="w-3 h-3" />
-                    <span>Gửi</span>
-                  </button>
-                </div>
+                {canPostForum && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={commentAuthor}
+                      onChange={(e) => setCommentAuthor(e.target.value)}
+                      placeholder="Tên của bạn"
+                      className="w-36 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={commentDrafts[post.id] || ''}
+                      onChange={(e) =>
+                        setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSendComment(post.id);
+                      }}
+                      placeholder="Nhập câu trả lời hoặc góp ý..."
+                      className="flex-1 min-w-[200px] rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSendComment(post.id)}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>Gửi</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </article>
           ))
@@ -326,6 +359,7 @@ export const TeacherForum: React.FC<TeacherForumProps> = ({
                     onChange={(e) => setNewCategory(e.target.value as ForumPost['category'])}
                     className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs"
                   >
+                    <option value="Hỏi đáp học sinh">Hỏi đáp học sinh</option>
                     <option value="Phương pháp giảng dạy">Phương pháp giảng dạy</option>
                     <option value="Sửa lỗi kỹ thuật">Sửa lỗi kỹ thuật</option>
                     <option value="Trò chơi & Tổ chức lớp">Trò chơi & Tổ chức lớp</option>
@@ -334,7 +368,7 @@ export const TeacherForum: React.FC<TeacherForumProps> = ({
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Tên giáo viên
+                    Tên người đăng
                   </label>
                   <input
                     type="text"

@@ -16,6 +16,7 @@ import type {
   EvaluationRubric,
   ForumPost,
   LessonPlan,
+  SchoolClass,
   StudentProfile,
   TechniqueVideoLink,
   WeeklyProgressEntry,
@@ -28,6 +29,7 @@ const DB_PATH = path.resolve(DATA_DIR, 'app-data.json');
 
 interface AppDatabase {
   plans: LessonPlan[];
+  classes: SchoolClass[];
   rubrics: EvaluationRubric[];
   evaluations: EvaluationRecord[];
   weeklyProgress: WeeklyProgressEntry[];
@@ -316,11 +318,38 @@ function createInitialDatabase(): AppDatabase {
     }
   });
 
+  const nowIso = new Date().toISOString();
+  const classes: SchoolClass[] = [
+    {
+      id: 'cls_10a1',
+      name: '10A1',
+      grade: '10',
+      schoolYear: '2025-2026',
+      teacherName: 'Bồ Công Lâm',
+      note: 'Lớp chuyên đề Bóng rổ 10 - Sĩ số tiêu chuẩn',
+      createdBy: 'system',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'cls_10a2',
+      name: '10A2',
+      grade: '10',
+      schoolYear: '2025-2026',
+      teacherName: 'Bồ Công Lâm',
+      note: 'Lớp GDTC Bóng rổ 10',
+      createdBy: 'system',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ];
+
   return {
     plans: [plan1, plan12, plan32],
     rubrics: DEFAULT_RUBRICS,
     evaluations,
     weeklyProgress,
+    classes,
     students,
     forumPosts,
     customVideos,
@@ -451,6 +480,34 @@ function loadDb(): AppDatabase {
         }
         return updated;
       });
+    }
+
+    if (!Array.isArray(parsed.classes) || parsed.classes.length === 0) {
+      const derivedNames = Array.from(
+        new Set(
+          (Array.isArray(parsed.students) ? parsed.students : [])
+            .map((s) => (s?.className || '').trim())
+            .filter(Boolean)
+        )
+      );
+      const fallbackNames = derivedNames.length > 0 ? derivedNames : ['10A1', '10A2'];
+      const nowIso = new Date().toISOString();
+      parsed.classes = fallbackNames.map((name, idx) => {
+        const gradeMatch = name.match(/^(10|11|12)/);
+        const grade = (gradeMatch ? gradeMatch[1] : '10') as '10' | '11' | '12';
+        return {
+          id: `cls_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${idx + 1}`,
+          name,
+          grade,
+          schoolYear: '2025-2026',
+          teacherName: 'Bồ Công Lâm',
+          note: '',
+          createdBy: 'system',
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+      });
+      mutated = true;
     }
 
     if (syncVideoMaps(parsed)) {
@@ -591,6 +648,10 @@ async function startServer() {
             Array.isArray(incoming.weeklyProgress) && incoming.weeklyProgress.length > 0
               ? incoming.weeklyProgress
               : fallback.weeklyProgress,
+          classes:
+            Array.isArray(incoming.classes) && incoming.classes.length > 0
+              ? incoming.classes
+              : fallback.classes,
           students: Array.isArray(incoming.students) ? incoming.students : [],
           forumPosts: Array.isArray(incoming.forumPosts) ? incoming.forumPosts : [],
           customVideos:
@@ -619,6 +680,7 @@ async function startServer() {
           rubrics: mergeById(db.rubrics, incoming.rubrics),
           evaluations: mergeById(db.evaluations, incoming.evaluations),
           weeklyProgress: mergeWeekly(db.weeklyProgress, incoming.weeklyProgress),
+          classes: mergeById(db.classes, incoming.classes),
           students: mergeById(db.students, incoming.students),
           forumPosts: mergeById(db.forumPosts, incoming.forumPosts),
           customVideos: {
@@ -817,7 +879,41 @@ async function startServer() {
     res.json(db.weeklyProgress[idx]);
   });
 
-  // Students CRUD
+  // Classes CRUD
+  app.post('/api/classes', (req: Request, res: Response) => {
+    const cls = req.body as SchoolClass;
+    if (!cls || !cls.name) {
+      res.status(400).json({ error: 'Vui lòng nhập tên lớp học.' });
+      return;
+    }
+    if (!Array.isArray(db.classes)) db.classes = [];
+    const nowIso = new Date().toISOString();
+    const saved: SchoolClass = {
+      id: cls.id || `cls_${Date.now()}`,
+      name: cls.name.trim(),
+      grade: cls.grade || '10',
+      schoolYear: cls.schoolYear || '2025-2026',
+      teacherName: cls.teacherName || 'Bồ Công Lâm',
+      note: cls.note || '',
+      createdBy: cls.createdBy || 'local',
+      createdAt: cls.createdAt || nowIso,
+      updatedAt: nowIso,
+    };
+    const idx = db.classes.findIndex((c) => c.id === saved.id);
+    if (idx >= 0) db.classes[idx] = saved;
+    else db.classes.unshift(saved);
+    saveDb(db);
+    res.json(saved);
+  });
+
+  app.delete('/api/classes/:id', (req: Request, res: Response) => {
+    if (!Array.isArray(db.classes)) db.classes = [];
+    db.classes = db.classes.filter((c) => c.id !== req.params.id);
+    saveDb(db);
+    res.json({ ok: true });
+  });
+
+  // Students CRUD (single & bulk)
   app.post('/api/students', (req: Request, res: Response) => {
     const stu = req.body as StudentProfile;
     if (!stu || !stu.fullName) {
@@ -833,6 +929,40 @@ async function startServer() {
     else db.students.unshift(saved);
     saveDb(db);
     res.json(saved);
+  });
+
+  app.post('/api/students/bulk', (req: Request, res: Response) => {
+    const list = req.body?.students as StudentProfile[] | undefined;
+    if (!Array.isArray(list)) {
+      res.status(400).json({ error: 'Danh sách học sinh không hợp lệ.' });
+      return;
+    }
+    const savedList: StudentProfile[] = [];
+    for (const item of list) {
+      if (!item?.fullName) continue;
+      const saved: StudentProfile = {
+        ...item,
+        id: item.id || `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      };
+      const idx = db.students.findIndex((s) => s.id === saved.id);
+      if (idx >= 0) db.students[idx] = saved;
+      else db.students.unshift(saved);
+      savedList.push(saved);
+    }
+    saveDb(db);
+    res.json({ ok: true, students: savedList });
+  });
+
+  app.post('/api/students/bulk-delete', (req: Request, res: Response) => {
+    const ids = req.body?.ids as string[] | undefined;
+    if (!Array.isArray(ids)) {
+      res.status(400).json({ error: 'Danh sách mã học sinh không hợp lệ.' });
+      return;
+    }
+    const idSet = new Set(ids);
+    db.students = db.students.filter((s) => !idSet.has(s.id));
+    saveDb(db);
+    res.json({ ok: true });
   });
 
   app.delete('/api/students/:id', (req: Request, res: Response) => {

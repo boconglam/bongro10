@@ -1,286 +1,320 @@
 {
   "entities": {
+    "UserPermissions": {
+      "title": "UserPermissions",
+      "description": "Granular feature permissions assigned by Super Admin.",
+      "type": "object",
+      "properties": {
+        "canManageClasses": { "type": "boolean" },
+        "canManageStudents": { "type": "boolean" },
+        "canEditLessonPlans": { "type": "boolean" },
+        "canSyncLessonPlans": { "type": "boolean" },
+        "canManageVideos": { "type": "boolean" },
+        "canManageAssessments": { "type": "boolean" },
+        "canManageLearningPaths": { "type": "boolean" },
+        "canPostForum": { "type": "boolean" }
+      },
+      "required": [
+        "canManageClasses",
+        "canManageStudents",
+        "canEditLessonPlans",
+        "canSyncLessonPlans",
+        "canManageVideos",
+        "canManageAssessments",
+        "canManageLearningPaths",
+        "canPostForum"
+      ]
+    },
     "UserWorkspace": {
       "title": "UserWorkspace",
-      "description": "Private root workspace profile for an authenticated teacher syncing EduPlan 5512 lesson plans to the cloud.",
+      "description": "Private user account profile, role, and permissions for EduPlan 5512.",
       "type": "object",
       "properties": {
         "uid": {
           "type": "string",
-          "description": "Firebase Auth UID of the workspace owner.",
           "minLength": 1,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "pattern": "^[a-zA-Z0-9_-]+$"
         },
         "email": {
           "type": "string",
           "format": "email",
-          "description": "Verified Google account email of the workspace owner (PII isolated to owner).",
           "maxLength": 200
         },
         "displayName": {
           "type": "string",
-          "description": "Display name of the teacher.",
           "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "admin", "member", "student"],
+          "maxLength": 32
+        },
+        "permissions": {
+          "type": "object",
+          "$ref": "#/entities/UserPermissions"
+        },
+        "claimedInviteId": {
+          "type": "string",
+          "maxLength": 128
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when the cloud workspace was created."
+          "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when the cloud workspace was last synced."
+          "format": "date-time"
         }
       },
-      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+      "required": ["uid", "email", "displayName", "photoURL", "role", "permissions", "claimedInviteId", "createdAt", "updatedAt"]
+    },
+    "RoleInvite": {
+      "title": "RoleInvite",
+      "description": "Pre-assigned role and permission grant created by Super Admin for a specific user email.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "member", "student"],
+          "maxLength": 32
+        },
+        "permissions": {
+          "type": "object",
+          "$ref": "#/entities/UserPermissions"
+        },
+        "assignedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "email", "role", "permissions", "assignedBy", "createdAt", "updatedAt"]
     },
     "LessonActivity": {
       "title": "LessonActivity",
       "description": "Single teaching activity inside a CV 5512 lesson plan.",
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 300
-        },
-        "duration": {
-          "type": "number",
-          "description": "Activity duration in minutes (0 to 300)."
-        },
-        "objective": {
-          "type": "string",
-          "maxLength": 8000
-        },
-        "content": {
-          "type": "string",
-          "maxLength": 8000
-        },
-        "product": {
-          "type": "string",
-          "maxLength": 8000
-        },
-        "step1": {
-          "type": "string",
-          "maxLength": 12000
-        },
-        "step2": {
-          "type": "string",
-          "maxLength": 12000
-        },
-        "step3": {
-          "type": "string",
-          "maxLength": 12000
-        },
-        "step4": {
-          "type": "string",
-          "maxLength": 12000
-        }
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "duration": { "type": "number" },
+        "objective": { "type": "string", "maxLength": 8000 },
+        "content": { "type": "string", "maxLength": 8000 },
+        "product": { "type": "string", "maxLength": 8000 },
+        "step1": { "type": "string", "maxLength": 12000 },
+        "step2": { "type": "string", "maxLength": 12000 },
+        "step3": { "type": "string", "maxLength": 12000 },
+        "step4": { "type": "string", "maxLength": 12000 }
       },
       "required": ["id", "title", "duration", "objective", "content", "product", "step1", "step2", "step3", "step4"]
     },
     "CloudLessonPlan": {
       "title": "CloudLessonPlan",
-      "description": "CV 5512 lesson plan document owned by an authenticated teacher and synchronized across devices.",
+      "description": "CV 5512 lesson plan document synchronized across devices.",
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Lesson plan identifier matching the document ID.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ownerId": {
-          "type": "string",
-          "description": "Firebase Auth UID of the teacher who owns this lesson plan.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "shareId": {
-          "type": "string",
-          "description": "Optional online share slug (empty string when not shared).",
-          "maxLength": 128
-        },
-        "clientCreatedAt": {
-          "type": "string",
-          "description": "Client ISO-8601 creation timestamp.",
-          "maxLength": 64
-        },
-        "clientUpdatedAt": {
-          "type": "string",
-          "description": "Client ISO-8601 modification timestamp.",
-          "maxLength": 64
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when first synced to cloud."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of the latest cloud sync."
-        },
-        "educationLevel": {
-          "type": "string",
-          "enum": ["thpt", "thcs", "tieu_hoc", "tuy_chinh"],
-          "maxLength": 32
-        },
-        "schoolName": {
-          "type": "string",
-          "maxLength": 200
-        },
-        "departmentName": {
-          "type": "string",
-          "maxLength": 200
-        },
-        "teacherName": {
-          "type": "string",
-          "maxLength": 120
-        },
-        "subjectName": {
-          "type": "string",
-          "maxLength": 200
-        },
-        "gradeLevel": {
-          "type": "string",
-          "maxLength": 32
-        },
-        "lessonTitle": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 300
-        },
-        "ppctPeriod": {
-          "type": "number",
-          "description": "PPCT period number (0 if not bound to a specific period)."
-        },
-        "executionWeek": {
-          "type": "number",
-          "description": "School week number (0 if unspecified)."
-        },
-        "periodCount": {
-          "type": "number",
-          "description": "Number of periods for this lesson plan (1 to 20)."
-        },
-        "layoutStyle": {
-          "type": "string",
-          "enum": ["steps_table", "gv_hs_table", "linear"],
-          "maxLength": 32
-        },
-        "showDigitalAiComp": {
-          "type": "boolean"
-        },
-        "showReflection": {
-          "type": "boolean"
-        },
-        "showSignatures": {
-          "type": "boolean"
-        },
-        "objKnowledge": {
-          "type": "string",
-          "maxLength": 10000
-        },
-        "objGeneralComp": {
-          "type": "string",
-          "maxLength": 10000
-        },
-        "objSpecificComp": {
-          "type": "string",
-          "maxLength": 10000
-        },
-        "objDigitalAiComp": {
-          "type": "string",
-          "maxLength": 10000
-        },
-        "objQualities": {
-          "type": "string",
-          "maxLength": 10000
-        },
-        "equipTeacher": {
-          "type": "string",
-          "maxLength": 5000
-        },
-        "equipStudent": {
-          "type": "string",
-          "maxLength": 5000
-        },
-        "activities": {
-          "type": "array",
-          "description": "Bounded list (1 to 12) of LessonActivity items."
-        },
-        "reflectionNote": {
-          "type": "string",
-          "maxLength": 8000
-        },
-        "approverTitle": {
-          "type": "string",
-          "maxLength": 120
-        },
-        "approverName": {
-          "type": "string",
-          "maxLength": 120
-        },
-        "approvalDate": {
-          "type": "string",
-          "maxLength": 120
-        }
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "shareId": { "type": "string", "maxLength": 128 },
+        "visibility": { "type": "string", "enum": ["private", "class"], "maxLength": 32 },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "educationLevel": { "type": "string", "enum": ["thpt", "thcs", "tieu_hoc", "tuy_chinh"], "maxLength": 32 },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "departmentName": { "type": "string", "maxLength": 200 },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "subjectName": { "type": "string", "maxLength": 200 },
+        "gradeLevel": { "type": "string", "maxLength": 32 },
+        "lessonTitle": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "ppctPeriod": { "type": "number" },
+        "executionWeek": { "type": "number" },
+        "periodCount": { "type": "number" },
+        "layoutStyle": { "type": "string", "enum": ["steps_table", "gv_hs_table", "linear"], "maxLength": 32 },
+        "showDigitalAiComp": { "type": "boolean" },
+        "showReflection": { "type": "boolean" },
+        "showSignatures": { "type": "boolean" },
+        "objKnowledge": { "type": "string", "maxLength": 10000 },
+        "objGeneralComp": { "type": "string", "maxLength": 10000 },
+        "objSpecificComp": { "type": "string", "maxLength": 10000 },
+        "objDigitalAiComp": { "type": "string", "maxLength": 10000 },
+        "objQualities": { "type": "string", "maxLength": 10000 },
+        "equipTeacher": { "type": "string", "maxLength": 5000 },
+        "equipStudent": { "type": "string", "maxLength": 5000 },
+        "activities": { "type": "array" },
+        "reflectionNote": { "type": "string", "maxLength": 8000 },
+        "approverTitle": { "type": "string", "maxLength": 120 },
+        "approverName": { "type": "string", "maxLength": 120 },
+        "approvalDate": { "type": "string", "maxLength": 120 }
       },
       "required": [
-        "id",
-        "ownerId",
-        "shareId",
-        "clientCreatedAt",
-        "clientUpdatedAt",
-        "createdAt",
-        "updatedAt",
-        "educationLevel",
-        "schoolName",
-        "departmentName",
-        "teacherName",
-        "subjectName",
-        "gradeLevel",
-        "lessonTitle",
-        "ppctPeriod",
-        "executionWeek",
-        "periodCount",
-        "layoutStyle",
-        "showDigitalAiComp",
-        "showReflection",
-        "showSignatures",
-        "objKnowledge",
-        "objGeneralComp",
-        "objSpecificComp",
-        "objDigitalAiComp",
-        "objQualities",
-        "equipTeacher",
-        "equipStudent",
-        "activities",
-        "reflectionNote",
-        "approverTitle",
-        "approverName",
-        "approvalDate"
+        "id", "ownerId", "shareId", "visibility", "clientCreatedAt", "clientUpdatedAt",
+        "createdAt", "updatedAt", "educationLevel", "schoolName", "departmentName",
+        "teacherName", "subjectName", "gradeLevel", "lessonTitle", "ppctPeriod",
+        "executionWeek", "periodCount", "layoutStyle", "showDigitalAiComp",
+        "showReflection", "showSignatures", "objKnowledge", "objGeneralComp",
+        "objSpecificComp", "objDigitalAiComp", "objQualities", "equipTeacher",
+        "equipStudent", "activities", "reflectionNote", "approverTitle",
+        "approverName", "approvalDate"
+      ]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "High school PE class record managed in the Account Control Panel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "grade": { "type": "string", "enum": ["10", "11", "12"], "maxLength": 8 },
+        "schoolYear": { "type": "string", "maxLength": 32 },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 500 },
+        "visibility": { "type": "string", "enum": ["school"], "maxLength": 16 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "grade", "schoolYear", "teacherName", "note", "visibility", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CloudStudentProfile": {
+      "title": "CloudStudentProfile",
+      "description": "Student roster entry and basketball skill profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "gender": { "type": "string", "enum": ["Nam", "Nữ"], "maxLength": 16 },
+        "heightCm": { "type": "number" },
+        "dominantHand": { "type": "string", "enum": ["Tay phải", "Tay trái"], "maxLength": 32 },
+        "fitnessTier": {
+          "type": "string",
+          "enum": ["Tốt / Năng khiếu", "Trung bình", "Cần hỗ trợ thể lực", "Điều chỉnh vận động"],
+          "maxLength": 64
+        },
+        "skills": { "type": "object" },
+        "shotAccuracyPct": { "type": "number" },
+        "commonErrors": { "type": "string", "maxLength": 1000 },
+        "teacherGoal": { "type": "string", "maxLength": 1000 },
+        "customNotes": { "type": "string", "maxLength": 1000 },
+        "visibility": { "type": "string", "enum": ["school"], "maxLength": 16 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "fullName", "className", "gender", "heightCm", "dominantHand",
+        "fitnessTier", "skills", "shotAccuracyPct", "commonErrors", "teacherGoal",
+        "customNotes", "visibility", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "CloudTechniqueLinks": {
+      "title": "CloudTechniqueLinks",
+      "description": "Cloud-synced video clip links for a basketball technique guide.",
+      "type": "object",
+      "properties": {
+        "techId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "links": { "type": "array" },
+        "visibility": { "type": "string", "enum": ["public"], "maxLength": 16 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["techId", "links", "visibility", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "CloudForumPost": {
+      "title": "CloudForumPost",
+      "description": "Forum Q&A and discussion post accessible by teachers and students.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "category": {
+          "type": "string",
+          "enum": ["Phương pháp giảng dạy", "Sửa lỗi kỹ thuật", "Trò chơi & Tổ chức lớp", "Chia sẻ giáo án", "Hỏi đáp học sinh"],
+          "maxLength": 64
+        },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorRole": { "type": "string", "enum": ["super_admin", "admin", "member", "student"], "maxLength": 32 },
+        "authorSchool": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "attachedPlanId": { "type": "string", "maxLength": 128 },
+        "attachedPlanTitle": { "type": "string", "maxLength": 300 },
+        "attachedShareId": { "type": "string", "maxLength": 128 },
+        "likes": { "type": "number" },
+        "comments": { "type": "array" },
+        "visibility": { "type": "string", "enum": ["community"], "maxLength": 24 },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "category", "authorId", "authorName", "authorRole",
+        "authorSchool", "content", "attachedPlanId", "attachedPlanTitle",
+        "attachedShareId", "likes", "comments", "visibility", "clientCreatedAt",
+        "createdAt", "updatedAt"
       ]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserWorkspace" },
-      "description": "Owner-only workspace document isolating teacher email/profile PII and acting as the parent gate for cloud-synced lesson plans."
+      "description": "User account profile, role, and granular permissions (PII isolated to owner & Super Admin)."
     },
     "/users/{userId}/lessonPlans/{planId}": {
       "schema": { "$ref": "#/entities/CloudLessonPlan" },
-      "description": "Owner-only cloud-synchronized CV 5512 lesson plans."
+      "description": "Owner-scoped cloud-synchronized CV 5512 lesson plans."
+    },
+    "/sharedLessons/{planId}": {
+      "schema": { "$ref": "#/entities/CloudLessonPlan" },
+      "description": "Class-viewable published lesson plans readable by all verified users including students."
+    },
+    "/roleInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/RoleInvite" },
+      "description": "Pre-assigned role & permission grants created by Super Admin."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/SchoolClass" },
+      "description": "School PE classes created and managed by authorized staff."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/CloudStudentProfile" },
+      "description": "Student roster and basketball profiles managed individually or in bulk."
+    },
+    "/techniqueLinks/{techId}": {
+      "schema": { "$ref": "#/entities/CloudTechniqueLinks" },
+      "description": "Shared technique video clip playlists synchronized to the cloud."
+    },
+    "/forumPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CloudForumPost" },
+      "description": "Community Q&A forum posts and replies for teachers and students."
     }
   }
 }

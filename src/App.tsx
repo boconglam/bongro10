@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
+import { AccountDashboardModal } from './components/AccountDashboardModal';
 import { EvaluationAndProgress } from './components/EvaluationAndProgress';
 import { LessonEditorWorkspace } from './components/LessonEditorWorkspace';
 import { PersonalizedLearningAI } from './components/PersonalizedLearningAI';
@@ -14,25 +15,53 @@ import {
   DEFAULT_RUBRICS,
   resolveThptGrade,
 } from './data/basketball10Curriculum';
-import { formatCloudErrorMessage } from './firebase';
+import { auth, formatCloudErrorMessage, isAuthPopupCancelledError } from './firebase';
 import {
+  addCloudForumComment,
+  buildFallbackUserAccount,
+  bulkDeleteCloudStudents,
+  bulkUpsertCloudStudents,
+  createCloudForumPost,
+  deleteCloudClass,
   deleteCloudLessonPlan,
+  deleteCloudStudent,
+  deleteRoleInvite,
+  likeCloudForumPost,
   sanitizeFirestoreId,
+  saveCloudTechniqueLinks,
   signInForCloudSync,
   signOutCloud,
+  subscribeAllUsers,
   subscribeCloudAuth,
+  subscribeCloudClasses,
+  subscribeCloudForumPosts,
   subscribeCloudLessonPlans,
+  subscribeCloudStudents,
+  subscribeCloudTechniqueLinks,
+  subscribeCurrentUserAccount,
+  subscribeRoleInvites,
+  subscribeSharedLessonPlans,
   syncLocalPlansToCloud,
+  updateUserRoleAndPermissions,
+  upsertCloudClass,
   upsertCloudLessonPlan,
+  upsertCloudStudent,
+  upsertRoleInvite,
 } from './services/lessonCloudSync';
+import { resolveEffectivePermissions, ROLE_LABELS } from './services/rbac';
 import {
   AppSection,
   EvaluationRecord,
   EvaluationRubric,
   ForumPost,
   LessonPlan,
+  RoleInvite,
+  SchoolClass,
   StudentProfile,
   TechniqueVideoLink,
+  UserAccount,
+  UserPermissions,
+  UserRole,
   WeeklyProgressEntry,
 } from './types';
 import {
@@ -52,6 +81,7 @@ export default function App() {
   const [rubrics, setRubrics] = useState<EvaluationRubric[]>(DEFAULT_RUBRICS);
   const [evaluations, setEvaluations] = useState<EvaluationRecord[]>([]);
   const [weeklyProgress, setWeeklyProgress] = useState<WeeklyProgressEntry[]>([]);
+  const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [forumPosts, setForumPosts] = useState<ForumPost[]>([]);
   const [customVideos, setCustomVideos] = useState<Record<string, string>>(() => {
@@ -102,9 +132,14 @@ export default function App() {
   const [toast, setToast] = useState<{ msg: string; isError?: boolean } | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
 
-  // Cloud Sync (Firestore + Firebase Auth) states
+  // Firebase Auth + RBAC + Cloud Sync states
   const [cloudUser, setCloudUser] = useState<User | null>(null);
   const [cloudAuthReady, setCloudAuthReady] = useState(false);
+  const [userAccount, setUserAccount] = useState<UserAccount | null>(null);
+  const [allUsers, setAllUsers] = useState<UserAccount[]>([]);
+  const [roleInvites, setRoleInvites] = useState<RoleInvite[]>([]);
+  const [showAccountModal, setShowAccountModal] = useState(false);
+
   const [cloudPlans, setCloudPlans] = useState<LessonPlan[]>([]);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('idle');
   const [cloudLastSyncedAt, setCloudLastSyncedAt] = useState<string | null>(null);
@@ -116,7 +151,21 @@ export default function App() {
   const didInitialCloudSyncRef = useRef<string | null>(null);
   const savedPlansRef = useRef<LessonPlan[]>(savedPlans);
   savedPlansRef.current = savedPlans;
+  const studentsRef = useRef<StudentProfile[]>(students);
+  studentsRef.current = students;
   const userEditedPlanRef = useRef(false);
+  const signingInManuallyRef = useRef(false);
+
+  const permissions: UserPermissions = useMemo(
+    () => resolveEffectivePermissions(userAccount),
+    [userAccount]
+  );
+  const canSyncLessons = Boolean(
+    cloudUser?.emailVerified &&
+      userAccount &&
+      (permissions.canSyncLessonPlans || permissions.canEditLessonPlans)
+  );
+  const isSuperAdmin = userAccount?.role === 'super_admin';
 
   const activeGrade = resolveThptGrade(currentPlan.gradeLevel, currentPlan.subjectName);
   const titleGrade =
@@ -134,7 +183,7 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 3200);
+    const timer = setTimeout(() => setToast(null), toast.isError ? 5500 : 3200);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -170,6 +219,7 @@ export default function App() {
         if (Array.isArray(data.rubrics) && data.rubrics.length > 0) setRubrics(data.rubrics);
         if (Array.isArray(data.evaluations)) setEvaluations(data.evaluations);
         if (Array.isArray(data.weeklyProgress)) setWeeklyProgress(data.weeklyProgress);
+        if (Array.isArray(data.classes)) setClasses(data.classes);
         if (Array.isArray(data.students)) setStudents(data.students);
         if (Array.isArray(data.forumPosts)) setForumPosts(data.forumPosts);
         if (data.customVideos && typeof data.customVideos === 'object') {
@@ -278,7 +328,7 @@ export default function App() {
     setShareIdView(null);
   };
 
-  // Subscribe to Firebase Auth state for Cloud Sync
+  // 1) Subscribe to Firebase Auth state
   useEffect(() => {
     const unsubscribe = subscribeCloudAuth((user) => {
       setCloudUser(user);
@@ -286,17 +336,163 @@ export default function App() {
       if (!user) {
         didInitialCloudSyncRef.current = null;
         knownCloudIdsRef.current.clear();
+        setUserAccount(null);
+        setAllUsers([]);
+        setRoleInvites([]);
         setCloudPlans([]);
         setCloudSyncStatus('idle');
         setCloudSyncError(null);
+        setShowAccountModal(false);
       }
     });
     return () => unsubscribe();
   }, []);
 
-  // Real-time Firestore Cloud Sync subscription (ONLY when auth is ready & verified)
+  // 2) Subscribe to current UserAccount (RBAC role & permissions) in Firestore
   useEffect(() => {
     if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified) {
+      return;
+    }
+    const unsub = subscribeCurrentUserAccount(
+      cloudUser,
+      (account) => {
+        setUserAccount(account);
+        setCloudSyncError(null);
+      },
+      (err) => {
+        const msg = formatCloudErrorMessage(err);
+        setCloudSyncError(msg);
+        setUserAccount((prev) => prev || buildFallbackUserAccount(cloudUser));
+        if (!signingInManuallyRef.current) {
+          notify(msg, true);
+        }
+      }
+    );
+    return () => unsub();
+  }, [cloudAuthReady, cloudUser, notify]);
+
+  // 3) Super Admin subscriptions: all users & pending role invites
+  useEffect(() => {
+    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified || !isSuperAdmin) {
+      setAllUsers([]);
+      setRoleInvites([]);
+      return;
+    }
+    const unsubUsers = subscribeAllUsers(setAllUsers, (err) => {
+      notify(formatCloudErrorMessage(err), true);
+    });
+    const unsubInvites = subscribeRoleInvites(setRoleInvites, (err) => {
+      notify(formatCloudErrorMessage(err), true);
+    });
+    return () => {
+      unsubUsers();
+      unsubInvites();
+    };
+  }, [cloudAuthReady, cloudUser, isSuperAdmin, notify]);
+
+  // 4) Subscribe to Shared Cloud Data for all verified signed-in users (sharedLessons, classes, students, techniqueLinks, forumPosts)
+  useEffect(() => {
+    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified || !userAccount) {
+      return;
+    }
+
+    const unsubSharedPlans = subscribeSharedLessonPlans(
+      (sharedList) => {
+        if (sharedList.length === 0) return;
+        setSavedPlans((prev) => {
+          const merged = new Map<string, LessonPlan>();
+          prev.forEach((p) => merged.set(sanitizeFirestoreId(p.id), p));
+          sharedList.forEach((sp) => {
+            const key = sanitizeFirestoreId(sp.id);
+            const existing = merged.get(key);
+            const spTime = Date.parse(sp.updatedAt || '') || 0;
+            const localTime = existing ? Date.parse(existing.updatedAt || '') || 0 : -1;
+            if (!existing || spTime >= localTime) {
+              merged.set(key, sp);
+            }
+          });
+          return Array.from(merged.values()).sort(
+            (a, b) => (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0)
+          );
+        });
+      },
+      () => {
+        // Non-blocking if offline
+      }
+    );
+
+    const unsubClasses = subscribeCloudClasses(
+      (cloudClasses) => {
+        if (cloudClasses.length === 0) return;
+        setClasses((prev) => {
+          const byId = new Map<string, SchoolClass>();
+          prev.forEach((c) => byId.set(c.id, c));
+          cloudClasses.forEach((c) => byId.set(c.id, c));
+          return Array.from(byId.values()).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+        });
+      },
+      () => {}
+    );
+
+    const unsubStudents = subscribeCloudStudents(
+      (cloudStudents) => {
+        if (cloudStudents.length === 0) return;
+        setStudents((prev) => {
+          const byId = new Map<string, StudentProfile>();
+          prev.forEach((s) => byId.set(s.id, s));
+          cloudStudents.forEach((s) => byId.set(s.id, s));
+          return Array.from(byId.values()).sort((a, b) => {
+            const cls = a.className.localeCompare(b.className, 'vi');
+            return cls !== 0 ? cls : a.fullName.localeCompare(b.fullName, 'vi');
+          });
+        });
+      },
+      () => {}
+    );
+
+    const unsubLinks = subscribeCloudTechniqueLinks(
+      (cloudLinksMap) => {
+        if (Object.keys(cloudLinksMap).length === 0) return;
+        setTechniqueLinks((prev) => {
+          const next = { ...prev, ...cloudLinksMap };
+          try {
+            localStorage.setItem('eduplan_technique_links', JSON.stringify(next));
+          } catch {
+            // ignore
+          }
+          return next;
+        });
+      },
+      () => {}
+    );
+
+    const unsubForum = subscribeCloudForumPosts(
+      (cloudPosts) => {
+        if (cloudPosts.length === 0) return;
+        setForumPosts((prev) => {
+          const byId = new Map<string, ForumPost>();
+          prev.forEach((p) => byId.set(p.id, p));
+          cloudPosts.forEach((p) => byId.set(p.id, p));
+          return Array.from(byId.values()).sort(
+            (a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)
+          );
+        });
+      },
+      () => {}
+    );
+
+    return () => {
+      unsubSharedPlans();
+      unsubClasses();
+      unsubStudents();
+      unsubLinks();
+      unsubForum();
+    };
+  }, [cloudAuthReady, cloudUser, userAccount]);
+
+  // 5) Real-time Owner Cloud Lesson Plans subscription (ONLY for accounts with sync/edit permission)
+  useEffect(() => {
+    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified || !canSyncLessons) {
       return;
     }
 
@@ -314,7 +510,6 @@ export default function App() {
         setCloudLastSyncedAt(new Date().toISOString());
         setCloudSyncError(null);
 
-        // Merge cloud plans into local savedPlans (newest updatedAt wins)
         setSavedPlans((prev) => {
           const merged = new Map<string, LessonPlan>();
           prev.forEach((p) => merged.set(sanitizeFirestoreId(p.id), p));
@@ -353,21 +548,26 @@ export default function App() {
     );
 
     return () => unsubscribe();
-  }, [bootstrapped, cloudAuthReady, cloudUser, notify]);
+  }, [bootstrapped, canSyncLessons, cloudAuthReady, cloudUser, notify]);
 
-  const handleUserChangePlan = useCallback((updated: LessonPlan) => {
-    userEditedPlanRef.current = true;
-    setCurrentPlan(updated);
-  }, []);
+  const handleUserChangePlan = useCallback(
+    (updated: LessonPlan) => {
+      if (permissions.canEditLessonPlans) {
+        userEditedPlanRef.current = true;
+      }
+      setCurrentPlan(updated);
+    },
+    [permissions.canEditLessonPlans]
+  );
 
-  // Debounced auto-sync of active lesson plan edits to Cloud Firestore
+  // Debounced auto-sync of active lesson plan edits to Cloud Firestore (teachers/admins only)
   useEffect(() => {
-    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified) return;
+    if (!canSyncLessons || !cloudUser) return;
     if (!userEditedPlanRef.current) return;
 
     const timer = setTimeout(() => {
       setCloudSyncStatus('syncing');
-      upsertCloudLessonPlan(cloudUser, currentPlan, knownCloudIdsRef.current)
+      upsertCloudLessonPlan(cloudUser, currentPlan, knownCloudIdsRef.current, true)
         .then((synced) => {
           userEditedPlanRef.current = false;
           knownCloudIdsRef.current.add(sanitizeFirestoreId(synced.id));
@@ -393,17 +593,32 @@ export default function App() {
     }, 1800);
 
     return () => clearTimeout(timer);
-  }, [cloudAuthReady, cloudUser, currentPlan]);
+  }, [canSyncLessons, cloudUser, currentPlan]);
 
   const handleCloudSignIn = useCallback(async () => {
+    if (signingInManuallyRef.current) return;
+    signingInManuallyRef.current = true;
     setIsSigningInCloud(true);
     try {
-      const user = await signInForCloudSync();
+      const { user, account } = await signInForCloudSync();
       setCloudUser(user);
-      notify(`Đã bật đồng bộ Cloud (${user.email || user.displayName || 'Google'}).`);
+      setUserAccount(account);
+      setCloudSyncError(null);
+      notify(`Xin chào ${account.displayName} (${ROLE_LABELS[account.role]}).`);
     } catch (err) {
-      notify(formatCloudErrorMessage(err), true);
+      if (isAuthPopupCancelledError(err)) {
+        notify('Đã hủy đăng nhập Google.');
+      } else {
+        const msg = formatCloudErrorMessage(err);
+        setCloudSyncError(msg);
+        if (auth.currentUser) {
+          setCloudUser(auth.currentUser);
+          setUserAccount((prev) => prev || buildFallbackUserAccount(auth.currentUser!));
+        }
+        notify(msg, true);
+      }
     } finally {
+      signingInManuallyRef.current = false;
       setIsSigningInCloud(false);
     }
   }, [notify]);
@@ -411,15 +626,31 @@ export default function App() {
   const handleCloudSignOut = useCallback(async () => {
     await signOutCloud();
     setCloudUser(null);
+    setUserAccount(null);
     setCloudPlans([]);
+    setAllUsers([]);
+    setRoleInvites([]);
     setCloudSyncStatus('idle');
     setCloudSyncError(null);
-    notify('Đã đăng xuất đồng bộ Cloud.');
+    setShowAccountModal(false);
+    notify('Đã đăng xuất tài khoản.');
   }, [notify]);
+
+  const handleAccountButtonClick = useCallback(() => {
+    if (!cloudUser) {
+      void handleCloudSignIn();
+      return;
+    }
+    setShowAccountModal(true);
+  }, [cloudUser, handleCloudSignIn]);
 
   const handleForceCloudSync = useCallback(async () => {
     if (!cloudUser || !cloudUser.emailVerified) {
       await handleCloudSignIn();
+      return;
+    }
+    if (!canSyncLessons) {
+      notify('Tài khoản của bạn chưa được cấp quyền đồng bộ giáo án lên Cloud.', true);
       return;
     }
     try {
@@ -447,18 +678,12 @@ export default function App() {
       setCloudSyncError(msg);
       notify(msg, true);
     }
-  }, [cloudPlans, cloudUser, currentPlan, handleCloudSignIn, notify]);
-
-  const handleTopBarCloudAction = useCallback(() => {
-    if (!cloudUser) {
-      void handleCloudSignIn();
-      return;
-    }
-    setActiveSection('editor');
-    setCloudModalRequestNonce((n) => n + 1);
-  }, [cloudUser, handleCloudSignIn]);
+  }, [canSyncLessons, cloudPlans, cloudUser, currentPlan, handleCloudSignIn, notify]);
 
   const handleSavePlan = async (planToSave: LessonPlan): Promise<LessonPlan> => {
+    if (!permissions.canEditLessonPlans) {
+      throw new Error('Bạn không có quyền chỉnh sửa hoặc lưu giáo án.');
+    }
     const res = await fetch('/api/plans', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -478,10 +703,10 @@ export default function App() {
       return [saved, ...prev];
     });
 
-    if (cloudUser && cloudUser.emailVerified) {
+    if (canSyncLessons && cloudUser) {
       try {
         setCloudSyncStatus('syncing');
-        await upsertCloudLessonPlan(cloudUser, saved, knownCloudIdsRef.current);
+        await upsertCloudLessonPlan(cloudUser, saved, knownCloudIdsRef.current, true);
         knownCloudIdsRef.current.add(sanitizeFirestoreId(saved.id));
         setCloudSyncStatus('synced');
         setCloudLastSyncedAt(new Date().toISOString());
@@ -498,9 +723,13 @@ export default function App() {
   };
 
   const handleDeletePlan = async (id: string) => {
+    if (!permissions.canEditLessonPlans) {
+      notify('Bạn không có quyền xóa giáo án.', true);
+      return;
+    }
     await fetch(`/api/plans/${encodeURIComponent(id)}`, { method: 'DELETE' });
     setSavedPlans((prev) => prev.filter((p) => p.id !== id));
-    if (cloudUser && cloudUser.emailVerified) {
+    if (canSyncLessons && cloudUser) {
       try {
         await deleteCloudLessonPlan(cloudUser, id);
         knownCloudIdsRef.current.delete(sanitizeFirestoreId(id));
@@ -567,7 +796,7 @@ export default function App() {
     if (!res.ok) {
       throw new Error(result.error || 'Không thể khôi phục dữ liệu từ tệp sao lưu.');
     }
-    const db = result.db as AppBackupData;
+    const db = result.db as AppBackupData & { classes?: SchoolClass[] };
     if (Array.isArray(db.plans)) {
       setSavedPlans(db.plans);
       if (mode === 'replace' && db.plans[0]) {
@@ -580,13 +809,141 @@ export default function App() {
     if (Array.isArray(db.rubrics)) setRubrics(db.rubrics);
     if (Array.isArray(db.evaluations)) setEvaluations(db.evaluations);
     if (Array.isArray(db.weeklyProgress)) setWeeklyProgress(db.weeklyProgress);
+    if (Array.isArray(db.classes)) setClasses(db.classes);
     if (Array.isArray(db.students)) setStudents(db.students);
     if (Array.isArray(db.forumPosts)) setForumPosts(db.forumPosts);
     if (db.customVideos) setCustomVideos(db.customVideos);
     if (db.techniqueLinks) setTechniqueLinks(db.techniqueLinks);
   };
 
+  // --- Classes CRUD (Cloud + Local Express) ---
+  const handleSaveClass = async (
+    cls: Pick<SchoolClass, 'id' | 'name' | 'grade' | 'schoolYear' | 'teacherName' | 'note'>
+  ) => {
+    if (!permissions.canManageClasses) {
+      throw new Error('Bạn không có quyền quản lý lớp học.');
+    }
+    const res = await fetch('/api/classes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cls),
+    });
+    const saved: SchoolClass = await res.json();
+    if (!res.ok) throw new Error((saved as unknown as { error?: string }).error || 'Lỗi lưu lớp học.');
+    setClasses((prev) => {
+      const idx = prev.findIndex((c) => c.id === saved.id);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = saved;
+        return next.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+      }
+      return [...prev, saved].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    });
+
+    if (cloudUser?.emailVerified) {
+      await upsertCloudClass(cloudUser, saved);
+    }
+  };
+
+  const handleDeleteClass = async (classId: string) => {
+    if (!permissions.canManageClasses) {
+      throw new Error('Bạn không có quyền xóa lớp học.');
+    }
+    await fetch(`/api/classes/${encodeURIComponent(classId)}`, { method: 'DELETE' });
+    setClasses((prev) => prev.filter((c) => c.id !== classId));
+    if (cloudUser?.emailVerified) {
+      await deleteCloudClass(classId);
+    }
+  };
+
+  // --- Students Single & Bulk CRUD (Cloud + Local Express) ---
+  const handleSaveStudent = async (student: StudentProfile): Promise<StudentProfile> => {
+    if (!permissions.canManageStudents && !permissions.canManageLearningPaths) {
+      throw new Error('Bạn không có quyền chỉnh sửa danh sách học sinh.');
+    }
+    const res = await fetch('/api/students', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(student),
+    });
+    const saved = await res.json();
+    if (!res.ok) throw new Error(saved.error || 'Lỗi lưu hồ sơ học sinh.');
+    setStudents((prev) => {
+      const idx = prev.findIndex((s) => s.id === saved.id);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = saved;
+        return next;
+      }
+      return [saved, ...prev];
+    });
+    if (cloudUser?.emailVerified && permissions.canManageStudents) {
+      await upsertCloudStudent(cloudUser, saved);
+    }
+    return saved;
+  };
+
+  const handleBulkSaveStudents = async (list: StudentProfile[]) => {
+    if (!permissions.canManageStudents) {
+      throw new Error('Bạn không có quyền nhập/sửa hàng loạt học sinh.');
+    }
+    const existingIds = new Set(studentsRef.current.map((s) => sanitizeFirestoreId(s.id, 'stu')));
+    const res = await fetch('/api/students/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ students: list }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Lỗi lưu danh sách học sinh hàng loạt.');
+    const savedList: StudentProfile[] = Array.isArray(data.students) ? data.students : list;
+    setStudents((prev) => {
+      const map = new Map<string, StudentProfile>();
+      prev.forEach((s) => map.set(s.id, s));
+      savedList.forEach((s) => map.set(s.id, s));
+      return Array.from(map.values()).sort((a, b) => {
+        const cls = a.className.localeCompare(b.className, 'vi');
+        return cls !== 0 ? cls : a.fullName.localeCompare(b.fullName, 'vi');
+      });
+    });
+
+    if (cloudUser?.emailVerified) {
+      await bulkUpsertCloudStudents(cloudUser, savedList, existingIds);
+    }
+  };
+
+  const handleDeleteStudent = async (id: string) => {
+    if (!permissions.canManageStudents && !permissions.canManageLearningPaths) {
+      throw new Error('Bạn không có quyền xóa học sinh.');
+    }
+    await fetch(`/api/students/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    setStudents((prev) => prev.filter((s) => s.id !== id));
+    if (cloudUser?.emailVerified && permissions.canManageStudents) {
+      await deleteCloudStudent(id);
+    }
+  };
+
+  const handleBulkDeleteStudents = async (ids: string[]) => {
+    if (!permissions.canManageStudents) {
+      throw new Error('Bạn không có quyền xóa hàng loạt học sinh.');
+    }
+    const idSet = new Set(ids);
+    await fetch('/api/students/bulk-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    });
+    setStudents((prev) => prev.filter((s) => !idSet.has(s.id)));
+    if (cloudUser?.emailVerified) {
+      await bulkDeleteCloudStudents(ids);
+    }
+  };
+
+  // --- Technique Video Links (Cloud + Local Express) ---
   const handleSaveTechniqueLinks = async (techId: string, links: TechniqueVideoLink[]) => {
+    if (!permissions.canManageVideos) {
+      notify('Bạn không có quyền thêm hoặc sửa link video clip.', true);
+      return;
+    }
     const cleaned = links
       .map((l, idx) => ({
         id: l.id || `vid_${Date.now()}_${idx}`,
@@ -615,6 +972,10 @@ export default function App() {
       // Ignore storage error
     }
 
+    if (cloudUser?.emailVerified) {
+      await saveCloudTechniqueLinks(cloudUser, techId, cleaned);
+    }
+
     try {
       const res = await fetch(`/api/videos/${encodeURIComponent(techId)}`, {
         method: 'PUT',
@@ -626,28 +987,51 @@ export default function App() {
       if (contentType.includes('application/json')) {
         const data = await res.json();
         if (data.techniqueLinks && typeof data.techniqueLinks === 'object') {
-          setTechniqueLinks(data.techniqueLinks);
-          try {
-            localStorage.setItem('eduplan_technique_links', JSON.stringify(data.techniqueLinks));
-          } catch {
-            // Ignore storage error
-          }
+          setTechniqueLinks((prev) => ({ ...prev, ...data.techniqueLinks }));
         }
         if (data.customVideos && typeof data.customVideos === 'object') {
-          setCustomVideos(data.customVideos);
-          try {
-            localStorage.setItem('eduplan_custom_videos', JSON.stringify(data.customVideos));
-          } catch {
-            // Ignore storage error
-          }
+          setCustomVideos((prev) => ({ ...prev, ...data.customVideos }));
         }
       }
     } catch {
-      // Keep local attached links when offline or server temporarily unreachable
+      // Keep local attached links when offline
     }
   };
 
+  // --- Super Admin RBAC Handlers ---
+  const handleUpdateUserRole = async (
+    targetUid: string,
+    role: UserRole,
+    perms: UserPermissions
+  ) => {
+    if (!isSuperAdmin) {
+      throw new Error('Chỉ Super Admin mới có quyền phân quyền tài khoản.');
+    }
+    await updateUserRoleAndPermissions(targetUid, role, perms);
+  };
+
+  const handleUpsertRoleInvite = async (
+    email: string,
+    role: Exclude<UserRole, 'super_admin'>,
+    perms: UserPermissions
+  ) => {
+    if (!isSuperAdmin || !cloudUser) {
+      throw new Error('Chỉ Super Admin mới có quyền cấp quyền trước theo Email.');
+    }
+    await upsertRoleInvite(cloudUser.uid, email, role, perms);
+  };
+
+  const handleDeleteRoleInvite = async (inviteId: string) => {
+    if (!isSuperAdmin) return;
+    await deleteRoleInvite(inviteId);
+    notify('Đã xóa cấu hình phân quyền theo Email.');
+  };
+
+  // --- Evaluations & Weekly Progress ---
   const handleSaveEvaluation = async (record: Omit<EvaluationRecord, 'id'>) => {
+    if (!permissions.canManageAssessments) {
+      throw new Error('Bạn không có quyền chấm điểm đánh giá.');
+    }
     const res = await fetch('/api/evaluations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -659,12 +1043,16 @@ export default function App() {
   };
 
   const handleDeleteEvaluation = async (id: string) => {
+    if (!permissions.canManageAssessments) return;
     await fetch(`/api/evaluations/${encodeURIComponent(id)}`, { method: 'DELETE' });
     setEvaluations((prev) => prev.filter((e) => e.id !== id));
     notify('Đã xóa kết quả đánh giá.');
   };
 
   const handleSaveRubric = async (rubric: EvaluationRubric) => {
+    if (!permissions.canManageAssessments) {
+      throw new Error('Bạn không có quyền tạo biểu mẫu đánh giá.');
+    }
     const res = await fetch('/api/rubrics', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -676,6 +1064,9 @@ export default function App() {
   };
 
   const handleUpdateWeek = async (week: number, patch: Partial<WeeklyProgressEntry>) => {
+    if (!permissions.canManageAssessments) {
+      throw new Error('Bạn không có quyền cập nhật tiến độ tuần.');
+    }
     const res = await fetch(`/api/weekly-progress/${week}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -686,31 +1077,7 @@ export default function App() {
     setWeeklyProgress((prev) => prev.map((w) => (w.week === week ? updated : w)));
   };
 
-  const handleSaveStudent = async (student: StudentProfile): Promise<StudentProfile> => {
-    const res = await fetch('/api/students', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(student),
-    });
-    const saved = await res.json();
-    if (!res.ok) throw new Error(saved.error || 'Lỗi lưu hồ sơ học sinh.');
-    setStudents((prev) => {
-      const idx = prev.findIndex((s) => s.id === saved.id);
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = saved;
-        return next;
-      }
-      return [saved, ...prev];
-    });
-    return saved;
-  };
-
-  const handleDeleteStudent = async (id: string) => {
-    await fetch(`/api/students/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    setStudents((prev) => prev.filter((s) => s.id !== id));
-  };
-
+  // --- Forum (Teachers & Students Q&A synced to Cloud + Express) ---
   const handleCreateForumPost = async (post: {
     title: string;
     category: ForumPost['category'];
@@ -721,6 +1088,14 @@ export default function App() {
     attachedPlanTitle?: string;
     attachedShareId?: string;
   }) => {
+    if (!permissions.canPostForum) {
+      throw new Error('Tài khoản của bạn không có quyền đăng bài trên diễn đàn.');
+    }
+    if (cloudUser?.emailVerified) {
+      const createdCloud = await createCloudForumPost(cloudUser, userAccount, post);
+      setForumPosts((prev) => [createdCloud, ...prev.filter((p) => p.id !== createdCloud.id)]);
+      return;
+    }
     const res = await fetch('/api/forum', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -732,6 +1107,11 @@ export default function App() {
   };
 
   const handleLikePost = async (postId: string) => {
+    const existing = forumPosts.find((p) => p.id === postId);
+    if (cloudUser?.emailVerified && existing?.authorId) {
+      await likeCloudForumPost(postId, existing.likes || 0);
+      return;
+    }
     const res = await fetch(`/api/forum/${encodeURIComponent(postId)}/like`, {
       method: 'POST',
     });
@@ -745,6 +1125,12 @@ export default function App() {
     postId: string,
     payload: { authorName: string; authorSchool: string; content: string }
   ) => {
+    if (!permissions.canPostForum) return;
+    const existing = forumPosts.find((p) => p.id === postId);
+    if (cloudUser?.emailVerified && existing?.authorId) {
+      await addCloudForumComment(postId, existing.comments || [], payload);
+      return;
+    }
     const res = await fetch(`/api/forum/${encodeURIComponent(postId)}/comments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -877,7 +1263,7 @@ export default function App() {
           });
           closeSharePreview();
           setActiveSection('editor');
-          notify('Đã sao chép bài giảng vào trình soạn thảo.');
+          notify('Đã mở bài giảng trong không gian xem/soạn.');
         }}
       />
     );
@@ -894,8 +1280,10 @@ export default function App() {
         onDownloadPdf={handleDownloadPdf}
         exportingPdf={exportingPdf}
         cloudUser={cloudUser}
+        userAccount={userAccount}
+        isSigningIn={isSigningInCloud}
         cloudSyncStatus={cloudSyncStatus}
-        onCloudSyncAction={handleTopBarCloudAction}
+        onAccountButtonClick={handleAccountButtonClick}
         onNotify={notify}
       />
 
@@ -924,6 +1312,8 @@ export default function App() {
             onCloudSignIn={handleCloudSignIn}
             onCloudSignOut={handleCloudSignOut}
             onForceCloudSync={handleForceCloudSync}
+            canEdit={permissions.canEditLessonPlans}
+            canSync={permissions.canSyncLessonPlans}
             onNotify={notify}
           />
         )}
@@ -933,6 +1323,7 @@ export default function App() {
             activeGrade={activeGrade}
             techniqueLinks={techniqueLinks}
             onSaveTechniqueLinks={handleSaveTechniqueLinks}
+            canManageVideos={permissions.canManageVideos}
             onNotify={notify}
           />
         )}
@@ -947,6 +1338,7 @@ export default function App() {
             onDeleteEvaluation={handleDeleteEvaluation}
             onSaveRubric={handleSaveRubric}
             onUpdateWeek={handleUpdateWeek}
+            canManageAssessments={permissions.canManageAssessments}
             onNotify={notify}
           />
         )}
@@ -957,6 +1349,7 @@ export default function App() {
             students={students}
             onSaveStudent={handleSaveStudent}
             onDeleteStudent={handleDeleteStudent}
+            canManageLearningPaths={permissions.canManageLearningPaths}
             onNotify={notify}
           />
         )}
@@ -966,6 +1359,8 @@ export default function App() {
             activeGrade={activeGrade}
             posts={forumPosts}
             savedPlans={savedPlans}
+            userAccount={userAccount}
+            canPostForum={permissions.canPostForum}
             onCreatePost={handleCreateForumPost}
             onLikePost={handleLikePost}
             onAddComment={handleAddComment}
@@ -974,6 +1369,43 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Dedicated Account Control Panel Popup */}
+      <AccountDashboardModal
+        open={showAccountModal}
+        onClose={() => setShowAccountModal(false)}
+        cloudUser={cloudUser}
+        userAccount={userAccount}
+        permissions={permissions}
+        cloudSyncStatus={cloudSyncStatus}
+        cloudLastSyncedAt={cloudLastSyncedAt}
+        cloudSyncError={cloudSyncError}
+        cloudPlans={cloudPlans}
+        savedPlans={savedPlans}
+        classes={classes}
+        students={students}
+        techniqueLinks={techniqueLinks}
+        allUsers={allUsers}
+        roleInvites={roleInvites}
+        onSignOut={handleCloudSignOut}
+        onForceCloudSync={handleForceCloudSync}
+        onOpenPlan={(p) => {
+          setCurrentPlan(p);
+          setActiveSection('editor');
+        }}
+        onDeletePlan={handleDeletePlan}
+        onSaveClass={handleSaveClass}
+        onDeleteClass={handleDeleteClass}
+        onSaveStudent={handleSaveStudent}
+        onBulkSaveStudents={handleBulkSaveStudents}
+        onDeleteStudent={handleDeleteStudent}
+        onBulkDeleteStudents={handleBulkDeleteStudents}
+        onSaveTechniqueLinks={handleSaveTechniqueLinks}
+        onUpdateUserRole={handleUpdateUserRole}
+        onUpsertRoleInvite={handleUpsertRoleInvite}
+        onDeleteRoleInvite={handleDeleteRoleInvite}
+        onNotify={notify}
+      />
 
       <PWAInstallBanner onNotify={notify} />
       <OfflineIndicator />

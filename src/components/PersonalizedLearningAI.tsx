@@ -20,6 +20,7 @@ interface PersonalizedLearningAIProps {
   students: StudentProfile[];
   onSaveStudent: (student: StudentProfile) => Promise<StudentProfile>;
   onDeleteStudent: (id: string) => Promise<void>;
+  canManageLearningPaths?: boolean;
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
@@ -36,6 +37,7 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
   students,
   onSaveStudent,
   onDeleteStudent,
+  canManageLearningPaths = true,
   onNotify,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(students[0]?.id || '');
@@ -150,14 +152,16 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCreateNewStudent}
-          className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-        >
-          <UserPlus className="w-3.5 h-3.5" />
-          <span>Thêm hồ sơ học sinh</span>
-        </button>
+        {canManageLearningPaths && (
+          <button
+            type="button"
+            onClick={handleCreateNewStudent}
+            className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Thêm hồ sơ học sinh</span>
+          </button>
+        )}
       </div>
 
       <div className="print-grid-reset grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -237,30 +241,32 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
                       Điều chỉnh thông số thực tế trước khi bấm gợi ý lộ trình AI
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleSaveProfile}
-                      disabled={savingStu}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Save className="w-3.5 h-3.5 text-orange-600" />
-                      <span>{savingStu ? 'Đang lưu...' : 'Lưu hồ sơ'}</span>
-                    </button>
-                    {students.some((s) => s.id === draft.id) && (
+                  {canManageLearningPaths && (
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={async () => {
-                          await onDeleteStudent(draft.id);
-                          onNotify('Đã xóa hồ sơ học sinh.');
-                        }}
-                        className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        title="Xóa hồ sơ"
+                        onClick={handleSaveProfile}
+                        disabled={savingStu}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Save className="w-3.5 h-3.5 text-orange-600" />
+                        <span>{savingStu ? 'Đang lưu...' : 'Lưu hồ sơ'}</span>
                       </button>
-                    )}
-                  </div>
+                      {students.some((s) => s.id === draft.id) && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await onDeleteStudent(draft.id);
+                            onNotify('Đã xóa hồ sơ học sinh.');
+                          }}
+                          className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          title="Xóa hồ sơ"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
@@ -503,31 +509,37 @@ export const PersonalizedLearningAI: React.FC<PersonalizedLearningAIProps> = ({
                       />
                     </svg>
 
-                    <div className="w-full pt-2 border-t border-slate-200 space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-600">Chu kỳ lộ trình:</span>
-                        <select
-                          value={weeksHorizon}
-                          onChange={(e) => setWeeksHorizon(Number(e.target.value))}
-                          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
+                    {canManageLearningPaths ? (
+                      <div className="w-full pt-2 border-t border-slate-200 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-600">Chu kỳ lộ trình:</span>
+                          <select
+                            value={weeksHorizon}
+                            onChange={(e) => setWeeksHorizon(Number(e.target.value))}
+                            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
+                          >
+                            <option value={2}>2 tuần</option>
+                            <option value={4}>4 tuần</option>
+                            <option value={8}>8 tuần</option>
+                          </select>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={generatingAi}
+                          onClick={handleGenerateAiPath}
+                          className="w-full py-2.5 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                         >
-                          <option value={2}>2 tuần</option>
-                          <option value={4}>4 tuần</option>
-                          <option value={8}>8 tuần</option>
-                        </select>
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>
+                            {generatingAi ? 'AI đang phân tích hồ sơ...' : 'AI Gợi ý lộ trình chi tiết'}
+                          </span>
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        disabled={generatingAi}
-                        onClick={handleGenerateAiPath}
-                        className="w-full py-2.5 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>
-                          {generatingAi ? 'AI đang phân tích hồ sơ...' : 'AI Gợi ý lộ trình chi tiết'}
-                        </span>
-                      </button>
-                    </div>
+                    ) : (
+                      <p className="text-[11px] text-slate-500 text-center pt-2 border-t border-slate-200">
+                        Chế độ xem lộ trình tập luyện (Giáo viên cập nhật)
+                      </p>
+                    )}
                   </div>
                 </div>
               </section>

@@ -20,199 +20,251 @@ import {
 
 let testEnv: RulesTestEnvironment;
 
-function buildValidActivity(overrides: Record<string, unknown> = {}) {
-  return {
-    id: 'act_1',
-    title: 'Hoạt động 1: Mở đầu',
-    duration: 8,
-    objective: 'Khởi động làm nóng cơ thể',
-    content: 'Chạy nhẹ quanh sân và xoay khớp',
-    product: 'Học sinh thực hiện đúng biên độ',
-    step1: 'GV giao nhiệm vụ',
-    step2: 'HS thực hiện theo đội hình',
-    step3: 'Báo cáo nhận xét',
-    step4: 'GV kết luận',
-    ...overrides,
-  };
-}
+const ALL_PERMS = {
+  canManageClasses: true,
+  canManageStudents: true,
+  canEditLessonPlans: true,
+  canSyncLessonPlans: true,
+  canManageVideos: true,
+  canManageAssessments: true,
+  canManageLearningPaths: true,
+  canPostForum: true,
+};
 
-function buildValidLessonPlan(ownerId: string, planId: string, overrides: Record<string, unknown> = {}) {
-  return {
-    id: planId,
-    ownerId,
-    shareId: '',
-    clientCreatedAt: '2026-12-02T10:00:00.000Z',
-    clientUpdatedAt: '2026-12-02T10:00:00.000Z',
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-    educationLevel: 'thpt',
-    schoolName: 'THPT Mẫu',
-    departmentName: 'TỔ: VẬT LÍ - GDTC',
-    teacherName: 'Nguyễn Văn A',
-    subjectName: 'Giáo dục thể chất (Bóng rổ 10)',
-    gradeLevel: '10',
-    lessonTitle: 'Chủ đề 1 - Bài 1: Lịch sử và luật bóng rổ',
-    ppctPeriod: 1,
-    executionWeek: 1,
-    periodCount: 1,
-    layoutStyle: 'steps_table',
-    showDigitalAiComp: false,
-    showReflection: true,
-    showSignatures: true,
-    objKnowledge: 'Kiến thức chuẩn',
-    objGeneralComp: 'Năng lực chung',
-    objSpecificComp: 'Năng lực đặc thù',
-    objDigitalAiComp: '',
-    objQualities: 'Phẩm chất',
-    equipTeacher: 'Còi, bóng rổ',
-    equipStudent: 'Trang phục thể thao',
-    activities: [buildValidActivity()],
-    reflectionNote: '',
-    approverTitle: 'TỔ TRƯỞNG CHUYÊN MÔN',
-    approverName: 'Trần Văn B',
-    approvalDate: 'Ngày ... tháng ... năm ...',
-    ...overrides,
-  };
-}
+const STUDENT_PERMS = {
+  canManageClasses: false,
+  canManageStudents: false,
+  canEditLessonPlans: false,
+  canSyncLessonPlans: false,
+  canManageVideos: false,
+  canManageAssessments: false,
+  canManageLearningPaths: false,
+  canPostForum: true,
+};
 
 export async function runSecurityRulesTests() {
   const rules = fs.readFileSync('firestore.rules', 'utf8');
   testEnv = await initializeTestEnvironment({
-    projectId: 'eduplan-5512-security-test',
+    projectId: 'eduplan-5512-rbac-test',
     firestore: { rules },
   });
 
   try {
-    const u1 = testEnv.authenticatedContext('u1', {
-      email: 'u1@example.com',
+    const superAdmin = testEnv.authenticatedContext('sa_uid', {
+      email: 'boconglam@gmail.com',
       email_verified: true,
     });
-    const u1Unverified = testEnv.authenticatedContext('u1', {
-      email: 'u1@example.com',
+    const unverifiedSa = testEnv.authenticatedContext('sa_uid', {
+      email: 'boconglam@gmail.com',
       email_verified: false,
     });
-    const attacker = testEnv.authenticatedContext('attacker', {
-      email: 'attacker@example.com',
+    const student = testEnv.authenticatedContext('stu_uid', {
+      email: 'student1@example.com',
       email_verified: true,
     });
     const anon = testEnv.unauthenticatedContext();
 
-    // Seed parent workspace for u1 via securityRulesDisabled
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      const adminDb = ctx.firestore();
-      await setDoc(doc(adminDb, 'users', 'u1'), {
-        uid: 'u1',
-        email: 'u1@example.com',
-        displayName: 'GV U1',
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      });
-      await setDoc(doc(adminDb, 'users', 'u2'), {
-        uid: 'u2',
-        email: 'u2@example.com',
-        displayName: 'GV U2',
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      });
-      await setDoc(doc(adminDb, 'users/u2/lessonPlans/plan_u2'), {
-        ...buildValidLessonPlan('u2', 'plan_u2'),
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      });
-    });
-
-    // Valid baseline: owner creates & lists own plan
+    // Super Admin creates own profile
     await assertSucceeds(
-      setDoc(doc(u1.firestore(), 'users/u1/lessonPlans/plan_1'), buildValidLessonPlan('u1', 'plan_1'))
-    );
-    await assertSucceeds(
-      getDocs(query(collection(u1.firestore(), 'users/u1/lessonPlans'), where('ownerId', '==', 'u1')))
-    );
-
-    // #1 Unauthenticated read/write
-    await assertFails(getDoc(doc(anon.firestore(), 'users/u1/lessonPlans/plan_1')));
-    await assertFails(
-      setDoc(doc(anon.firestore(), 'users/u1/lessonPlans/plan_x'), buildValidLessonPlan('u1', 'plan_x'))
-    );
-
-    // #2 Unverified email spoof
-    await assertFails(
-      setDoc(
-        doc(u1Unverified.firestore(), 'users/u1/lessonPlans/plan_unverified'),
-        buildValidLessonPlan('u1', 'plan_unverified')
-      )
-    );
-
-    // #3 Cross-user PII theft
-    await assertFails(getDoc(doc(attacker.firestore(), 'users/u1')));
-
-    // #4 Root users collection scraping
-    await assertFails(getDocs(collection(attacker.firestore(), 'users')));
-
-    // #5 Identity spoofing (ownerId mismatch)
-    await assertFails(
-      setDoc(
-        doc(u1.firestore(), 'users/u1/lessonPlans/plan_spoof'),
-        buildValidLessonPlan('u1', 'plan_spoof', { ownerId: 'u2' })
-      )
-    );
-
-    // #6 Shadow / Ghost field injection
-    await assertFails(
-      setDoc(
-        doc(u1.firestore(), 'users/u1/lessonPlans/plan_ghost'),
-        buildValidLessonPlan('u1', 'plan_ghost', { isAdmin: true })
-      )
-    );
-
-    // #7 Path variable ID poisoning
-    await assertFails(
-      setDoc(
-        doc(u1.firestore(), 'users/u1/lessonPlans/bad$id_poison'),
-        buildValidLessonPlan('u1', 'bad$id_poison')
-      )
-    );
-
-    // #8 Client-forged timestamp
-    await assertFails(
-      setDoc(
-        doc(u1.firestore(), 'users/u1/lessonPlans/plan_time'),
-        buildValidLessonPlan('u1', 'plan_time', {
-          createdAt: Timestamp.fromMillis(1000),
-          updatedAt: Timestamp.fromMillis(1000),
-        })
-      )
-    );
-
-    // #9 Immortal field mutation
-    await assertFails(
-      updateDoc(doc(u1.firestore(), 'users/u1/lessonPlans/plan_1'), {
-        ownerId: 'attacker',
+      setDoc(doc(superAdmin.firestore(), 'users/sa_uid'), {
+        uid: 'sa_uid',
+        email: 'boconglam@gmail.com',
+        displayName: 'Bồ Công Lâm',
+        photoURL: '',
+        role: 'super_admin',
+        permissions: ALL_PERMS,
+        claimedInviteId: '',
+        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       })
     );
 
-    // #10 Orphaned subcollection write (parent workspace missing)
-    await assertFails(
-      setDoc(
-        doc(attacker.firestore(), 'users/attacker/lessonPlans/plan_orphan'),
-        buildValidLessonPlan('attacker', 'plan_orphan')
-      )
+    // Student creates own safe profile
+    await assertSucceeds(
+      setDoc(doc(student.firestore(), 'users/stu_uid'), {
+        uid: 'stu_uid',
+        email: 'student1@example.com',
+        displayName: 'Học sinh 1',
+        photoURL: '',
+        role: 'student',
+        permissions: STUDENT_PERMS,
+        claimedInviteId: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
     );
 
-    // #11 Array / String exhaustion (13 activities > 12 max, or >300 char title)
+    // #1 Unauthenticated read/write denied
+    await assertFails(getDoc(doc(anon.firestore(), 'classes/cls_10A1')));
+
+    // #2 Unverified email spoof denied
     await assertFails(
-      setDoc(
-        doc(u1.firestore(), 'users/u1/lessonPlans/plan_oversized'),
-        buildValidLessonPlan('u1', 'plan_oversized', {
-          activities: Array.from({ length: 13 }, (_, i) => buildValidActivity({ id: `act_${i}` })),
-        })
-      )
+      setDoc(doc(unverifiedSa.firestore(), 'classes/cls_spoof'), {
+        id: 'cls_spoof',
+        name: '10A1',
+        grade: '10',
+        schoolYear: '2025-2026',
+        teacherName: 'GV',
+        note: '',
+        visibility: 'school',
+        createdBy: 'sa_uid',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
     );
 
-    // #12 Cross-user list scraping
+    // #3 Self-assigned admin on create denied
+    const attacker = testEnv.authenticatedContext('att_uid', {
+      email: 'attacker@example.com',
+      email_verified: true,
+    });
     await assertFails(
-      getDocs(query(collection(attacker.firestore(), 'users/u2/lessonPlans'), where('ownerId', '==', 'u2')))
+      setDoc(doc(attacker.firestore(), 'users/att_uid'), {
+        uid: 'att_uid',
+        email: 'attacker@example.com',
+        displayName: 'Attacker',
+        photoURL: '',
+        role: 'admin',
+        permissions: ALL_PERMS,
+        claimedInviteId: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+
+    // #4 Privilege escalation on update denied
+    await assertFails(
+      updateDoc(doc(student.firestore(), 'users/stu_uid'), {
+        role: 'admin',
+        permissions: ALL_PERMS,
+        updatedAt: serverTimestamp(),
+      })
+    );
+
+    // #5 Cross-user PII theft & root list scraping denied
+    await assertFails(getDoc(doc(student.firestore(), 'users/sa_uid')));
+    await assertFails(getDocs(collection(student.firestore(), 'users')));
+
+    // #6 Student mutating classes denied
+    await assertFails(
+      setDoc(doc(student.firestore(), 'classes/cls_hack'), {
+        id: 'cls_hack',
+        name: '10A9',
+        grade: '10',
+        schoolYear: '2025-2026',
+        teacherName: 'HS',
+        note: '',
+        visibility: 'school',
+        createdBy: 'stu_uid',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+
+    // #7 Student mutating students roster denied
+    await assertFails(
+      setDoc(doc(student.firestore(), 'students/stu_hack'), {
+        id: 'stu_hack',
+        fullName: 'Hack',
+        className: '10A1',
+        gender: 'Nam',
+        heightCm: 170,
+        dominantHand: 'Tay phải',
+        fitnessTier: 'Trung bình',
+        skills: { footwork: 3, dribbling: 3, chestPass: 3, setShot: 3, layup: 3 },
+        shotAccuracyPct: 50,
+        commonErrors: '',
+        teacherGoal: '',
+        customNotes: '',
+        visibility: 'school',
+        createdBy: 'stu_uid',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+
+    // #8 Student mutating technique video links denied
+    await assertFails(
+      setDoc(doc(student.firestore(), 'techniqueLinks/tech_move'), {
+        techId: 'tech_move',
+        links: [],
+        visibility: 'public',
+        updatedBy: 'stu_uid',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+
+    // #9 Student creating fake role invite denied
+    await assertFails(
+      setDoc(doc(student.firestore(), 'roleInvites/inv_fake'), {
+        id: 'inv_fake',
+        email: 'student1@example.com',
+        role: 'admin',
+        permissions: ALL_PERMS,
+        assignedBy: 'stu_uid',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+
+    // #10 Shadow field injection denied even for Super Admin
+    await assertFails(
+      setDoc(doc(superAdmin.firestore(), 'classes/cls_ghost'), {
+        id: 'cls_ghost',
+        name: '10A1',
+        grade: '10',
+        schoolYear: '2025-2026',
+        teacherName: 'Bồ Công Lâm',
+        note: '',
+        visibility: 'school',
+        createdBy: 'sa_uid',
+        ghostField: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+
+    // #11 Client-forged timestamp denied
+    await assertFails(
+      setDoc(doc(superAdmin.firestore(), 'classes/cls_time'), {
+        id: 'cls_time',
+        name: '10A2',
+        grade: '10',
+        schoolYear: '2025-2026',
+        teacherName: 'Bồ Công Lâm',
+        note: '',
+        visibility: 'school',
+        createdBy: 'sa_uid',
+        createdAt: Timestamp.fromMillis(1000),
+        updatedAt: Timestamp.fromMillis(1000),
+      })
+    );
+
+    // #12 Student CAN post a question on forumPosts & list sharedLessons
+    await assertSucceeds(
+      setDoc(doc(student.firestore(), 'forumPosts/post_q1'), {
+        id: 'post_q1',
+        title: 'Em hỏi về lỗi chạy bước khi lên rổ',
+        category: 'Hỏi đáp học sinh',
+        authorId: 'stu_uid',
+        authorName: 'Học sinh 1',
+        authorRole: 'student',
+        authorSchool: 'Lớp 10A1',
+        content: 'Thầy ơi bước nào đặt chân trụ trước ạ?',
+        attachedPlanId: '',
+        attachedPlanTitle: '',
+        attachedShareId: '',
+        likes: 0,
+        comments: [],
+        visibility: 'community',
+        clientCreatedAt: new Date().toISOString(),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+    await assertSucceeds(
+      getDocs(query(collection(student.firestore(), 'sharedLessons'), where('visibility', '==', 'class')))
     );
   } finally {
     await testEnv.cleanup();

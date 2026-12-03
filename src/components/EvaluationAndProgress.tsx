@@ -24,6 +24,7 @@ interface EvaluationAndProgressProps {
   onDeleteEvaluation: (id: string) => Promise<void>;
   onSaveRubric: (rubric: EvaluationRubric) => Promise<void>;
   onUpdateWeek: (week: number, patch: Partial<WeeklyProgressEntry>) => Promise<void>;
+  canManageAssessments?: boolean;
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
@@ -50,6 +51,7 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
   onDeleteEvaluation,
   onSaveRubric,
   onUpdateWeek,
+  canManageAssessments = true,
   onNotify,
 }) => {
   const [activeTab, setActiveTab] = useState<'rubric' | 'weekly'>('rubric');
@@ -267,19 +269,23 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
             <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <h2 className="text-sm font-bold text-slate-900">
-                  Phiếu chấm thực hành theo Rubric
+                  {canManageAssessments
+                    ? 'Phiếu chấm thực hành theo Rubric'
+                    : 'Tiêu chí bài tập & Rubric tự kiểm tra'}
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowNewRubric((v) => !v)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Tạo biểu mẫu mới</span>
-                </button>
+                {canManageAssessments && (
+                  <button
+                    type="button"
+                    onClick={() => setShowNewRubric((v) => !v)}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Tạo biểu mẫu mới</span>
+                  </button>
+                )}
               </div>
 
-              {showNewRubric && (
+              {canManageAssessments && showNewRubric && (
                 <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
                   <p className="text-xs font-bold text-slate-900">
                     Tạo biểu mẫu đánh giá tùy chỉnh
@@ -370,31 +376,33 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Họ và tên học sinh
-                  </label>
-                  <input
-                    type="text"
-                    value={studentName}
-                    onChange={(e) => setStudentName(e.target.value)}
-                    placeholder="Nhập họ tên học sinh..."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                  />
+              {canManageAssessments && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Họ và tên học sinh
+                    </label>
+                    <input
+                      type="text"
+                      value={studentName}
+                      onChange={(e) => setStudentName(e.target.value)}
+                      placeholder="Nhập họ tên học sinh..."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Lớp
+                    </label>
+                    <input
+                      type="text"
+                      value={className}
+                      onChange={(e) => setClassName(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Lớp
-                  </label>
-                  <input
-                    type="text"
-                    value={className}
-                    onChange={(e) => setClassName(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                  />
-                </div>
-              </div>
+              )}
 
               {/* Criteria Matrix */}
               {currentRubric && (
@@ -445,47 +453,64 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nhận xét & Gợi ý sửa lỗi của giáo viên
-                </label>
-                <textarea
-                  rows={2}
-                  value={teacherComment}
-                  onChange={(e) => setTeacherComment(e.target.value)}
-                  placeholder="Ghi chú ngắn về kỹ thuật tay, chân trụ, hoặc bài tập cần rèn thêm..."
-                  className="w-full rounded-lg border border-slate-300 p-2.5 text-xs"
-                />
-              </div>
+              {canManageAssessments && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Nhận xét & Gợi ý sửa lỗi của giáo viên
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={teacherComment}
+                      onChange={(e) => setTeacherComment(e.target.value)}
+                      placeholder="Ghi chú ngắn về kỹ thuật tay, chân trụ, hoặc bài tập cần rèn thêm..."
+                      className="w-full rounded-lg border border-slate-300 p-2.5 text-xs"
+                    />
+                  </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                <div className="text-xs">
-                  <span className="text-slate-500">Kết quả quy đổi: </span>
-                  <strong className="font-mono text-sm tabular-nums text-slate-900">
-                    {computedResult.pct}%
-                  </strong>
-                  <span className="mx-1.5 text-slate-300">·</span>
-                  <strong
-                    className={
-                      computedResult.label === 'Chưa đạt'
-                        ? 'text-rose-700'
-                        : 'text-emerald-700'
-                    }
-                  >
-                    {computedResult.label}
-                  </strong>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                    <div className="text-xs">
+                      <span className="text-slate-500">Kết quả quy đổi: </span>
+                      <strong className="font-mono text-sm tabular-nums text-slate-900">
+                        {computedResult.pct}%
+                      </strong>
+                      <span className="mx-1.5 text-slate-300">·</span>
+                      <strong
+                        className={
+                          computedResult.label === 'Chưa đạt'
+                            ? 'text-rose-700'
+                            : 'text-emerald-700'
+                        }
+                      >
+                        {computedResult.label}
+                      </strong>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={savingEval}
+                      onClick={handleSaveGrade}
+                      className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>{savingEval ? 'Đang lưu...' : 'Lưu kết quả đánh giá'}</span>
+                    </button>
+                  </div>
+                </>
+              )}
+              {!canManageAssessments && (
+                <div className="pt-2 border-t border-slate-100 text-xs text-slate-600 flex items-center justify-between gap-2">
+                  <span>
+                    Điểm tự đánh giá thử:{' '}
+                    <strong className="font-mono tabular-nums text-slate-900">
+                      {computedResult.pct}% ({computedResult.label})
+                    </strong>
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Chế độ xem bài tập & tự đánh giá
+                  </span>
                 </div>
-
-                <button
-                  type="button"
-                  disabled={savingEval}
-                  onClick={handleSaveGrade}
-                  className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{savingEval ? 'Đang lưu...' : 'Lưu kết quả đánh giá'}</span>
-                </button>
-              </div>
+              )}
             </section>
           </div>
 
@@ -577,14 +602,16 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
                         >
                           {ev.resultLabel}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteEvaluation(ev.id)}
-                          className="no-print p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
-                          title="Xóa phiếu"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {canManageAssessments && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteEvaluation(ev.id)}
+                            className="no-print p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                            title="Xóa phiếu"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                     <p className="text-xs text-slate-500">
@@ -791,7 +818,9 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
                     <th className="py-2.5 px-4 text-right whitespace-nowrap">Hoàn thành</th>
                     <th className="py-2.5 px-4 text-right whitespace-nowrap">Đạt kiểm tra</th>
                     <th className="py-2.5 px-4">Ghi nhận lỗi phổ biến</th>
-                    <th className="py-2.5 px-4 text-right whitespace-nowrap">Cập nhật</th>
+                    {canManageAssessments && (
+                      <th className="py-2.5 px-4 text-right whitespace-nowrap">Cập nhật</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -835,15 +864,17 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
                       <td className="py-2.5 px-4 text-slate-600 max-w-sm">
                         {w.commonIssues || '—'}
                       </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setEditingWeek({ ...w })}
-                          className="text-orange-700 hover:underline font-semibold cursor-pointer"
-                        >
-                          Cập nhật
-                        </button>
-                      </td>
+                      {canManageAssessments && (
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setEditingWeek({ ...w })}
+                            className="text-orange-700 hover:underline font-semibold cursor-pointer"
+                          >
+                            Cập nhật
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -854,7 +885,7 @@ export const EvaluationAndProgress: React.FC<EvaluationAndProgressProps> = ({
       )}
 
       {/* Modal: Update Weekly Progress */}
-      {editingWeek && (
+      {canManageAssessments && editingWeek && (
         <div className="no-print fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-200 shadow-xl space-y-4">
             <div className="border-b border-slate-100 pb-3">

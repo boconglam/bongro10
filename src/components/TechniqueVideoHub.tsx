@@ -20,6 +20,7 @@ interface TechniqueVideoHubProps {
   activeGrade: '10' | '11' | '12';
   techniqueLinks: Record<string, TechniqueVideoLink[]>;
   onSaveTechniqueLinks: (techId: string, links: TechniqueVideoLink[]) => Promise<void>;
+  canManageVideos?: boolean;
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
@@ -272,6 +273,7 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
   activeGrade,
   techniqueLinks,
   onSaveTechniqueLinks,
+  canManageVideos = true,
   onNotify,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(TECHNIQUE_GUIDES[0].id);
@@ -482,22 +484,24 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (showAddForm && !editingLinkId) {
-                setShowAddForm(false);
-              } else {
-                openNewLinkForm();
-              }
-            }}
-            className="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Thêm link liên kết bài tập</span>
-          </button>
-        </div>
+        {canManageVideos && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (showAddForm && !editingLinkId) {
+                  setShowAddForm(false);
+                } else {
+                  openNewLinkForm();
+                }
+              }}
+              className="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Thêm link liên kết bài tập</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Technique Selector Bar */}
@@ -530,7 +534,7 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
         })}
       </div>
 
-      {showAddForm && (
+      {canManageVideos && showAddForm && (
         <form
           onSubmit={handleSubmitLinkForm}
           className="bg-white border border-orange-200 rounded-xl p-4 space-y-3 shadow-xs"
@@ -717,23 +721,25 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
                       <span>Mở liên kết gốc</span>
                     </a>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openEditLinkForm(activeLink)}
-                      className="text-slate-700 hover:text-slate-900 font-semibold cursor-pointer"
-                    >
-                      Sửa link này
-                    </button>
-                    <span className="text-slate-300">|</span>
-                    <button
-                      type="button"
-                      onClick={() => void handleRemoveSingleLink(activeLink.id)}
-                      className="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
-                    >
-                      Xóa link này
-                    </button>
-                  </div>
+                  {canManageVideos && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditLinkForm(activeLink)}
+                        className="text-slate-700 hover:text-slate-900 font-semibold cursor-pointer"
+                      >
+                        Sửa link này
+                      </button>
+                      <span className="text-slate-300">|</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveSingleLink(activeLink.id)}
+                        className="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
+                      >
+                        Xóa link này
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -846,14 +852,16 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
                   Chủ đề: {currentGuide.topic} — Nhấp vào từng bài tập để phát hoặc mở liên kết minh họa.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => openNewLinkForm()}
-                className="px-3 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Thêm link</span>
-              </button>
+              {canManageVideos && (
+                <button
+                  type="button"
+                  onClick={() => openNewLinkForm()}
+                  className="px-3 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Thêm link</span>
+                </button>
+              )}
             </div>
 
             {currentLinks.length === 0 ? (
@@ -861,14 +869,16 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
                 <p className="text-xs text-slate-600">
                   Chưa có liên kết bài tập nào cho <strong>{currentGuide.title}</strong>.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => openNewLinkForm()}
-                  className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 text-orange-600" />
-                  <span>Thêm liên kết bài tập đầu tiên</span>
-                </button>
+                {canManageVideos && (
+                  <button
+                    type="button"
+                    onClick={() => openNewLinkForm()}
+                    className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-orange-600" />
+                    <span>Thêm liên kết bài tập đầu tiên</span>
+                  </button>
+                )}
               </div>
             ) : (
               <div className="space-y-2">
@@ -925,23 +935,27 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
-                        <button
-                          type="button"
-                          onClick={() => openEditLinkForm(item)}
-                          className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
-                          title="Chỉnh sửa tên hoặc đường dẫn"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={savingLink}
-                          onClick={() => void handleRemoveSingleLink(item.id)}
-                          className="p-1.5 rounded-md text-slate-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
-                          title="Xóa liên kết này"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {canManageVideos && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditLinkForm(item)}
+                              className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                              title="Chỉnh sửa tên hoặc đường dẫn"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={savingLink}
+                              onClick={() => void handleRemoveSingleLink(item.id)}
+                              className="p-1.5 rounded-md text-slate-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                              title="Xóa liên kết này"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   );
@@ -1020,20 +1034,22 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
                       className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs"
                     >
                       <span className="text-slate-800 leading-snug">{drill}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          openNewLinkForm(drill);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className={`shrink-0 px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
-                          hasAttached
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-white text-orange-700 border border-orange-200 hover:bg-orange-50'
-                        }`}
-                      >
-                        {hasAttached ? '+ Thêm nữa' : '+ Gắn link'}
-                      </button>
+                      {canManageVideos && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openNewLinkForm(drill);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className={`shrink-0 px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                            hasAttached
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-white text-orange-700 border border-orange-200 hover:bg-orange-50'
+                          }`}
+                        >
+                          {hasAttached ? '+ Thêm nữa' : '+ Gắn link'}
+                        </button>
+                      )}
                     </div>
                   );
                 })}

@@ -92,6 +92,8 @@ interface LessonEditorWorkspaceProps {
   onCloudSignIn?: () => Promise<void>;
   onCloudSignOut?: () => Promise<void>;
   onForceCloudSync?: () => Promise<void>;
+  canEdit?: boolean;
+  canSync?: boolean;
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
@@ -118,6 +120,8 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   onCloudSignIn,
   onCloudSignOut,
   onForceCloudSync,
+  canEdit = true,
+  canSync = true,
   onNotify,
 }) => {
   const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
@@ -860,6 +864,114 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
 
   const durationDiff = totalDuration - targetDuration;
 
+  if (!canEdit) {
+    return (
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-5 space-y-4">
+        <div className="no-print bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-bold text-slate-900">
+              Thư viện Giáo án & Bài học (Chế độ xem)
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Chọn bài học từ Kho giáo án hoặc Phân phối chương trình 70 tiết để xem chi tiết nội dung, mục tiêu và bài tập thực hành.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={exportingPdf}
+              onClick={onDownloadPdf}
+              className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>{exportingPdf ? 'Đang xuất...' : 'Tải PDF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onExportPdf}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>In</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <aside className="no-print lg:col-span-4 space-y-4">
+            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="text-xs font-bold text-slate-900">
+                Chọn nhanh theo PPCT Bóng rổ 10 (70 tiết)
+              </div>
+              <select
+                value={selectedPPCT}
+                onChange={(e) => {
+                  const pNum = Number(e.target.value) || 1;
+                  setSelectedPPCT(pNum);
+                  onChangePlan(
+                    buildPlanFromPPCTPeriod(pNum, {
+                      layoutStyle: plan.layoutStyle,
+                      schoolName: plan.schoolName,
+                      teacherName: plan.teacherName,
+                    })
+                  );
+                }}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800"
+              >
+                {PPCT_70_PERIODS.map((item) => (
+                  <option key={item.period} value={item.period}>
+                    Tiết {item.period} (Tuần {item.week}): {item.ppctTitle}
+                  </option>
+                ))}
+              </select>
+            </section>
+
+            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-bold text-slate-900">
+                  Giáo án giáo viên đã đăng ({savedPlans.length})
+                </div>
+              </div>
+              <div className="divide-y divide-slate-100 max-h-[560px] overflow-y-auto">
+                {savedPlans.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-slate-500">
+                    Chưa có giáo án nào được chia sẻ.
+                  </p>
+                ) : (
+                  savedPlans.map((item) => {
+                    const active = item.id === plan.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onChangePlan(item)}
+                        className={`w-full text-left py-2.5 px-2.5 rounded-lg transition-colors cursor-pointer ${
+                          active ? 'bg-orange-50 text-orange-900' : 'hover:bg-slate-50 text-slate-800'
+                        }`}
+                      >
+                        <div className="text-xs font-semibold leading-snug">
+                          {item.ppctPeriod ? `Tiết ${item.ppctPeriod} · ` : ''}
+                          {item.lessonTitle}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          {item.subjectName} · GV: {item.teacherName || 'Tổ GDTC'}
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+          </aside>
+
+          <div className="lg:col-span-8">
+            <LessonPreviewSheet plan={plan} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-5 space-y-4">
       {/* Workspace Toolbar */}
@@ -996,18 +1108,19 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
             <span className="tabular-nums">Kho bài giảng ({savedPlans.length})</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (!cloudUser && onCloudSignIn) {
-                void onCloudSignIn();
-                return;
-              }
-              setRepoTab('cloud');
-              setShowRepoModal(true);
-            }}
-            className={`px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-              cloudUser
+          {canSync && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!cloudUser && onCloudSignIn) {
+                  void onCloudSignIn();
+                  return;
+                }
+                setRepoTab('cloud');
+                setShowRepoModal(true);
+              }}
+              className={`px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                cloudUser
                 ? cloudSyncStatus === 'error'
                   ? 'border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100'
                   : 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
@@ -1015,14 +1128,15 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
             }`}
           >
             <Cloud className="w-3.5 h-3.5" />
-            <span>
-              {!cloudUser
-                ? 'Đồng bộ Cloud'
-                : cloudSyncStatus === 'syncing'
-                  ? 'Đang đồng bộ Cloud...'
-                  : `Kho Cloud (${cloudPlans.length})`}
-            </span>
-          </button>
+              <span>
+                {!cloudUser
+                  ? 'Đồng bộ Cloud'
+                  : cloudSyncStatus === 'syncing'
+                    ? 'Đang đồng bộ Cloud...'
+                    : `Kho Cloud (${cloudPlans.length})`}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"

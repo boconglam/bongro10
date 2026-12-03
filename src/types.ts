@@ -216,8 +216,15 @@ export interface ForumComment {
 export interface ForumPost {
   id: string;
   title: string;
-  category: 'Phương pháp giảng dạy' | 'Sửa lỗi kỹ thuật' | 'Trò chơi & Tổ chức lớp' | 'Chia sẻ giáo án';
+  category:
+    | 'Phương pháp giảng dạy'
+    | 'Sửa lỗi kỹ thuật'
+    | 'Trò chơi & Tổ chức lớp'
+    | 'Chia sẻ giáo án'
+    | 'Hỏi đáp học sinh';
+  authorId?: string;
   authorName: string;
+  authorRole?: UserRole;
   authorSchool: string;
   content: string;
   attachedPlanId?: string;
@@ -250,3 +257,51 @@ export interface THPTGradeTrack {
 }
 
 export type AppSection = 'editor' | 'videos' | 'assessment' | 'personalized' | 'forum';
+
+export type UserRole = 'super_admin' | 'admin' | 'member' | 'student';
+
+export interface UserPermissions {
+  canManageClasses: boolean;
+  canManageStudents: boolean;
+  canEditLessonPlans: boolean;
+  canSyncLessonPlans: boolean;
+  canManageVideos: boolean;
+  canManageAssessments: boolean;
+  canManageLearningPaths: boolean;
+  canPostForum: boolean;
+}
+
+export interface UserAccount {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL: string;
+  role: UserRole;
+  permissions: UserPermissions;
+  claimedInviteId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RoleInvite {
+  id: string;
+  email: string;
+  role: Exclude<UserRole, 'super_admin'>;
+  permissions: UserPermissions;
+  assignedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SchoolClass {
+  id: string;
+  name: string;
+  grade: '10' | '11' | '12';
+  schoolYear: string;
+  teacherName: string;
+  note: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

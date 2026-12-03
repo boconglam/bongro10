@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
-import { ChevronDown, Cloud, CloudOff, FileDown, Printer, RefreshCw } from 'lucide-react';
-import { AppSection } from '../types';
+import {
+  ChevronDown,
+  FileDown,
+  LogIn,
+  Printer,
+  RefreshCw,
+} from 'lucide-react';
+import { ROLE_LABELS } from '../services/rbac';
+import { AppSection, UserAccount } from '../types';
 import { PWAInstallHeaderButton } from './PWAInstallPrompt';
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
@@ -15,8 +22,10 @@ interface TopBarProps {
   onDownloadPdf: () => void;
   exportingPdf?: boolean;
   cloudUser?: User | null;
+  userAccount?: UserAccount | null;
+  isSigningIn?: boolean;
   cloudSyncStatus?: CloudSyncStatus;
-  onCloudSyncAction?: () => void;
+  onAccountButtonClick?: () => void;
   onNotify?: (msg: string, isError?: boolean) => void;
 }
 
@@ -37,8 +46,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   onDownloadPdf,
   exportingPdf = false,
   cloudUser = null,
+  userAccount = null,
+  isSigningIn = false,
   cloudSyncStatus = 'idle',
-  onCloudSyncAction,
+  onAccountButtonClick,
   onNotify,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -53,6 +64,10 @@ export const TopBar: React.FC<TopBarProps> = ({
     document.addEventListener('mousedown', onOutside);
     return () => document.removeEventListener('mousedown', onOutside);
   }, []);
+
+  const accountDisplayName =
+    userAccount?.displayName || cloudUser?.displayName || cloudUser?.email || '';
+  const roleLabel = userAccount ? ROLE_LABELS[userAccount.role] : '';
 
   return (
     <header className="no-print sticky top-0 z-30 bg-white border-b border-slate-200">
@@ -111,91 +126,105 @@ export const TopBar: React.FC<TopBarProps> = ({
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
-          {onCloudSyncAction && (
-            <button
-              type="button"
-              onClick={onCloudSyncAction}
-              title={
-                cloudUser
-                  ? `Đồng bộ đám mây (${cloudUser.email || cloudUser.displayName})`
-                  : 'Đăng nhập Google để đồng bộ kế hoạch bài dạy lên đám mây'
-              }
-              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                cloudUser
-                  ? cloudSyncStatus === 'error'
-                    ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                  : 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
-              }`}
-            >
-              {cloudSyncStatus === 'syncing' ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              ) : cloudUser ? (
-                <Cloud className="w-3.5 h-3.5" />
-              ) : (
-                <CloudOff className="w-3.5 h-3.5" />
-              )}
-              <span className="hidden sm:inline">
-                {!cloudUser
-                  ? 'Đồng bộ Cloud'
-                  : cloudSyncStatus === 'syncing'
-                    ? 'Đang đồng bộ...'
-                    : cloudSyncStatus === 'error'
-                      ? 'Lỗi đồng bộ'
-                      : 'Đã đồng bộ Cloud'}
-              </span>
-            </button>
-          )}
-
           <PWAInstallHeaderButton onNotify={onNotify} />
 
           <div ref={menuRef} className="relative flex items-center shrink-0">
-          <button
-            type="button"
-            disabled={exportingPdf}
-            onClick={onDownloadPdf}
-            className="px-3.5 py-2 rounded-l-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <FileDown className="w-3.5 h-3.5" />
-            <span>{exportingPdf ? 'Đang xuất PDF...' : 'Lưu PDF / In'}</span>
-          </button>
-          <button
-            type="button"
-            disabled={exportingPdf}
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label="Chọn xuất PDF hoặc in trực tiếp"
-            className="px-2 py-2 rounded-r-lg border-l border-orange-500 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white flex items-center cursor-pointer transition-colors"
-          >
-            <ChevronDown className="w-3.5 h-3.5" />
-          </button>
+            <button
+              type="button"
+              disabled={exportingPdf}
+              onClick={onDownloadPdf}
+              className="h-9 px-3 sm:px-3.5 rounded-l-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">
+                {exportingPdf ? 'Đang xuất PDF...' : 'Lưu PDF / In'}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={exportingPdf}
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Chọn xuất PDF hoặc in trực tiếp"
+              className="h-9 px-2 rounded-r-lg border-l border-orange-500 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white flex items-center cursor-pointer transition-colors"
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
 
-          {menuOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1.5 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onDownloadPdf();
-                }}
-                className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
-              >
-                <FileDown className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-                <span>Tải xuống file PDF (.pdf)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onExportPdf();
-                }}
-                className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-                <span>In qua trình duyệt (Ctrl+P)</span>
-              </button>
-            </div>
-          )}
+            {menuOpen && (
+              <div className="absolute right-0 top-full mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDownloadPdf();
+                  }}
+                  className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
+                >
+                  <FileDown className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                  <span>Tải xuống file PDF (.pdf)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onExportPdf();
+                  }}
+                  className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800 font-medium cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  <span>In qua trình duyệt (Ctrl+P)</span>
+                </button>
+              </div>
+            )}
           </div>
+
+          {onAccountButtonClick && (
+            <>
+              <div
+                className="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block shrink-0"
+                aria-hidden="true"
+              />
+              <button
+                type="button"
+                disabled={isSigningIn}
+                onClick={onAccountButtonClick}
+                title={
+                  cloudUser
+                    ? `Mở bảng điều khiển tài khoản (${accountDisplayName}${roleLabel ? ` · ${roleLabel}` : ''})`
+                    : 'Đăng nhập bằng tài khoản Google'
+                }
+                className={`h-9 rounded-lg border text-xs font-semibold flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  cloudUser
+                    ? cloudSyncStatus === 'error'
+                      ? 'pl-2 pr-3 border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 max-w-[190px]'
+                      : 'pl-2 pr-3 border-slate-200 bg-slate-50/90 text-slate-900 hover:bg-slate-100 hover:border-slate-300 max-w-[190px]'
+                    : 'px-3.5 border-slate-300 bg-white text-slate-900 hover:bg-slate-50 hover:border-slate-400'
+                }`}
+              >
+                {isSigningIn || (cloudUser && cloudSyncStatus === 'syncing') ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-orange-600 shrink-0" />
+                ) : cloudUser ? (
+                  cloudUser.photoURL ? (
+                    <img
+                      src={cloudUser.photoURL}
+                      alt={accountDisplayName}
+                      className="w-5 h-5 rounded-full object-cover border border-slate-200 shrink-0"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="w-5 h-5 rounded-full bg-orange-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                      {accountDisplayName.slice(0, 1).toUpperCase()}
+                    </span>
+                  )
+                ) : (
+                  <LogIn className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                )}
+                <span className="truncate">
+                  {cloudUser ? accountDisplayName : isSigningIn ? 'Đang đăng nhập...' : 'Đăng nhập'}
+                </span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 

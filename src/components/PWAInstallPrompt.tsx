@@ -31,10 +31,10 @@ export const PWAInstallHeaderButton: React.FC<PWAInstallControlsProps> = ({ onNo
         type="button"
         onClick={() => void handleClick()}
         title="Cài đặt EduPlan 5512 thành ứng dụng"
-        className="px-2.5 sm:px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer transition-colors"
+        className="h-9 px-2.5 xl:px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer transition-colors"
       >
         <Download className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-        <span className="hidden sm:inline">Cài ứng dụng</span>
+        <span className="hidden xl:inline">Cài ứng dụng</span>
       </button>
 
       {showGuide && (
