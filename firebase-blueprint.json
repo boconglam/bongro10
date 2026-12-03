@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private root workspace profile for an authenticated teacher syncing EduPlan 5512 lesson plans to the cloud.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email of the workspace owner (PII isolated to owner).",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the teacher.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cloud workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cloud workspace was last synced."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "LessonActivity": {
+      "title": "LessonActivity",
+      "description": "Single teaching activity inside a CV 5512 lesson plan.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "duration": {
+          "type": "number",
+          "description": "Activity duration in minutes (0 to 300)."
+        },
+        "objective": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "product": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "step1": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "step2": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "step3": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "step4": {
+          "type": "string",
+          "maxLength": 12000
+        }
+      },
+      "required": ["id", "title", "duration", "objective", "content", "product", "step1", "step2", "step3", "step4"]
+    },
+    "CloudLessonPlan": {
+      "title": "CloudLessonPlan",
+      "description": "CV 5512 lesson plan document owned by an authenticated teacher and synchronized across devices.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Lesson plan identifier matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the teacher who owns this lesson plan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shareId": {
+          "type": "string",
+          "description": "Optional online share slug (empty string when not shared).",
+          "maxLength": 128
+        },
+        "clientCreatedAt": {
+          "type": "string",
+          "description": "Client ISO-8601 creation timestamp.",
+          "maxLength": 64
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "description": "Client ISO-8601 modification timestamp.",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when first synced to cloud."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest cloud sync."
+        },
+        "educationLevel": {
+          "type": "string",
+          "enum": ["thpt", "thcs", "tieu_hoc", "tuy_chinh"],
+          "maxLength": 32
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "departmentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "teacherName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "subjectName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "gradeLevel": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "lessonTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "ppctPeriod": {
+          "type": "number",
+          "description": "PPCT period number (0 if not bound to a specific period)."
+        },
+        "executionWeek": {
+          "type": "number",
+          "description": "School week number (0 if unspecified)."
+        },
+        "periodCount": {
+          "type": "number",
+          "description": "Number of periods for this lesson plan (1 to 20)."
+        },
+        "layoutStyle": {
+          "type": "string",
+          "enum": ["steps_table", "gv_hs_table", "linear"],
+          "maxLength": 32
+        },
+        "showDigitalAiComp": {
+          "type": "boolean"
+        },
+        "showReflection": {
+          "type": "boolean"
+        },
+        "showSignatures": {
+          "type": "boolean"
+        },
+        "objKnowledge": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "objGeneralComp": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "objSpecificComp": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "objDigitalAiComp": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "objQualities": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "equipTeacher": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "equipStudent": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "activities": {
+          "type": "array",
+          "description": "Bounded list (1 to 12) of LessonActivity items."
+        },
+        "reflectionNote": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "approverTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "approverName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "approvalDate": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "shareId",
+        "clientCreatedAt",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt",
+        "educationLevel",
+        "schoolName",
+        "departmentName",
+        "teacherName",
+        "subjectName",
+        "gradeLevel",
+        "lessonTitle",
+        "ppctPeriod",
+        "executionWeek",
+        "periodCount",
+        "layoutStyle",
+        "showDigitalAiComp",
+        "showReflection",
+        "showSignatures",
+        "objKnowledge",
+        "objGeneralComp",
+        "objSpecificComp",
+        "objDigitalAiComp",
+        "objQualities",
+        "equipTeacher",
+        "equipStudent",
+        "activities",
+        "reflectionNote",
+        "approverTitle",
+        "approverName",
+        "approvalDate"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Owner-only workspace document isolating teacher email/profile PII and acting as the parent gate for cloud-synced lesson plans."
+    },
+    "/users/{userId}/lessonPlans/{planId}": {
+      "schema": { "$ref": "#/entities/CloudLessonPlan" },
+      "description": "Owner-only cloud-synchronized CV 5512 lesson plans."
+    }
+  }
+}

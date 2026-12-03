@@ -1,0 +1,212 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function workspaceExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // =========================================================================
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.email is string && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLessonActivity(act) {
+      return act is map &&
+        act.keys().hasAll(['id', 'title', 'duration', 'objective', 'content', 'product', 'step1', 'step2', 'step3', 'step4']) &&
+        act.keys().hasOnly(['id', 'title', 'duration', 'objective', 'content', 'product', 'step1', 'step2', 'step3', 'step4']) &&
+        isValidId(act.id) &&
+        act.title is string && act.title.size() >= 1 && act.title.size() <= 300 &&
+        act.duration is number && act.duration >= 0 && act.duration <= 300 &&
+        act.objective is string && act.objective.size() <= 8000 &&
+        act.content is string && act.content.size() <= 8000 &&
+        act.product is string && act.product.size() <= 8000 &&
+        act.step1 is string && act.step1.size() <= 12000 &&
+        act.step2 is string && act.step2.size() <= 12000 &&
+        act.step3 is string && act.step3.size() <= 12000 &&
+        act.step4 is string && act.step4.size() <= 12000;
+    }
+
+    function isValidCloudLessonPlan(data, userId, planId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'shareId', 'clientCreatedAt', 'clientUpdatedAt',
+          'createdAt', 'updatedAt', 'educationLevel', 'schoolName', 'departmentName',
+          'teacherName', 'subjectName', 'gradeLevel', 'lessonTitle', 'ppctPeriod',
+          'executionWeek', 'periodCount', 'layoutStyle', 'showDigitalAiComp',
+          'showReflection', 'showSignatures', 'objKnowledge', 'objGeneralComp',
+          'objSpecificComp', 'objDigitalAiComp', 'objQualities', 'equipTeacher',
+          'equipStudent', 'activities', 'reflectionNote', 'approverTitle',
+          'approverName', 'approvalDate'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'shareId', 'clientCreatedAt', 'clientUpdatedAt',
+          'createdAt', 'updatedAt', 'educationLevel', 'schoolName', 'departmentName',
+          'teacherName', 'subjectName', 'gradeLevel', 'lessonTitle', 'ppctPeriod',
+          'executionWeek', 'periodCount', 'layoutStyle', 'showDigitalAiComp',
+          'showReflection', 'showSignatures', 'objKnowledge', 'objGeneralComp',
+          'objSpecificComp', 'objDigitalAiComp', 'objQualities', 'equipTeacher',
+          'equipStudent', 'activities', 'reflectionNote', 'approverTitle',
+          'approverName', 'approvalDate'
+        ]) &&
+        isValidId(data.id) && data.id == planId &&
+        isValidId(data.ownerId) && data.ownerId == userId && data.ownerId == request.auth.uid &&
+        data.shareId is string && data.shareId.size() <= 128 &&
+        data.clientCreatedAt is string && data.clientCreatedAt.size() <= 64 &&
+        data.clientUpdatedAt is string && data.clientUpdatedAt.size() <= 64 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.educationLevel is string && data.educationLevel.size() <= 32 &&
+        data.educationLevel in ['thpt', 'thcs', 'tieu_hoc', 'tuy_chinh'] &&
+        data.schoolName is string && data.schoolName.size() <= 200 &&
+        data.departmentName is string && data.departmentName.size() <= 200 &&
+        data.teacherName is string && data.teacherName.size() <= 120 &&
+        data.subjectName is string && data.subjectName.size() <= 200 &&
+        data.gradeLevel is string && data.gradeLevel.size() <= 32 &&
+        data.lessonTitle is string && data.lessonTitle.size() >= 1 && data.lessonTitle.size() <= 300 &&
+        data.ppctPeriod is number && data.ppctPeriod >= 0 && data.ppctPeriod <= 500 &&
+        data.executionWeek is number && data.executionWeek >= 0 && data.executionWeek <= 100 &&
+        data.periodCount is number && data.periodCount >= 1 && data.periodCount <= 20 &&
+        data.layoutStyle is string && data.layoutStyle.size() <= 32 &&
+        data.layoutStyle in ['steps_table', 'gv_hs_table', 'linear'] &&
+        data.showDigitalAiComp is bool &&
+        data.showReflection is bool &&
+        data.showSignatures is bool &&
+        data.objKnowledge is string && data.objKnowledge.size() <= 10000 &&
+        data.objGeneralComp is string && data.objGeneralComp.size() <= 10000 &&
+        data.objSpecificComp is string && data.objSpecificComp.size() <= 10000 &&
+        data.objDigitalAiComp is string && data.objDigitalAiComp.size() <= 10000 &&
+        data.objQualities is string && data.objQualities.size() <= 10000 &&
+        data.equipTeacher is string && data.equipTeacher.size() <= 5000 &&
+        data.equipStudent is string && data.equipStudent.size() <= 5000 &&
+        data.activities is list && data.activities.size() >= 1 && data.activities.size() <= 12 &&
+        isValidLessonActivity(data.activities[0]) &&
+        data.reflectionNote is string && data.reflectionNote.size() <= 8000 &&
+        data.approverTitle is string && data.approverTitle.size() <= 120 &&
+        data.approverName is string && data.approverName.size() <= 120 &&
+        data.approvalDate is string && data.approvalDate.size() <= 120;
+    }
+
+    // =========================================================================
+    // Collection: /users/{userId} (Private Teacher Workspace & PII)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+
+      allow delete: if false;
+
+      // =======================================================================
+      // Subcollection: /users/{userId}/lessonPlans/{planId}
+      // =======================================================================
+      match /lessonPlans/{planId} {
+        allow get: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(planId) &&
+          existing().ownerId == request.auth.uid &&
+          workspaceExists(userId);
+
+        allow list: if isOwner(userId) &&
+          resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(planId) &&
+          isValidCloudLessonPlan(incoming(), userId, planId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          workspaceExists(userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(planId) &&
+          isValidCloudLessonPlan(incoming(), userId, planId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().clientCreatedAt == existing().clientCreatedAt &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          workspaceExists(userId) && (
+            // Action: Update Lesson Plan Content & Metadata
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'shareId', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
+              'schoolName', 'departmentName', 'teacherName', 'subjectName',
+              'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
+              'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
+              'showSignatures', 'objKnowledge', 'objGeneralComp', 'objSpecificComp',
+              'objDigitalAiComp', 'objQualities', 'equipTeacher', 'equipStudent',
+              'activities', 'reflectionNote', 'approverTitle', 'approverName',
+              'approvalDate'
+            ]) ||
+            // Action: Attach / Sync Share Link Only
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'shareId', 'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(planId) &&
+          existing().ownerId == request.auth.uid &&
+          workspaceExists(userId);
+      }
+    }
+  }
+}

@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, FileDown, Printer } from 'lucide-react';
+import { User } from 'firebase/auth';
+import { ChevronDown, Cloud, CloudOff, FileDown, Printer, RefreshCw } from 'lucide-react';
 import { AppSection } from '../types';
 import { PWAInstallHeaderButton } from './PWAInstallPrompt';
+
+export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
 
 interface TopBarProps {
   activeSection: AppSection;
@@ -11,6 +14,9 @@ interface TopBarProps {
   onExportPdf: () => void;
   onDownloadPdf: () => void;
   exportingPdf?: boolean;
+  cloudUser?: User | null;
+  cloudSyncStatus?: CloudSyncStatus;
+  onCloudSyncAction?: () => void;
   onNotify?: (msg: string, isError?: boolean) => void;
 }
 
@@ -30,6 +36,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   onExportPdf,
   onDownloadPdf,
   exportingPdf = false,
+  cloudUser = null,
+  cloudSyncStatus = 'idle',
+  onCloudSyncAction,
   onNotify,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -102,6 +111,42 @@ export const TopBar: React.FC<TopBarProps> = ({
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
+          {onCloudSyncAction && (
+            <button
+              type="button"
+              onClick={onCloudSyncAction}
+              title={
+                cloudUser
+                  ? `Đồng bộ đám mây (${cloudUser.email || cloudUser.displayName})`
+                  : 'Đăng nhập Google để đồng bộ kế hoạch bài dạy lên đám mây'
+              }
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                cloudUser
+                  ? cloudSyncStatus === 'error'
+                    ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  : 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
+              }`}
+            >
+              {cloudSyncStatus === 'syncing' ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : cloudUser ? (
+                <Cloud className="w-3.5 h-3.5" />
+              ) : (
+                <CloudOff className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {!cloudUser
+                  ? 'Đồng bộ Cloud'
+                  : cloudSyncStatus === 'syncing'
+                    ? 'Đang đồng bộ...'
+                    : cloudSyncStatus === 'error'
+                      ? 'Lỗi đồng bộ'
+                      : 'Đã đồng bộ Cloud'}
+              </span>
+            </button>
+          )}
+
           <PWAInstallHeaderButton onNotify={onNotify} />
 
           <div ref={menuRef} className="relative flex items-center shrink-0">

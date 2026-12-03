@@ -1,12 +1,10 @@
-import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
-  getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   User,
 } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { auth } from '../firebase';
 import { LessonPlan } from '../types';
 import { buildLessonPlanDocxBlob } from '../utils/docxExport';
 
@@ -15,9 +13,6 @@ export const SCOPES = ['https://www.googleapis.com/auth/drive.file'];
 export const DRIVE_REPO_FOLDER_NAME = 'Kho bài giảng EduPlan 5512';
 const DRIVE_FILES_API = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
-
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
 
 const provider = new GoogleAuthProvider();
 SCOPES.forEach((scope) => provider.addScope(scope));

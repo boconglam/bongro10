@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { User } from 'firebase/auth';
 import { EvaluationAndProgress } from './components/EvaluationAndProgress';
 import { LessonEditorWorkspace } from './components/LessonEditorWorkspace';
 import { PersonalizedLearningAI } from './components/PersonalizedLearningAI';
@@ -6,13 +7,24 @@ import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallPromp
 import { SharedPlanView } from './components/SharedPlanView';
 import { TeacherForum } from './components/TeacherForum';
 import { TechniqueVideoHub } from './components/TechniqueVideoHub';
-import { TopBar } from './components/TopBar';
+import { CloudSyncStatus, TopBar } from './components/TopBar';
 import {
   buildPlanFromPPCTPeriod,
   buildStarterPlanForGradeTrack,
   DEFAULT_RUBRICS,
   resolveThptGrade,
 } from './data/basketball10Curriculum';
+import { formatCloudErrorMessage } from './firebase';
+import {
+  deleteCloudLessonPlan,
+  sanitizeFirestoreId,
+  signInForCloudSync,
+  signOutCloud,
+  subscribeCloudAuth,
+  subscribeCloudLessonPlans,
+  syncLocalPlansToCloud,
+  upsertCloudLessonPlan,
+} from './services/lessonCloudSync';
 import {
   AppSection,
   EvaluationRecord,
@@ -90,6 +102,22 @@ export default function App() {
   const [toast, setToast] = useState<{ msg: string; isError?: boolean } | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
 
+  // Cloud Sync (Firestore + Firebase Auth) states
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [cloudAuthReady, setCloudAuthReady] = useState(false);
+  const [cloudPlans, setCloudPlans] = useState<LessonPlan[]>([]);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('idle');
+  const [cloudLastSyncedAt, setCloudLastSyncedAt] = useState<string | null>(null);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const [isSigningInCloud, setIsSigningInCloud] = useState(false);
+  const [cloudModalRequestNonce, setCloudModalRequestNonce] = useState(0);
+
+  const knownCloudIdsRef = useRef<Set<string>>(new Set());
+  const didInitialCloudSyncRef = useRef<string | null>(null);
+  const savedPlansRef = useRef<LessonPlan[]>(savedPlans);
+  savedPlansRef.current = savedPlans;
+  const userEditedPlanRef = useRef(false);
+
   const activeGrade = resolveThptGrade(currentPlan.gradeLevel, currentPlan.subjectName);
   const titleGrade =
     shareIdView && sharedPlan
@@ -118,8 +146,24 @@ export default function App() {
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.plans)) {
-          setSavedPlans(data.plans);
-          if (data.plans[0]) {
+          setSavedPlans((prev) => {
+            if (prev.length === 0) return data.plans;
+            const byId = new Map<string, LessonPlan>();
+            [...data.plans, ...prev].forEach((p: LessonPlan) => {
+              const key = sanitizeFirestoreId(p.id);
+              const existing = byId.get(key);
+              if (
+                !existing ||
+                (Date.parse(p.updatedAt || '') || 0) >= (Date.parse(existing.updatedAt || '') || 0)
+              ) {
+                byId.set(key, p);
+              }
+            });
+            return Array.from(byId.values()).sort(
+              (a, b) => (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0)
+            );
+          });
+          if (data.plans[0] && !userEditedPlanRef.current) {
             setCurrentPlan(data.plans[0]);
           }
         }
@@ -234,6 +278,186 @@ export default function App() {
     setShareIdView(null);
   };
 
+  // Subscribe to Firebase Auth state for Cloud Sync
+  useEffect(() => {
+    const unsubscribe = subscribeCloudAuth((user) => {
+      setCloudUser(user);
+      setCloudAuthReady(true);
+      if (!user) {
+        didInitialCloudSyncRef.current = null;
+        knownCloudIdsRef.current.clear();
+        setCloudPlans([]);
+        setCloudSyncStatus('idle');
+        setCloudSyncError(null);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Real-time Firestore Cloud Sync subscription (ONLY when auth is ready & verified)
+  useEffect(() => {
+    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified) {
+      return;
+    }
+
+    setCloudSyncStatus('syncing');
+    setCloudSyncError(null);
+
+    const unsubscribe = subscribeCloudLessonPlans(
+      cloudUser,
+      (incomingCloudPlans) => {
+        knownCloudIdsRef.current = new Set(
+          incomingCloudPlans.map((p) => sanitizeFirestoreId(p.id))
+        );
+        setCloudPlans(incomingCloudPlans);
+        setCloudSyncStatus('synced');
+        setCloudLastSyncedAt(new Date().toISOString());
+        setCloudSyncError(null);
+
+        // Merge cloud plans into local savedPlans (newest updatedAt wins)
+        setSavedPlans((prev) => {
+          const merged = new Map<string, LessonPlan>();
+          prev.forEach((p) => merged.set(sanitizeFirestoreId(p.id), p));
+          incomingCloudPlans.forEach((cp) => {
+            const key = sanitizeFirestoreId(cp.id);
+            const existing = merged.get(key);
+            const cloudTime = Date.parse(cp.updatedAt || '') || 0;
+            const localTime = existing ? Date.parse(existing.updatedAt || '') || 0 : -1;
+            if (!existing || cloudTime >= localTime) {
+              merged.set(key, cp);
+            }
+          });
+          return Array.from(merged.values()).sort(
+            (a, b) => (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0)
+          );
+        });
+
+        // One-time initial push of local-only or newer local plans up to cloud
+        if (bootstrapped && didInitialCloudSyncRef.current !== cloudUser.uid) {
+          didInitialCloudSyncRef.current = cloudUser.uid;
+          void syncLocalPlansToCloud(cloudUser, savedPlansRef.current, incomingCloudPlans).catch(
+            (err) => {
+              const msg = formatCloudErrorMessage(err);
+              setCloudSyncStatus('error');
+              setCloudSyncError(msg);
+            }
+          );
+        }
+      },
+      (err) => {
+        const msg = formatCloudErrorMessage(err);
+        setCloudSyncStatus('error');
+        setCloudSyncError(msg);
+        notify(msg, true);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [bootstrapped, cloudAuthReady, cloudUser, notify]);
+
+  const handleUserChangePlan = useCallback((updated: LessonPlan) => {
+    userEditedPlanRef.current = true;
+    setCurrentPlan(updated);
+  }, []);
+
+  // Debounced auto-sync of active lesson plan edits to Cloud Firestore
+  useEffect(() => {
+    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified) return;
+    if (!userEditedPlanRef.current) return;
+
+    const timer = setTimeout(() => {
+      setCloudSyncStatus('syncing');
+      upsertCloudLessonPlan(cloudUser, currentPlan, knownCloudIdsRef.current)
+        .then((synced) => {
+          userEditedPlanRef.current = false;
+          knownCloudIdsRef.current.add(sanitizeFirestoreId(synced.id));
+          setCloudSyncStatus('synced');
+          setCloudLastSyncedAt(new Date().toISOString());
+          setCloudSyncError(null);
+          setSavedPlans((prev) => {
+            const key = sanitizeFirestoreId(synced.id);
+            const idx = prev.findIndex((p) => sanitizeFirestoreId(p.id) === key);
+            if (idx >= 0) {
+              const next = [...prev];
+              next[idx] = synced;
+              return next;
+            }
+            return [synced, ...prev];
+          });
+        })
+        .catch((err) => {
+          const msg = formatCloudErrorMessage(err);
+          setCloudSyncStatus('error');
+          setCloudSyncError(msg);
+        });
+    }, 1800);
+
+    return () => clearTimeout(timer);
+  }, [cloudAuthReady, cloudUser, currentPlan]);
+
+  const handleCloudSignIn = useCallback(async () => {
+    setIsSigningInCloud(true);
+    try {
+      const user = await signInForCloudSync();
+      setCloudUser(user);
+      notify(`Đã bật đồng bộ Cloud (${user.email || user.displayName || 'Google'}).`);
+    } catch (err) {
+      notify(formatCloudErrorMessage(err), true);
+    } finally {
+      setIsSigningInCloud(false);
+    }
+  }, [notify]);
+
+  const handleCloudSignOut = useCallback(async () => {
+    await signOutCloud();
+    setCloudUser(null);
+    setCloudPlans([]);
+    setCloudSyncStatus('idle');
+    setCloudSyncError(null);
+    notify('Đã đăng xuất đồng bộ Cloud.');
+  }, [notify]);
+
+  const handleForceCloudSync = useCallback(async () => {
+    if (!cloudUser || !cloudUser.emailVerified) {
+      await handleCloudSignIn();
+      return;
+    }
+    try {
+      setCloudSyncStatus('syncing');
+      setCloudSyncError(null);
+      const allLocal = [...savedPlansRef.current];
+      const curKey = sanitizeFirestoreId(currentPlan.id);
+      if (userEditedPlanRef.current || !allLocal.some((p) => sanitizeFirestoreId(p.id) === curKey)) {
+        const idx = allLocal.findIndex((p) => sanitizeFirestoreId(p.id) === curKey);
+        if (idx >= 0) allLocal[idx] = currentPlan;
+        else allLocal.unshift(currentPlan);
+      }
+      const { uploadedCount } = await syncLocalPlansToCloud(cloudUser, allLocal, cloudPlans);
+      userEditedPlanRef.current = false;
+      setCloudSyncStatus('synced');
+      setCloudLastSyncedAt(new Date().toISOString());
+      notify(
+        uploadedCount > 0
+          ? `Đã đồng bộ ${uploadedCount} kế hoạch bài dạy lên đám mây.`
+          : 'Tất cả kế hoạch bài dạy đã được đồng bộ mới nhất trên đám mây.'
+      );
+    } catch (err) {
+      const msg = formatCloudErrorMessage(err);
+      setCloudSyncStatus('error');
+      setCloudSyncError(msg);
+      notify(msg, true);
+    }
+  }, [cloudPlans, cloudUser, currentPlan, handleCloudSignIn, notify]);
+
+  const handleTopBarCloudAction = useCallback(() => {
+    if (!cloudUser) {
+      void handleCloudSignIn();
+      return;
+    }
+    setActiveSection('editor');
+    setCloudModalRequestNonce((n) => n + 1);
+  }, [cloudUser, handleCloudSignIn]);
+
   const handleSavePlan = async (planToSave: LessonPlan): Promise<LessonPlan> => {
     const res = await fetch('/api/plans', {
       method: 'POST',
@@ -242,6 +466,7 @@ export default function App() {
     });
     const saved = await res.json();
     if (!res.ok) throw new Error(saved.error || 'Lỗi lưu giáo án.');
+    userEditedPlanRef.current = false;
     setCurrentPlan(saved);
     setSavedPlans((prev) => {
       const idx = prev.findIndex((p) => p.id === saved.id);
@@ -252,12 +477,42 @@ export default function App() {
       }
       return [saved, ...prev];
     });
+
+    if (cloudUser && cloudUser.emailVerified) {
+      try {
+        setCloudSyncStatus('syncing');
+        await upsertCloudLessonPlan(cloudUser, saved, knownCloudIdsRef.current);
+        knownCloudIdsRef.current.add(sanitizeFirestoreId(saved.id));
+        setCloudSyncStatus('synced');
+        setCloudLastSyncedAt(new Date().toISOString());
+        setCloudSyncError(null);
+      } catch (err) {
+        const msg = formatCloudErrorMessage(err);
+        setCloudSyncStatus('error');
+        setCloudSyncError(msg);
+        notify(`Đã lưu cục bộ, nhưng lỗi đồng bộ Cloud: ${msg}`, true);
+      }
+    }
+
     return saved;
   };
 
   const handleDeletePlan = async (id: string) => {
     await fetch(`/api/plans/${encodeURIComponent(id)}`, { method: 'DELETE' });
     setSavedPlans((prev) => prev.filter((p) => p.id !== id));
+    if (cloudUser && cloudUser.emailVerified) {
+      try {
+        await deleteCloudLessonPlan(cloudUser, id);
+        knownCloudIdsRef.current.delete(sanitizeFirestoreId(id));
+        setCloudLastSyncedAt(new Date().toISOString());
+      } catch (err) {
+        const msg = formatCloudErrorMessage(err);
+        setCloudSyncStatus('error');
+        setCloudSyncError(msg);
+        notify(`Đã xóa cục bộ, nhưng lỗi xóa trên Cloud: ${msg}`, true);
+        return;
+      }
+    }
     notify('Đã xóa bài giảng khỏi kho.');
   };
 
@@ -638,6 +893,9 @@ export default function App() {
         onExportPdf={handleExportPdf}
         onDownloadPdf={handleDownloadPdf}
         exportingPdf={exportingPdf}
+        cloudUser={cloudUser}
+        cloudSyncStatus={cloudSyncStatus}
+        onCloudSyncAction={handleTopBarCloudAction}
         onNotify={notify}
       />
 
@@ -646,7 +904,7 @@ export default function App() {
           <LessonEditorWorkspace
             plan={currentPlan}
             savedPlans={savedPlans}
-            onChangePlan={setCurrentPlan}
+            onChangePlan={handleUserChangePlan}
             onSavePlan={handleSavePlan}
             onDeletePlan={handleDeletePlan}
             onSharePlan={handleSharePlan}
@@ -656,6 +914,16 @@ export default function App() {
             exportingPdf={exportingPdf}
             onExportFullBackup={handleExportFullBackup}
             onRestoreBackup={handleRestoreBackup}
+            cloudUser={cloudUser}
+            cloudPlans={cloudPlans}
+            cloudSyncStatus={cloudSyncStatus}
+            cloudLastSyncedAt={cloudLastSyncedAt}
+            cloudSyncError={cloudSyncError}
+            isSigningInCloud={isSigningInCloud}
+            cloudModalRequestNonce={cloudModalRequestNonce}
+            onCloudSignIn={handleCloudSignIn}
+            onCloudSignOut={handleCloudSignOut}
+            onForceCloudSync={handleForceCloudSync}
             onNotify={notify}
           />
         )}

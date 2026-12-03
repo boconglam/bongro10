@@ -64,6 +64,8 @@ import { exportLessonPlanToDocx } from '../utils/docxExport';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { LessonPreviewSheet } from './LessonPreviewSheet';
 
+import { CloudSyncStatus } from './TopBar';
+
 interface LessonEditorWorkspaceProps {
   plan: LessonPlan;
   savedPlans: LessonPlan[];
@@ -80,6 +82,16 @@ interface LessonEditorWorkspaceProps {
     payload: FullBackupEnvelope | AppBackupData,
     mode: 'merge' | 'replace'
   ) => Promise<void>;
+  cloudUser?: User | null;
+  cloudPlans?: LessonPlan[];
+  cloudSyncStatus?: CloudSyncStatus;
+  cloudLastSyncedAt?: string | null;
+  cloudSyncError?: string | null;
+  isSigningInCloud?: boolean;
+  cloudModalRequestNonce?: number;
+  onCloudSignIn?: () => Promise<void>;
+  onCloudSignOut?: () => Promise<void>;
+  onForceCloudSync?: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
@@ -96,6 +108,16 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   exportingPdf = false,
   onExportFullBackup,
   onRestoreBackup,
+  cloudUser = null,
+  cloudPlans = [],
+  cloudSyncStatus = 'idle',
+  cloudLastSyncedAt = null,
+  cloudSyncError = null,
+  isSigningInCloud = false,
+  cloudModalRequestNonce = 0,
+  onCloudSignIn,
+  onCloudSignOut,
+  onForceCloudSync,
   onNotify,
 }) => {
   const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
@@ -106,7 +128,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   const [curriculumModalTab, setCurriculumModalTab] = useState<'outline' | 'ppct'>('outline');
   const [ppctSearch, setPpctSearch] = useState('');
   const [showRepoModal, setShowRepoModal] = useState(false);
-  const [repoTab, setRepoTab] = useState<'local' | 'drive' | 'backup'>('local');
+  const [repoTab, setRepoTab] = useState<'cloud' | 'local' | 'drive' | 'backup'>('local');
   const [showAiModal, setShowAiModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
@@ -188,6 +210,13 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
     );
     return () => unsubscribe();
   }, [loadDriveWorkspace]);
+
+  useEffect(() => {
+    if (cloudModalRequestNonce > 0) {
+      setRepoTab('cloud');
+      setShowRepoModal(true);
+    }
+  }, [cloudModalRequestNonce]);
 
   useEffect(() => {
     if (plan.ppctPeriod) {
@@ -625,6 +654,17 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
     );
   }, [savedPlans, repoSearch]);
 
+  const filteredCloudPlans = useMemo(() => {
+    const q = repoSearch.trim().toLowerCase();
+    if (!q) return cloudPlans;
+    return cloudPlans.filter(
+      (p) =>
+        p.lessonTitle.toLowerCase().includes(q) ||
+        p.subjectName.toLowerCase().includes(q) ||
+        p.teacherName.toLowerCase().includes(q)
+    );
+  }, [cloudPlans, repoSearch]);
+
   const filteredDriveFiles = useMemo(() => {
     const q = driveSearch.trim().toLowerCase();
     if (!q) return driveFiles;
@@ -947,13 +987,41 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => {
-              setRepoTab('local');
+              setRepoTab(cloudUser ? 'cloud' : 'local');
               setShowRepoModal(true);
             }}
             className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <FolderOpen className="w-3.5 h-3.5 text-slate-600" />
             <span className="tabular-nums">Kho bài giảng ({savedPlans.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!cloudUser && onCloudSignIn) {
+                void onCloudSignIn();
+                return;
+              }
+              setRepoTab('cloud');
+              setShowRepoModal(true);
+            }}
+            className={`px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              cloudUser
+                ? cloudSyncStatus === 'error'
+                  ? 'border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                : 'border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100'
+            }`}
+          >
+            <Cloud className="w-3.5 h-3.5" />
+            <span>
+              {!cloudUser
+                ? 'Đồng bộ Cloud'
+                : cloudSyncStatus === 'syncing'
+                  ? 'Đang đồng bộ Cloud...'
+                  : `Kho Cloud (${cloudPlans.length})`}
+            </span>
           </button>
 
           <button
@@ -1886,6 +1954,20 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
               <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
                 <button
                   type="button"
+                  onClick={() => setRepoTab('cloud')}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    repoTab === 'cloud'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Cloud className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>
+                    Kho Cloud {cloudUser ? `(${cloudPlans.length})` : ''}
+                  </span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setRepoTab('local')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
                     repoTab === 'local'
@@ -1904,9 +1986,9 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Cloud className="w-3.5 h-3.5 text-sky-600" />
+                  <CloudUpload className="w-3.5 h-3.5 text-sky-600" />
                   <span>
-                    Kho Google Drive {!needsDriveAuth ? `(${driveFiles.length})` : ''}
+                    Google Drive {!needsDriveAuth ? `(${driveFiles.length})` : ''}
                   </span>
                 </button>
                 <button
@@ -1918,10 +2000,41 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <HardDriveDownload className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Sao lưu &amp; Khôi phục (Máy tính)</span>
+                  <HardDriveDownload className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Sao lưu (Máy tính)</span>
                 </button>
               </div>
+
+              {repoTab === 'cloud' && cloudUser && (
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-slate-600 truncate max-w-[190px]">
+                    {cloudUser.email || cloudUser.displayName}
+                  </span>
+                  {onForceCloudSync && (
+                    <button
+                      type="button"
+                      onClick={() => void onForceCloudSync()}
+                      disabled={cloudSyncStatus === 'syncing'}
+                      className="px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <RefreshCw
+                        className={`w-3 h-3 ${cloudSyncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                      />
+                      <span>Đồng bộ ngay</span>
+                    </button>
+                  )}
+                  {onCloudSignOut && (
+                    <button
+                      type="button"
+                      onClick={() => void onCloudSignOut()}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium flex items-center gap-1 cursor-pointer"
+                    >
+                      <LogOut className="w-3 h-3" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  )}
+                </div>
+              )}
 
               {repoTab === 'drive' && !needsDriveAuth && driveUser && (
                 <div className="flex items-center gap-2 text-xs">
@@ -1949,7 +2062,134 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
               )}
             </div>
 
-            {repoTab === 'local' ? (
+            {repoTab === 'cloud' ? (
+              <div className="flex-1 flex flex-col min-h-0 pt-3 space-y-3">
+                {!cloudUser ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-4 space-y-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                      <Cloud className="w-6 h-6" />
+                    </div>
+                    <div className="max-w-md space-y-1.5">
+                      <h4 className="text-sm font-bold text-slate-900">
+                        Đồng bộ kế hoạch bài dạy lên đám mây (Firestore)
+                      </h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Đăng nhập bằng tài khoản Google để tự động lưu và đồng bộ toàn bộ giáo án 5512 theo thời gian thực giữa máy tính, máy tính bảng và điện thoại.
+                      </p>
+                    </div>
+                    {onCloudSignIn && (
+                      <GoogleSignInButton
+                        onClick={() => void onCloudSignIn()}
+                        disabled={isSigningInCloud}
+                        label={isSigningInCloud ? 'Đang kết nối...' : 'Sign in with Google'}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-0.5 text-xs">
+                        <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                          <Cloud className="w-4 h-4 text-emerald-600" />
+                          <span>
+                            {cloudSyncStatus === 'syncing'
+                              ? 'Đang đồng bộ kế hoạch bài dạy lên đám mây...'
+                              : cloudSyncStatus === 'error'
+                                ? 'Đồng bộ đám mây gặp sự cố'
+                                : 'Tự động đồng bộ đa thiết bị đang bật'}
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Tài khoản: {cloudUser.email || cloudUser.displayName}
+                          {cloudLastSyncedAt
+                            ? ` · Đồng bộ lúc ${new Date(cloudLastSyncedAt).toLocaleTimeString('vi-VN')}`
+                            : ''}
+                        </p>
+                        {cloudSyncError && (
+                          <p className="text-[11px] text-rose-700 font-medium">
+                            {cloudSyncError}
+                          </p>
+                        )}
+                      </div>
+                      {onForceCloudSync && (
+                        <button
+                          type="button"
+                          onClick={() => void onForceCloudSync()}
+                          disabled={cloudSyncStatus === 'syncing'}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RefreshCw
+                            className={`w-3.5 h-3.5 ${cloudSyncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                          />
+                          <span>Đồng bộ tất cả ngay</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <input
+                      type="text"
+                      value={repoSearch}
+                      onChange={(e) => setRepoSearch(e.target.value)}
+                      placeholder="Tìm giáo án trên đám mây theo tên bài, môn hoặc giáo viên..."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+
+                    <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                      {filteredCloudPlans.length === 0 ? (
+                        <p className="py-10 text-center text-xs text-slate-500">
+                          Chưa có giáo án nào trên đám mây. Mọi thao tác soạn hoặc lưu bài sẽ tự động đồng bộ lên đây.
+                        </p>
+                      ) : (
+                        filteredCloudPlans.map((item) => (
+                          <div
+                            key={item.id}
+                            className="py-3 flex flex-wrap items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-semibold text-slate-900 truncate">
+                                {item.lessonTitle}
+                              </p>
+                              <p className="text-xs text-slate-500 mt-0.5">
+                                {item.subjectName} · Lớp {item.gradeLevel} · {item.teacherName} · Đồng bộ{' '}
+                                {new Date(item.updatedAt).toLocaleString('vi-VN')}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onChangePlan(item);
+                                  setShowRepoModal(false);
+                                  onNotify('Đã mở giáo án đồng bộ từ đám mây.');
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
+                              >
+                                Mở sửa
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => exportLessonPlanToDocx(item)}
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer"
+                              >
+                                .docx
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDeletePlan(item.id)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                title="Xóa bài giảng"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : repoTab === 'local' ? (
               <>
                 <div className="py-3">
                   <input
