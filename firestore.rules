@@ -35,7 +35,7 @@ service cloud.firestore {
       return isEmailVerified() && request.auth.uid == userId;
     }
 
-    // Bootstrapped Super Admin (no DB read required; safe for list queries)
+    // Sole default immutable Super Admin (boconglam@gmail.com)
     function isBootstrappedSuperAdmin() {
       return isEmailVerified() &&
         'email' in request.auth.token &&
@@ -44,12 +44,7 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isBootstrappedSuperAdmin() || (
-        isEmailVerified() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin'
-      );
+      return isBootstrappedSuperAdmin();
     }
 
     function hasPermission(permKey) {
@@ -169,6 +164,7 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) && data.id == inviteId &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.email.lower() != 'boconglam@gmail.com' &&
         data.role is string && data.role.size() <= 32 &&
         data.role in ['admin', 'member', 'student'] &&
         isValidPermissions(data.permissions) &&
@@ -400,12 +396,12 @@ service cloud.firestore {
         incoming().email.lower() == request.auth.token.email.lower() &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time && (
-          // Bootstrapped Super Admin
-          (isBootstrappedSuperAdmin() && incoming().role == 'super_admin' && isAllTruePermissions(incoming().permissions)) ||
-          // Default safe role for new users: student (no self-assigned privileges)
-          (incoming().role == 'student' && isStrictStudentPermissions(incoming().permissions) && incoming().claimedInviteId == '') ||
-          // Pre-assigned invite created by Super Admin
-          matchesValidRoleInvite(incoming())
+          // Default immutable Super Admin (boconglam@gmail.com)
+          (isBootstrappedSuperAdmin() && incoming().role == 'super_admin' && isAllTruePermissions(incoming().permissions) && incoming().claimedInviteId == '') ||
+          // Default safe role for new non-Super-Admin users: student (no self-assigned privileges)
+          (!isBootstrappedSuperAdmin() && incoming().role == 'student' && isStrictStudentPermissions(incoming().permissions) && incoming().claimedInviteId == '') ||
+          // Pre-assigned invite created by Super Admin (never for Super Admin)
+          (!isBootstrappedSuperAdmin() && incoming().role in ['admin', 'member', 'student'] && matchesValidRoleInvite(incoming()))
         );
 
       allow update: if isEmailVerified() &&
@@ -424,9 +420,9 @@ service cloud.firestore {
               ('createdAt' in existing() && existing().createdAt is timestamp && incoming().createdAt == existing().createdAt) ||
               ((!('createdAt' in existing()) || !(existing().createdAt is timestamp)) && incoming().createdAt == request.time)
             ) && (
-              (isBootstrappedSuperAdmin() && incoming().role == 'super_admin' && isAllTruePermissions(incoming().permissions)) ||
-              (incoming().role == 'student' && isStrictStudentPermissions(incoming().permissions) && incoming().claimedInviteId == '') ||
-              matchesValidRoleInvite(incoming())
+              (isBootstrappedSuperAdmin() && incoming().role == 'super_admin' && isAllTruePermissions(incoming().permissions) && incoming().claimedInviteId == '') ||
+              (!isBootstrappedSuperAdmin() && incoming().role == 'student' && isStrictStudentPermissions(incoming().permissions) && incoming().claimedInviteId == '') ||
+              (!isBootstrappedSuperAdmin() && incoming().role in ['admin', 'member', 'student'] && matchesValidRoleInvite(incoming()))
             )
           ) ||
           // Standard updates for migrated workspace documents
@@ -435,15 +431,29 @@ service cloud.firestore {
             incoming().uid == existing().uid &&
             incoming().email == existing().email &&
             incoming().createdAt == existing().createdAt && (
-              // Tier 1: Super Admin managing roles & permissions (cannot demote bootstrapped Super Admin)
+              // Tier 1: Super Admin managing other users' roles & permissions (default Super Admin boconglam@gmail.com is locked & immutable; cannot promote others to super_admin)
               (
                 isSuperAdmin() &&
-                (existing().email.lower() != 'boconglam@gmail.com' || (incoming().role == 'super_admin' && isAllTruePermissions(incoming().permissions))) &&
+                existing().email.lower() != 'boconglam@gmail.com' &&
+                incoming().role in ['admin', 'member', 'student'] &&
                 incoming().diff(existing()).affectedKeys().hasOnly(['role', 'permissions', 'displayName', 'photoURL', 'claimedInviteId', 'updatedAt'])
               ) ||
-              // Tier 2b: Owner claiming a Super-Admin-created roleInvite
+              // Tier 2a: Self-healing lock ONLY if default Super Admin doc somehow drifted from super_admin / full permissions
+              (
+                isBootstrappedSuperAdmin() &&
+                isOwner(userId) &&
+                existing().email.lower() == 'boconglam@gmail.com' &&
+                (existing().role != 'super_admin' || !isAllTruePermissions(existing().permissions)) &&
+                incoming().role == 'super_admin' &&
+                isAllTruePermissions(incoming().permissions) &&
+                incoming().claimedInviteId == '' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['role', 'permissions', 'displayName', 'photoURL', 'claimedInviteId', 'updatedAt'])
+              ) ||
+              // Tier 2b: Owner claiming a Super-Admin-created roleInvite (never applies to default Super Admin)
               (
                 isOwner(userId) &&
+                existing().email.lower() != 'boconglam@gmail.com' &&
+                incoming().role in ['admin', 'member', 'student'] &&
                 incoming().diff(existing()).affectedKeys().hasOnly(['role', 'permissions', 'claimedInviteId', 'displayName', 'photoURL', 'updatedAt']) &&
                 matchesValidRoleInvite(incoming())
               ) ||

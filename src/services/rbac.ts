@@ -10,7 +10,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
-  super_admin: 'Toàn quyền hệ thống và phân quyền chi tiết cho tất cả tài khoản.',
+  super_admin: 'Tài khoản mặc định (boconglam@gmail.com) — Toàn quyền hệ thống, cố định không chỉnh sửa.',
   admin: 'Quản trị lớp học, học sinh, giáo án và video theo phân quyền của Super Admin.',
   member: 'Giáo viên / thành viên sử dụng các chức năng theo phân quyền của Super Admin.',
   student: 'Chỉ xem giáo án, bài học, bài tập Đánh giá & Tiến độ và đăng hỏi đáp trên Diễn đàn.',
@@ -158,8 +158,9 @@ export function resolveEffectivePermissions(account: UserAccount | null): UserPe
     // Unauthenticated guest: view-only lesson plans, videos, assessments; prompt login to edit/sync/post
     return { ...STUDENT_PERMISSIONS };
   }
-  if (account.role === 'super_admin' || isSuperAdminEmail(account.email)) {
+  if (isSuperAdminEmail(account.email)) {
     return { ...ALL_TRUE_PERMISSIONS };
   }
-  return normalizePermissions(account.permissions, account.role);
+  const safeRole: UserRole = account.role === 'super_admin' ? 'student' : account.role;
+  return normalizePermissions(account.permissions, safeRole);
 }

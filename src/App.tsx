@@ -48,7 +48,7 @@ import {
   upsertCloudStudent,
   upsertRoleInvite,
 } from './services/lessonCloudSync';
-import { resolveEffectivePermissions, ROLE_LABELS } from './services/rbac';
+import { isSuperAdminEmail, resolveEffectivePermissions, ROLE_LABELS } from './services/rbac';
 import {
   AppSection,
   EvaluationRecord,
@@ -165,7 +165,7 @@ export default function App() {
       userAccount &&
       (permissions.canSyncLessonPlans || permissions.canEditLessonPlans)
   );
-  const isSuperAdmin = userAccount?.role === 'super_admin';
+  const isSuperAdmin = Boolean(cloudUser?.emailVerified && isSuperAdminEmail(cloudUser.email));
 
   const activeGrade = resolveThptGrade(currentPlan.gradeLevel, currentPlan.subjectName);
   const titleGrade =
@@ -1007,7 +1007,11 @@ export default function App() {
     if (!isSuperAdmin) {
       throw new Error('Chỉ Super Admin mới có quyền phân quyền tài khoản.');
     }
-    await updateUserRoleAndPermissions(targetUid, role, perms);
+    const targetUser = allUsers.find((u) => u.uid === targetUid);
+    if ((targetUser && isSuperAdminEmail(targetUser.email)) || role === 'super_admin') {
+      throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể chỉnh sửa.');
+    }
+    await updateUserRoleAndPermissions(targetUid, role, perms, targetUser?.email);
   };
 
   const handleUpsertRoleInvite = async (
@@ -1017,6 +1021,9 @@ export default function App() {
   ) => {
     if (!isSuperAdmin || !cloudUser) {
       throw new Error('Chỉ Super Admin mới có quyền cấp quyền trước theo Email.');
+    }
+    if (isSuperAdminEmail(email)) {
+      throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể chỉnh sửa.');
     }
     await upsertRoleInvite(cloudUser.uid, email, role, perms);
   };

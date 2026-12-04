@@ -275,12 +275,15 @@ function mapCloudDocToLessonPlan(data: Record<string, unknown>, docId: string): 
 
 function mapDocToUserAccount(data: Record<string, unknown>, uid: string): UserAccount {
   const email = typeof data.email === 'string' ? data.email : '';
-  const rawRole = typeof data.role === 'string' && VALID_ROLES.includes(data.role as UserRole)
-    ? (data.role as UserRole)
-    : isSuperAdminEmail(email)
-      ? 'super_admin'
+  const rawRole =
+    typeof data.role === 'string' && VALID_ROLES.includes(data.role as UserRole)
+      ? (data.role as UserRole)
       : 'student';
-  const role: UserRole = isSuperAdminEmail(email) ? 'super_admin' : rawRole;
+  const role: UserRole = isSuperAdminEmail(email)
+    ? 'super_admin'
+    : rawRole === 'super_admin'
+      ? 'student'
+      : rawRole;
   const fallbackIso = new Date().toISOString();
 
   return {
@@ -731,13 +734,37 @@ export function subscribeAllUsers(
 export async function updateUserRoleAndPermissions(
   targetUid: string,
   role: UserRole,
-  permissions: UserPermissions
+  permissions: UserPermissions,
+  targetEmail?: string
 ): Promise<void> {
+  if (role === 'super_admin') {
+    throw new Error('Không thể gán vai trò Super Admin cho tài khoản khác. Tài khoản mặc định boconglam@gmail.com là Super Admin duy nhất.');
+  }
+  if (targetEmail && isSuperAdminEmail(targetEmail)) {
+    throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể chỉnh sửa.');
+  }
   const safeUid = sanitizeFirestoreId(targetUid, 'user');
   const path = `users/${safeUid}`;
+  const targetRef = doc(db, 'users', safeUid);
+
+  if (!targetEmail) {
+    try {
+      const snap = await getDoc(targetRef);
+      const existingEmail = snap.exists() ? String((snap.data() as Record<string, unknown>).email || '') : '';
+      if (isSuperAdminEmail(existingEmail)) {
+        throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể chỉnh sửa.');
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('Super Admin mặc định')) {
+        throw error;
+      }
+      handleFirestoreError(error, OperationType.GET, path);
+    }
+  }
+
   const cleanPerms = normalizePermissions(permissions, role);
   try {
-    await updateDoc(doc(db, 'users', safeUid), {
+    await updateDoc(targetRef, {
       role,
       permissions: cleanPerms,
       claimedInviteId: '',
@@ -794,6 +821,9 @@ export async function upsertRoleInvite(
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail || !normalizedEmail.includes('@')) {
     throw new Error('Email không hợp lệ.');
+  }
+  if (isSuperAdminEmail(normalizedEmail)) {
+    throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể chỉnh sửa.');
   }
   const inviteId = buildInviteIdForEmail(normalizedEmail);
   const path = `roleInvites/${inviteId}`;

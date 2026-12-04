@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   Film,
   GraduationCap,
+  Lock,
   LogOut,
   Plus,
   RefreshCw,
@@ -29,6 +30,7 @@ import {
   PERMISSION_ITEMS,
   ROLE_DESCRIPTIONS,
   ROLE_LABELS,
+  SUPER_ADMIN_EMAIL,
 } from '../services/rbac';
 import {
   LessonPlan,
@@ -261,8 +263,7 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   );
   const [savingInvite, setSavingInvite] = useState(false);
 
-  const isSuperAdmin =
-    userAccount?.role === 'super_admin' || isSuperAdminEmail(cloudUser?.email);
+  const isSuperAdmin = Boolean(cloudUser?.emailVerified && isSuperAdminEmail(cloudUser?.email));
 
   const availableTabs = useMemo(() => {
     const tabs: { id: DashboardTab; label: string; icon: React.ReactNode }[] = [
@@ -347,7 +348,11 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
 
   const accountName = userAccount?.displayName || cloudUser.displayName || cloudUser.email || 'Tài khoản';
   const accountEmail = userAccount?.email || cloudUser.email || '';
-  const accountRole: UserRole = userAccount?.role || (isSuperAdmin ? 'super_admin' : 'student');
+  const accountRole: UserRole = isSuperAdmin
+    ? 'super_admin'
+    : userAccount?.role && userAccount.role !== 'super_admin'
+      ? userAccount.role
+      : 'student';
 
   // --- Class Handlers ---
   const resetClassForm = () => {
@@ -587,6 +592,7 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
     draftRoles[u.uid] || { role: u.role, permissions: { ...u.permissions } };
 
   const setDraftRoleForUser = (u: UserAccount, nextRole: UserRole) => {
+    if (isSuperAdminEmail(u.email) || nextRole === 'super_admin') return;
     setDraftRoles((prev) => ({
       ...prev,
       [u.uid]: {
@@ -597,6 +603,7 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   };
 
   const toggleDraftPermForUser = (u: UserAccount, key: keyof UserPermissions) => {
+    if (isSuperAdminEmail(u.email)) return;
     const current = getDraftForUser(u);
     if (current.role === 'super_admin') return;
     if (current.role === 'student' && key !== 'canPostForum') return;
@@ -613,6 +620,10 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   };
 
   const handleSaveUserRole = async (u: UserAccount) => {
+    if (isSuperAdminEmail(u.email)) {
+      onNotify(`Tài khoản ${SUPER_ADMIN_EMAIL} là Super Admin mặc định, không thể chỉnh sửa.`, true);
+      return;
+    }
     const draft = getDraftForUser(u);
     setSavingUserUid(u.uid);
     try {
@@ -630,6 +641,10 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
     const cleaned = inviteEmail.trim().toLowerCase();
     if (!cleaned || !cleaned.includes('@')) {
       onNotify('Vui lòng nhập địa chỉ Gmail hợp lệ.', true);
+      return;
+    }
+    if (isSuperAdminEmail(cleaned)) {
+      onNotify(`Tài khoản ${SUPER_ADMIN_EMAIL} là Super Admin mặc định, không thể chỉnh sửa.`, true);
       return;
     }
     setSavingInvite(true);
@@ -735,8 +750,16 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
                     <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                       Vai trò & phạm vi quyền hạn
                     </div>
-                    <div className="text-lg font-bold text-slate-900">
-                      {ROLE_LABELS[accountRole]}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="text-lg font-bold text-slate-900">
+                        {ROLE_LABELS[accountRole]}
+                      </div>
+                      {isSuperAdmin && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-md">
+                          <Lock className="w-3 h-3" />
+                          Mặc định · Không chỉnh sửa
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       {ROLE_DESCRIPTIONS[accountRole]}
@@ -1768,13 +1791,28 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
             {/* ==================== TAB 5: SUPER ADMIN RBAC MANAGEMENT ==================== */}
             {effectiveTab === 'rbac' && isSuperAdmin && (
               <div className="space-y-6">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Phân quyền tài khoản người dùng (Super Admin)
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Cấp vai trò (Admin, Thành viên, Học sinh) và bật/tắt từng quyền chi tiết. Học sinh mặc định chỉ được xem bài học, đánh giá & đăng hỏi đáp trên Diễn đàn.
-                  </p>
+                <div className="space-y-3">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      Phân quyền tài khoản người dùng (Super Admin)
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Cấp vai trò (Admin, Thành viên, Học sinh) và bật/tắt từng quyền chi tiết. Học sinh mặc định chỉ được xem bài học, đánh giá & đăng hỏi đáp trên Diễn đàn.
+                    </p>
+                  </div>
+
+                  <div className="px-3.5 py-2.5 rounded-xl border border-orange-200 bg-orange-50/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 text-slate-800">
+                      <Lock className="w-3.5 h-3.5 text-orange-700 shrink-0" />
+                      <span>
+                        Super Admin mặc định:{' '}
+                        <strong className="font-bold text-slate-900">{SUPER_ADMIN_EMAIL}</strong>
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-orange-800">
+                      Toàn quyền · Khóa cố định (Không chỉnh sửa)
+                    </span>
+                  </div>
                 </div>
 
                 {/* Pre-assign Role by Email */}
@@ -1922,8 +1960,9 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
                             </div>
 
                             {isLockedSA ? (
-                              <span className="text-xs font-semibold text-orange-700">
-                                Super Admin gốc — Toàn quyền
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-lg">
+                                <Lock className="w-3.5 h-3.5 shrink-0" />
+                                Super Admin mặc định — Không chỉnh sửa
                               </span>
                             ) : (
                               <div className="flex items-center gap-2">
@@ -1951,33 +1990,35 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
                             )}
                           </div>
 
-                          {!isLockedSA && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
-                              {PERMISSION_ITEMS.map((item) => {
-                                const lockedStudent =
-                                  draft.role === 'student' && item.key !== 'canPostForum';
-                                return (
-                                  <label
-                                    key={item.key}
-                                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs ${
-                                      lockedStudent
-                                        ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed'
-                                        : 'bg-white border-slate-200 text-slate-700 cursor-pointer hover:bg-slate-50'
-                                    }`}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      disabled={lockedStudent}
-                                      checked={Boolean(draft.permissions[item.key])}
-                                      onChange={() => toggleDraftPermForUser(u, item.key)}
-                                      className="accent-orange-600"
-                                    />
-                                    <span className="truncate">{item.label}</span>
-                                  </label>
-                                );
-                              })}
-                            </div>
-                          )}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+                            {PERMISSION_ITEMS.map((item) => {
+                              const lockedStudent =
+                                draft.role === 'student' && item.key !== 'canPostForum';
+                              const isDisabled = isLockedSA || lockedStudent;
+                              const isChecked = isLockedSA
+                                ? true
+                                : Boolean(draft.permissions[item.key]);
+                              return (
+                                <label
+                                  key={item.key}
+                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs ${
+                                    isDisabled
+                                      ? 'bg-slate-50 border-slate-200 text-slate-500 cursor-not-allowed'
+                                      : 'bg-white border-slate-200 text-slate-700 cursor-pointer hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    disabled={isDisabled}
+                                    checked={isChecked}
+                                    onChange={() => toggleDraftPermForUser(u, item.key)}
+                                    className="accent-orange-600"
+                                  />
+                                  <span className="truncate">{item.label}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
                         </div>
                       );
                     })}
