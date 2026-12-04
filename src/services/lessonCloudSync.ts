@@ -828,7 +828,8 @@ export async function updateUserRoleAndPermissions(
   targetUid: string,
   role: UserRole,
   permissions: UserPermissions,
-  targetEmail?: string
+  targetEmail?: string,
+  displayName?: string
 ): Promise<void> {
   if (role === 'super_admin') {
     throw new Error('Không thể gán vai trò Super Admin cho tài khoản khác. Tài khoản mặc định boconglam@gmail.com là Super Admin duy nhất.');
@@ -843,8 +844,9 @@ export async function updateUserRoleAndPermissions(
   if (!targetEmail) {
     try {
       const snap = await getDoc(targetRef);
-      const existingEmail = snap.exists() ? String((snap.data() as Record<string, unknown>).email || '') : '';
-      if (isSuperAdminEmail(existingEmail)) {
+      const existingData = snap.exists() ? (snap.data() as Record<string, unknown>) : null;
+      const existingEmail = existingData ? String(existingData.email || '') : '';
+      if (isSuperAdminEmail(existingEmail) || existingData?.role === 'super_admin') {
         throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể chỉnh sửa.');
       }
     } catch (error) {
@@ -856,16 +858,139 @@ export async function updateUserRoleAndPermissions(
   }
 
   const cleanPerms = normalizePermissions(permissions, role);
+  const updatePayload: Record<string, unknown> = {
+    role,
+    permissions: cleanPerms,
+    claimedInviteId: '',
+    updatedAt: serverTimestamp(),
+  };
+  if (typeof displayName === 'string' && displayName.trim()) {
+    updatePayload.displayName = clampString(displayName.trim(), 120);
+  }
+
   try {
-    await updateDoc(targetRef, {
-      role,
-      permissions: cleanPerms,
-      claimedInviteId: '',
-      updatedAt: serverTimestamp(),
-    });
+    await updateDoc(targetRef, updatePayload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
+}
+
+export async function bulkUpdateUsersRoleAndPermissions(
+  targets: { uid: string; email?: string; role?: UserRole }[],
+  role: Exclude<UserRole, 'super_admin'>,
+  permissions: UserPermissions
+): Promise<{ updatedCount: number; skippedCount: number }> {
+  const safeTargets = targets.filter(
+    (t) =>
+      Boolean(t.uid) &&
+      !isSuperAdminEmail(t.email) &&
+      t.role !== 'super_admin' &&
+      t.uid !== auth.currentUser?.uid
+  );
+  const skippedCount = targets.length - safeTargets.length;
+  if (safeTargets.length === 0) {
+    return { updatedCount: 0, skippedCount };
+  }
+
+  const cleanPerms = normalizePermissions(permissions, role);
+  const CHUNK_SIZE = 350;
+  let updatedCount = 0;
+
+  for (let i = 0; i < safeTargets.length; i += CHUNK_SIZE) {
+    const chunk = safeTargets.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const item of chunk) {
+      const safeUid = sanitizeFirestoreId(item.uid, 'user');
+      batch.update(doc(db, 'users', safeUid), {
+        role,
+        permissions: cleanPerms,
+        claimedInviteId: '',
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+      updatedCount += chunk.length;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, 'users');
+    }
+  }
+
+  return { updatedCount, skippedCount };
+}
+
+export async function deleteUserAccount(
+  targetUid: string,
+  targetEmail?: string
+): Promise<void> {
+  if (targetEmail && isSuperAdminEmail(targetEmail)) {
+    throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể xóa.');
+  }
+  const safeUid = sanitizeFirestoreId(targetUid, 'user');
+  if (auth.currentUser?.uid === safeUid) {
+    throw new Error('Không thể tự xóa tài khoản Super Admin đang đăng nhập.');
+  }
+
+  const path = `users/${safeUid}`;
+  const targetRef = doc(db, 'users', safeUid);
+
+  try {
+    const snap = await getDoc(targetRef);
+    if (snap.exists()) {
+      const data = snap.data() as Record<string, unknown>;
+      const existingEmail = typeof data.email === 'string' ? data.email : '';
+      if (isSuperAdminEmail(existingEmail) || data.role === 'super_admin') {
+        throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể xóa.');
+      }
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('Super Admin mặc định')) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+
+  try {
+    await deleteDoc(targetRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function bulkDeleteUserAccounts(
+  targets: { uid: string; email?: string; role?: UserRole }[]
+): Promise<{ deletedCount: number; skippedCount: number }> {
+  const safeTargets = targets.filter(
+    (t) =>
+      Boolean(t.uid) &&
+      !isSuperAdminEmail(t.email) &&
+      t.role !== 'super_admin' &&
+      t.uid !== auth.currentUser?.uid
+  );
+  const skippedCount = targets.length - safeTargets.length;
+  if (safeTargets.length === 0) {
+    return { deletedCount: 0, skippedCount };
+  }
+
+  const CHUNK_SIZE = 350;
+  let deletedCount = 0;
+
+  for (let i = 0; i < safeTargets.length; i += CHUNK_SIZE) {
+    const chunk = safeTargets.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const item of chunk) {
+      const safeUid = sanitizeFirestoreId(item.uid, 'user');
+      batch.delete(doc(db, 'users', safeUid));
+    }
+    try {
+      await batch.commit();
+      deletedCount += chunk.length;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'users');
+    }
+  }
+
+  return { deletedCount, skippedCount };
 }
 
 export function subscribeRoleInvites(

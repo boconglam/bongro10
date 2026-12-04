@@ -22,10 +22,13 @@ import {
   bulkDeleteCloudStudents,
   bulkUpsertCloudStudents,
   createCloudForumPost,
+  bulkDeleteUserAccounts,
+  bulkUpdateUsersRoleAndPermissions,
   deleteCloudClass,
   deleteCloudLessonPlan,
   deleteCloudStudent,
   deleteRoleInvite,
+  deleteUserAccount,
   isFirebaseUserVerified,
   likeCloudForumPost,
   resolveFirebaseUserEmail,
@@ -1045,16 +1048,75 @@ export default function App() {
   const handleUpdateUserRole = async (
     targetUid: string,
     role: UserRole,
-    perms: UserPermissions
+    perms: UserPermissions,
+    displayName?: string
   ) => {
     if (!isSuperAdmin) {
       throw new Error('Chỉ Super Admin mới có quyền phân quyền tài khoản.');
     }
     const targetUser = allUsers.find((u) => u.uid === targetUid);
-    if ((targetUser && isSuperAdminEmail(targetUser.email)) || role === 'super_admin') {
+    if (
+      (targetUser && (isSuperAdminEmail(targetUser.email) || targetUser.role === 'super_admin')) ||
+      role === 'super_admin'
+    ) {
       throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể chỉnh sửa.');
     }
-    await updateUserRoleAndPermissions(targetUid, role, perms, targetUser?.email);
+    await updateUserRoleAndPermissions(targetUid, role, perms, targetUser?.email, displayName);
+  };
+
+  const handleBulkUpdateUsersRole = async (
+    targetUids: string[],
+    role: Exclude<UserRole, 'super_admin'>,
+    perms: UserPermissions
+  ) => {
+    if (!isSuperAdmin) {
+      throw new Error('Chỉ Super Admin mới có quyền phân quyền hàng loạt.');
+    }
+    const uidSet = new Set(targetUids);
+    const targets = allUsers
+      .filter((u) => uidSet.has(u.uid) && !isSuperAdminEmail(u.email) && u.role !== 'super_admin')
+      .map((u) => ({ uid: u.uid, email: u.email, role: u.role }));
+    if (targets.length === 0) {
+      throw new Error('Không có tài khoản hợp lệ nào được chọn (tài khoản Super Admin luôn được bảo vệ).');
+    }
+    return await bulkUpdateUsersRoleAndPermissions(targets, role, perms);
+  };
+
+  const handleDeleteUserAccount = async (targetUid: string) => {
+    if (!isSuperAdmin) {
+      throw new Error('Chỉ Super Admin mới có quyền xóa tài khoản người dùng.');
+    }
+    const targetUser = allUsers.find((u) => u.uid === targetUid);
+    if (
+      targetUser &&
+      (isSuperAdminEmail(targetUser.email) || targetUser.role === 'super_admin')
+    ) {
+      throw new Error('Tài khoản boconglam@gmail.com là Super Admin mặc định, không thể xóa.');
+    }
+    if (cloudUser?.uid === targetUid) {
+      throw new Error('Không thể tự xóa tài khoản Super Admin đang đăng nhập.');
+    }
+    await deleteUserAccount(targetUid, targetUser?.email);
+  };
+
+  const handleBulkDeleteUserAccounts = async (targetUids: string[]) => {
+    if (!isSuperAdmin) {
+      throw new Error('Chỉ Super Admin mới có quyền xóa hàng loạt tài khoản.');
+    }
+    const uidSet = new Set(targetUids);
+    const targets = allUsers
+      .filter(
+        (u) =>
+          uidSet.has(u.uid) &&
+          !isSuperAdminEmail(u.email) &&
+          u.role !== 'super_admin' &&
+          u.uid !== cloudUser?.uid
+      )
+      .map((u) => ({ uid: u.uid, email: u.email, role: u.role }));
+    if (targets.length === 0) {
+      throw new Error('Không có tài khoản hợp lệ nào để xóa (tài khoản Super Admin luôn được bảo vệ).');
+    }
+    return await bulkDeleteUserAccounts(targets);
   };
 
   const handleUpsertRoleInvite = async (
@@ -1453,6 +1515,9 @@ export default function App() {
         onBulkDeleteStudents={handleBulkDeleteStudents}
         onSaveTechniqueLinks={handleSaveTechniqueLinks}
         onUpdateUserRole={handleUpdateUserRole}
+        onBulkUpdateUsersRole={handleBulkUpdateUsersRole}
+        onDeleteUserAccount={handleDeleteUserAccount}
+        onBulkDeleteUserAccounts={handleBulkDeleteUserAccounts}
         onUpsertRoleInvite={handleUpsertRoleInvite}
         onDeleteRoleInvite={handleDeleteRoleInvite}
         onNotify={notify}

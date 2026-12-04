@@ -83,8 +83,18 @@ interface AccountDashboardModalProps {
   onUpdateUserRole: (
     targetUid: string,
     role: UserRole,
-    perms: UserPermissions
+    perms: UserPermissions,
+    displayName?: string
   ) => Promise<void>;
+  onBulkUpdateUsersRole: (
+    targetUids: string[],
+    role: Exclude<UserRole, 'super_admin'>,
+    perms: UserPermissions
+  ) => Promise<{ updatedCount: number; skippedCount: number }>;
+  onDeleteUserAccount: (targetUid: string) => Promise<void>;
+  onBulkDeleteUserAccounts: (
+    targetUids: string[]
+  ) => Promise<{ deletedCount: number; skippedCount: number }>;
   onUpsertRoleInvite: (
     email: string,
     role: Exclude<UserRole, 'super_admin'>,
@@ -216,6 +226,9 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   onBulkDeleteStudents,
   onSaveTechniqueLinks,
   onUpdateUserRole,
+  onBulkUpdateUsersRole,
+  onDeleteUserAccount,
+  onBulkDeleteUserAccounts,
   onUpsertRoleInvite,
   onDeleteRoleInvite,
   onNotify,
@@ -258,10 +271,21 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
 
   // --- Super Admin RBAC State ---
   const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | UserRole>('ALL');
   const [draftRoles, setDraftRoles] = useState<
-    Record<string, { role: UserRole; permissions: UserPermissions }>
+    Record<string, { role: UserRole; permissions: UserPermissions; displayName: string }>
   >({});
+  const [editingUserNameUid, setEditingUserNameUid] = useState<string | null>(null);
   const [savingUserUid, setSavingUserUid] = useState<string | null>(null);
+  const [deletingUserUid, setDeletingUserUid] = useState<string | null>(null);
+  const [confirmDeleteUserUid, setConfirmDeleteUserUid] = useState<string | null>(null);
+  const [selectedUserUids, setSelectedUserUids] = useState<Set<string>>(new Set());
+  const [bulkUserRole, setBulkUserRole] = useState<Exclude<UserRole, 'super_admin'>>('member');
+  const [bulkUserPerms, setBulkUserPerms] = useState<UserPermissions>(() =>
+    getDefaultPermissionsForRole('member')
+  );
+  const [applyingBulkUsers, setApplyingBulkUsers] = useState(false);
+  const [confirmBulkDeleteUsers, setConfirmBulkDeleteUsers] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<Exclude<UserRole, 'super_admin'>>('member');
   const [invitePerms, setInvitePerms] = useState<UserPermissions>(() =>
@@ -345,14 +369,36 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
 
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
-    if (!q) return allUsers;
-    return allUsers.filter(
-      (u) =>
+    return allUsers.filter((u) => {
+      if (userRoleFilter !== 'ALL' && u.role !== userRoleFilter) return false;
+      if (!q) return true;
+      return (
         u.displayName.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         ROLE_LABELS[u.role].toLowerCase().includes(q)
+      );
+    });
+  }, [allUsers, userRoleFilter, userSearch]);
+
+  const selectableFilteredUsers = useMemo(
+    () =>
+      filteredUsers.filter(
+        (u) => !isSuperAdminEmail(u.email) && u.role !== 'super_admin' && u.uid !== cloudUser?.uid
+      ),
+    [cloudUser?.uid, filteredUsers]
+  );
+
+  const selectedManageableUids = useMemo(() => {
+    const validUidSet = new Set(
+      allUsers
+        .filter(
+          (u) =>
+            !isSuperAdminEmail(u.email) && u.role !== 'super_admin' && u.uid !== cloudUser?.uid
+        )
+        .map((u) => u.uid)
     );
-  }, [allUsers, userSearch]);
+    return Array.from(selectedUserUids).filter((uid) => validUidSet.has(uid));
+  }, [allUsers, cloudUser?.uid, selectedUserUids]);
 
   if (!open || !cloudUser) return null;
 
@@ -599,22 +645,43 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   };
 
   // --- Super Admin RBAC Handlers ---
+  const isProtectedSuperAdmin = (u: UserAccount) =>
+    isSuperAdminEmail(u.email) || u.role === 'super_admin' || u.uid === cloudUser.uid;
+
   const getDraftForUser = (u: UserAccount) =>
-    draftRoles[u.uid] || { role: u.role, permissions: { ...u.permissions } };
+    draftRoles[u.uid] || {
+      role: u.role,
+      permissions: { ...u.permissions },
+      displayName: u.displayName,
+    };
 
   const setDraftRoleForUser = (u: UserAccount, nextRole: UserRole) => {
-    if (isSuperAdminEmail(u.email) || nextRole === 'super_admin') return;
+    if (isProtectedSuperAdmin(u) || nextRole === 'super_admin') return;
+    const current = getDraftForUser(u);
     setDraftRoles((prev) => ({
       ...prev,
       [u.uid]: {
+        ...current,
         role: nextRole,
         permissions: getDefaultPermissionsForRole(nextRole),
       },
     }));
   };
 
+  const setDraftNameForUser = (u: UserAccount, nextName: string) => {
+    if (isProtectedSuperAdmin(u)) return;
+    const current = getDraftForUser(u);
+    setDraftRoles((prev) => ({
+      ...prev,
+      [u.uid]: {
+        ...current,
+        displayName: nextName,
+      },
+    }));
+  };
+
   const toggleDraftPermForUser = (u: UserAccount, key: keyof UserPermissions) => {
-    if (isSuperAdminEmail(u.email)) return;
+    if (isProtectedSuperAdmin(u)) return;
     const current = getDraftForUser(u);
     if (current.role === 'super_admin') return;
     if (current.role === 'student' && key !== 'canPostForum') return;
@@ -631,19 +698,116 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   };
 
   const handleSaveUserRole = async (u: UserAccount) => {
-    if (isSuperAdminEmail(u.email)) {
+    if (isProtectedSuperAdmin(u)) {
       onNotify(`Tài khoản ${SUPER_ADMIN_EMAIL} là Super Admin mặc định, không thể chỉnh sửa.`, true);
       return;
     }
     const draft = getDraftForUser(u);
+    const trimmedName = draft.displayName.trim() || u.displayName;
     setSavingUserUid(u.uid);
     try {
-      await onUpdateUserRole(u.uid, draft.role, draft.permissions);
-      onNotify(`Đã lưu phân quyền (${ROLE_LABELS[draft.role]}) cho ${u.displayName}.`);
+      await onUpdateUserRole(u.uid, draft.role, draft.permissions, trimmedName);
+      setEditingUserNameUid((prev) => (prev === u.uid ? null : prev));
+      setDraftRoles((prev) => {
+        const next = { ...prev };
+        delete next[u.uid];
+        return next;
+      });
+      onNotify(`Đã lưu thông tin & phân quyền (${ROLE_LABELS[draft.role]}) cho ${trimmedName}.`);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Lỗi cập nhật phân quyền.', true);
+      onNotify(err instanceof Error ? err.message : 'Lỗi cập nhật tài khoản.', true);
     } finally {
       setSavingUserUid(null);
+    }
+  };
+
+  const handleDeleteSingleUser = async (u: UserAccount) => {
+    if (isProtectedSuperAdmin(u)) {
+      onNotify(`Tài khoản ${SUPER_ADMIN_EMAIL} là Super Admin mặc định, không thể xóa.`, true);
+      return;
+    }
+    setDeletingUserUid(u.uid);
+    try {
+      await onDeleteUserAccount(u.uid);
+      setConfirmDeleteUserUid(null);
+      setSelectedUserUids((prev) => {
+        const next = new Set(prev);
+        next.delete(u.uid);
+        return next;
+      });
+      onNotify(`Đã xóa tài khoản ${u.displayName} (${u.email}).`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Lỗi xóa tài khoản người dùng.', true);
+    } finally {
+      setDeletingUserUid(null);
+    }
+  };
+
+  const toggleSelectUser = (u: UserAccount) => {
+    if (isProtectedSuperAdmin(u)) return;
+    setSelectedUserUids((prev) => {
+      const next = new Set(prev);
+      if (next.has(u.uid)) next.delete(u.uid);
+      else next.add(u.uid);
+      return next;
+    });
+    setConfirmBulkDeleteUsers(false);
+  };
+
+  const allSelectableUsersSelected =
+    selectableFilteredUsers.length > 0 &&
+    selectableFilteredUsers.every((u) => selectedUserUids.has(u.uid));
+
+  const toggleSelectAllUsers = () => {
+    setSelectedUserUids((prev) => {
+      const next = new Set(prev);
+      if (allSelectableUsersSelected) {
+        selectableFilteredUsers.forEach((u) => next.delete(u.uid));
+      } else {
+        selectableFilteredUsers.forEach((u) => next.add(u.uid));
+      }
+      return next;
+    });
+    setConfirmBulkDeleteUsers(false);
+  };
+
+  const handleApplyBulkUsersRole = async () => {
+    if (selectedManageableUids.length === 0) return;
+    setApplyingBulkUsers(true);
+    try {
+      const { updatedCount } = await onBulkUpdateUsersRole(
+        selectedManageableUids,
+        bulkUserRole,
+        bulkUserPerms
+      );
+      setDraftRoles((prev) => {
+        const next = { ...prev };
+        selectedManageableUids.forEach((uid) => delete next[uid]);
+        return next;
+      });
+      setSelectedUserUids(new Set());
+      onNotify(
+        `Đã phân quyền hàng loạt (${ROLE_LABELS[bulkUserRole]}) cho ${updatedCount} tài khoản.`
+      );
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Lỗi phân quyền hàng loạt.', true);
+    } finally {
+      setApplyingBulkUsers(false);
+    }
+  };
+
+  const handleConfirmBulkDeleteUsers = async () => {
+    if (selectedManageableUids.length === 0) return;
+    setApplyingBulkUsers(true);
+    try {
+      const { deletedCount } = await onBulkDeleteUserAccounts(selectedManageableUids);
+      setSelectedUserUids(new Set());
+      setConfirmBulkDeleteUsers(false);
+      onNotify(`Đã xóa hàng loạt ${deletedCount} tài khoản người dùng.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Lỗi xóa hàng loạt tài khoản.', true);
+    } finally {
+      setApplyingBulkUsers(false);
     }
   };
 
@@ -1941,50 +2105,256 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
                 {/* Registered Users List */}
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-slate-900">
-                      Tài khoản đã đăng nhập hệ thống ({allUsers.length})
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <div className="text-xs font-bold text-slate-900">
+                        Tài khoản đã đăng nhập hệ thống ({filteredUsers.length}/{allUsers.length})
+                      </div>
+                      {selectableFilteredUsers.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={toggleSelectAllUsers}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                        >
+                          {allSelectableUsersSelected ? (
+                            <CheckSquare className="w-3.5 h-3.5 text-orange-600" />
+                          ) : (
+                            <Square className="w-3.5 h-3.5 text-slate-400" />
+                          )}
+                          <span>
+                            {allSelectableUsersSelected
+                              ? 'Bỏ chọn tất cả'
+                              : `Chọn tất cả (${selectableFilteredUsers.length})`}
+                          </span>
+                        </button>
+                      )}
                     </div>
-                    <div className="relative w-64">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={userSearch}
-                        onChange={(e) => setUserSearch(e.target.value)}
-                        placeholder="Tìm tên hoặc email..."
-                        className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs"
-                      />
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <select
+                        value={userRoleFilter}
+                        onChange={(e) => setUserRoleFilter(e.target.value as 'ALL' | UserRole)}
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
+                      >
+                        <option value="ALL">Tất cả vai trò</option>
+                        <option value="super_admin">Super Admin</option>
+                        <option value="admin">Admin</option>
+                        <option value="member">Thành viên</option>
+                        <option value="student">Học sinh</option>
+                      </select>
+                      <div className="relative w-56">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={userSearch}
+                          onChange={(e) => setUserSearch(e.target.value)}
+                          placeholder="Tìm tên hoặc email..."
+                          className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                        />
+                      </div>
                     </div>
                   </div>
 
+                  {/* Bulk User Actions Bar */}
+                  {selectedManageableUids.length > 0 && (
+                    <div className="p-4 rounded-xl border border-orange-200 bg-orange-50/70 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-slate-900">
+                            Đã chọn {selectedManageableUids.length} tài khoản
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedUserUids(new Set());
+                              setConfirmBulkDeleteUsers(false);
+                            }}
+                            className="text-xs font-medium text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                          >
+                            Bỏ chọn
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <select
+                            value={bulkUserRole}
+                            onChange={(e) => {
+                              const nextRole = e.target.value as Exclude<UserRole, 'super_admin'>;
+                              setBulkUserRole(nextRole);
+                              setBulkUserPerms(getDefaultPermissionsForRole(nextRole));
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800"
+                          >
+                            <option value="admin">Gán vai trò: Admin</option>
+                            <option value="member">Gán vai trò: Thành viên</option>
+                            <option value="student">Gán vai trò: Học sinh</option>
+                          </select>
+
+                          <button
+                            type="button"
+                            disabled={applyingBulkUsers}
+                            onClick={() => void handleApplyBulkUsersRole()}
+                            className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>
+                              {applyingBulkUsers ? 'Đang xử lý...' : 'Phân quyền hàng loạt'}
+                            </span>
+                          </button>
+
+                          {!confirmBulkDeleteUsers ? (
+                            <button
+                              type="button"
+                              disabled={applyingBulkUsers}
+                              onClick={() => setConfirmBulkDeleteUsers(true)}
+                              className="px-3 py-1.5 rounded-lg border border-rose-300 bg-white hover:bg-rose-50 disabled:opacity-50 text-rose-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Xóa hàng loạt ({selectedManageableUids.length})</span>
+                            </button>
+                          ) : (
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-300 bg-rose-50 text-xs">
+                              <span className="font-semibold text-rose-800">
+                                Xác nhận xóa {selectedManageableUids.length} tài khoản?
+                              </span>
+                              <button
+                                type="button"
+                                disabled={applyingBulkUsers}
+                                onClick={() => void handleConfirmBulkDeleteUsers()}
+                                className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+                              >
+                                Xóa ngay
+                              </button>
+                              <button
+                                type="button"
+                                disabled={applyingBulkUsers}
+                                onClick={() => setConfirmBulkDeleteUsers(false)}
+                                className="px-2 py-1 rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 font-medium cursor-pointer"
+                              >
+                                Hủy
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-orange-200/70">
+                        {PERMISSION_ITEMS.map((item) => {
+                          const lockedStudent =
+                            bulkUserRole === 'student' && item.key !== 'canPostForum';
+                          return (
+                            <label
+                              key={item.key}
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs ${
+                                lockedStudent
+                                  ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                                  : 'bg-white border-orange-200/80 text-slate-700 cursor-pointer'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                disabled={lockedStudent}
+                                checked={Boolean(bulkUserPerms[item.key])}
+                                onChange={() =>
+                                  setBulkUserPerms((prev) => ({
+                                    ...prev,
+                                    [item.key]: !prev[item.key],
+                                  }))
+                                }
+                                className="accent-orange-600"
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="space-y-3">
                     {filteredUsers.map((u) => {
-                      const isLockedSA = isSuperAdminEmail(u.email);
+                      const isLockedSA = isProtectedSuperAdmin(u);
                       const draft = getDraftForUser(u);
                       const isSaving = savingUserUid === u.uid;
+                      const isDeleting = deletingUserUid === u.uid;
+                      const isSelected = !isLockedSA && selectedUserUids.has(u.uid);
+                      const isEditingName = editingUserNameUid === u.uid;
+                      const isConfirmingDelete = confirmDeleteUserUid === u.uid;
 
                       return (
                         <div
                           key={u.uid}
-                          className="p-4 rounded-xl border border-slate-200 bg-white space-y-3"
+                          className={`p-4 rounded-xl border space-y-3 transition-colors ${
+                            isSelected
+                              ? 'border-orange-300 bg-orange-50/30'
+                              : 'border-slate-200 bg-white'
+                          }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
-                                <span>{u.displayName}</span>
-                                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                                  {ROLE_LABELS[u.role]}
-                                </span>
+                            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                              {isLockedSA ? (
+                                <div
+                                  className="mt-0.5 w-5 h-5 rounded flex items-center justify-center text-orange-600 bg-orange-50 border border-orange-200 shrink-0"
+                                  title="Super Admin mặc định được bảo vệ"
+                                >
+                                  <Lock className="w-3 h-3" />
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleSelectUser(u)}
+                                  className="mt-0.5 text-slate-500 hover:text-orange-600 cursor-pointer shrink-0"
+                                  title={isSelected ? 'Bỏ chọn tài khoản' : 'Chọn tài khoản'}
+                                >
+                                  {isSelected ? (
+                                    <CheckSquare className="w-4 h-4 text-orange-600" />
+                                  ) : (
+                                    <Square className="w-4 h-4 text-slate-400" />
+                                  )}
+                                </button>
+                              )}
+
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+                                  {!isLockedSA && isEditingName ? (
+                                    <input
+                                      type="text"
+                                      value={draft.displayName}
+                                      onChange={(e) => setDraftNameForUser(u, e.target.value)}
+                                      maxLength={120}
+                                      placeholder="Tên hiển thị..."
+                                      className="px-2 py-1 rounded border border-orange-300 bg-white text-xs font-semibold text-slate-900 w-56"
+                                    />
+                                  ) : (
+                                    <span>{draft.displayName || u.displayName}</span>
+                                  )}
+                                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                    {ROLE_LABELS[u.role]}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-slate-500 truncate">{u.email}</div>
                               </div>
-                              <div className="text-[11px] text-slate-500">{u.email}</div>
                             </div>
 
                             {isLockedSA ? (
                               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-lg">
                                 <Lock className="w-3.5 h-3.5 shrink-0" />
-                                Super Admin mặc định — Không chỉnh sửa
+                                Super Admin mặc định — Không chỉnh sửa · Không thể xóa
                               </span>
                             ) : (
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setEditingUserNameUid((prev) => (prev === u.uid ? null : u.uid))
+                                  }
+                                  className={`p-1.5 rounded-lg border text-xs cursor-pointer ${
+                                    isEditingName
+                                      ? 'border-orange-300 bg-orange-50 text-orange-700'
+                                      : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-600'
+                                  }`}
+                                  title="Sửa tên hiển thị"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
                                 <select
                                   value={draft.role}
                                   onChange={(e) =>
@@ -1998,13 +2368,44 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
                                 </select>
                                 <button
                                   type="button"
-                                  disabled={isSaving}
+                                  disabled={isSaving || isDeleting}
                                   onClick={() => void handleSaveUserRole(u)}
                                   className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
                                 >
                                   <Check className="w-3.5 h-3.5" />
-                                  <span>{isSaving ? 'Đang lưu...' : 'Lưu quyền'}</span>
+                                  <span>{isSaving ? 'Đang lưu...' : 'Lưu'}</span>
                                 </button>
+
+                                {!isConfirmingDelete ? (
+                                  <button
+                                    type="button"
+                                    disabled={isSaving || isDeleting}
+                                    onClick={() => setConfirmDeleteUserUid(u.uid)}
+                                    className="p-1.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50 disabled:opacity-50 text-slate-500 hover:text-rose-600 cursor-pointer"
+                                    title="Xóa tài khoản này"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                ) : (
+                                  <div className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-300 bg-rose-50 text-xs">
+                                    <button
+                                      type="button"
+                                      disabled={isDeleting}
+                                      onClick={() => void handleDeleteSingleUser(u)}
+                                      className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+                                    >
+                                      {isDeleting ? 'Đang xóa...' : 'Xóa'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isDeleting}
+                                      onClick={() => setConfirmDeleteUserUid(null)}
+                                      className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                                    >
+                                      Hủy
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>

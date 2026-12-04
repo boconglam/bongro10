@@ -522,7 +522,12 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if false;
+      allow delete: if isEmailVerified() &&
+        isValidId(userId) &&
+        isSuperAdmin() &&
+        userId != request.auth.uid &&
+        (!('email' in existing()) || !(existing().email is string) || existing().email.lower() != 'boconglam@gmail.com') &&
+        (!('role' in existing()) || existing().role != 'super_admin');
 
       // =======================================================================
       // Subcollection: /users/{userId}/lessonPlans/{planId}
