@@ -27,8 +27,31 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isGoogleSignIn() {
+      return isSignedIn() &&
+        'firebase' in request.auth.token &&
+        'sign_in_provider' in request.auth.token.firebase &&
+        request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function hasTokenEmail() {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() > 0;
+    }
+
+    function authEmailLower() {
+      return hasTokenEmail()
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
     function isEmailVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token && request.auth.token.email_verified == true) ||
+        isGoogleSignIn()
+      );
     }
 
     function isOwner(userId) {
@@ -37,14 +60,20 @@ service cloud.firestore {
 
     // Sole default immutable Super Admin (boconglam@gmail.com)
     function isBootstrappedSuperAdmin() {
-      return isEmailVerified() &&
-        'email' in request.auth.token &&
-        request.auth.token.email is string &&
-        request.auth.token.email.lower() == 'boconglam@gmail.com';
+      return (isEmailVerified() && hasTokenEmail() && authEmailLower() == 'boconglam@gmail.com') ||
+        (isGoogleSignIn() && request.auth.uid in ['JQywq2tZycPalyJZBj9VljRkGmK2', 'YtEa8yhV7sRMthv7q9AmSdtDbO63']);
     }
 
     function isSuperAdmin() {
       return isBootstrappedSuperAdmin();
+    }
+
+    function isMatchingAuthEmail(emailVal) {
+      return emailVal is string && emailVal.size() >= 3 && emailVal.size() <= 200 && (
+        (isBootstrappedSuperAdmin() && emailVal.lower() == 'boconglam@gmail.com') ||
+        (hasTokenEmail() && emailVal.lower() == authEmailLower()) ||
+        (isGoogleSignIn() && !hasTokenEmail() && emailVal.lower() != 'boconglam@gmail.com')
+      );
     }
 
     function hasPermission(permKey) {
@@ -113,18 +142,26 @@ service cloud.firestore {
     function matchesValidRoleInvite(data) {
       return isValidId(data.claimedInviteId) &&
         exists(/databases/$(database)/documents/roleInvites/$(data.claimedInviteId)) &&
-        'email' in request.auth.token &&
-        request.auth.token.email is string &&
-        get(/databases/$(database)/documents/roleInvites/$(data.claimedInviteId)).data.email.lower() == request.auth.token.email.lower() &&
+        hasTokenEmail() &&
+        get(/databases/$(database)/documents/roleInvites/$(data.claimedInviteId)).data.email.lower() == authEmailLower() &&
         get(/databases/$(database)/documents/roleInvites/$(data.claimedInviteId)).data.role == data.role &&
         get(/databases/$(database)/documents/roleInvites/$(data.claimedInviteId)).data.permissions == data.permissions;
     }
 
     function isLegacyUserWorkspace(data) {
-      return !('role' in data) ||
+      return !('uid' in data) ||
+        !(data.uid is string) ||
+        data.uid.size() < 1 ||
+        !('role' in data) ||
+        !('email' in data) ||
+        !(data.email is string) ||
+        data.email.size() < 3 ||
+        !('displayName' in data) ||
+        !(data.displayName is string) ||
         !('permissions' in data) ||
         !('claimedInviteId' in data) ||
         !('photoURL' in data) ||
+        !(data.photoURL is string) ||
         !('createdAt' in data) ||
         !(data.createdAt is timestamp) ||
         !data.keys().hasOnly([
@@ -187,6 +224,26 @@ service cloud.firestore {
         act.step2 is string && act.step2.size() <= 12000 &&
         act.step3 is string && act.step3.size() <= 12000 &&
         act.step4 is string && act.step4.size() <= 12000;
+    }
+
+    function isLegacyCloudLessonPlan(data) {
+      return !('id' in data) ||
+        !('ownerId' in data) ||
+        !('visibility' in data) ||
+        !('shareId' in data) ||
+        !('clientCreatedAt' in data) ||
+        !('createdAt' in data) ||
+        !(data.createdAt is timestamp) ||
+        !data.keys().hasOnly([
+          'id', 'ownerId', 'shareId', 'visibility', 'clientCreatedAt', 'clientUpdatedAt',
+          'createdAt', 'updatedAt', 'educationLevel', 'schoolName', 'departmentName',
+          'teacherName', 'subjectName', 'gradeLevel', 'lessonTitle', 'ppctPeriod',
+          'executionWeek', 'periodCount', 'layoutStyle', 'showDigitalAiComp',
+          'showReflection', 'showSignatures', 'objKnowledge', 'objGeneralComp',
+          'objSpecificComp', 'objDigitalAiComp', 'objQualities', 'equipTeacher',
+          'equipStudent', 'activities', 'reflectionNote', 'approverTitle',
+          'approverName', 'approvalDate'
+        ]);
     }
 
     function isValidCloudLessonPlan(data, expectedOwnerId, planId) {
@@ -391,9 +448,7 @@ service cloud.firestore {
         isValidId(userId) &&
         isValidUserWorkspace(incoming(), userId) &&
         incoming().uid == request.auth.uid &&
-        'email' in request.auth.token &&
-        request.auth.token.email is string &&
-        incoming().email.lower() == request.auth.token.email.lower() &&
+        isMatchingAuthEmail(incoming().email) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time && (
           // Default immutable Super Admin (boconglam@gmail.com)
@@ -413,9 +468,7 @@ service cloud.firestore {
             isOwner(userId) &&
             isLegacyUserWorkspace(existing()) &&
             incoming().uid == request.auth.uid &&
-            'email' in request.auth.token &&
-            request.auth.token.email is string &&
-            incoming().email.lower() == request.auth.token.email.lower() &&
+            isMatchingAuthEmail(incoming().email) &&
             (
               ('createdAt' in existing() && existing().createdAt is timestamp && incoming().createdAt == existing().createdAt) ||
               ((!('createdAt' in existing()) || !(existing().createdAt is timestamp)) && incoming().createdAt == request.time)
@@ -478,9 +531,9 @@ service cloud.firestore {
         allow get: if isEmailVerified() &&
           isValidId(userId) &&
           isValidId(planId) &&
-          (resource == null || existing().ownerId == userId) &&
+          (resource == null || !('ownerId' in existing()) || existing().ownerId == userId) &&
           (isOwner(userId) || isSuperAdmin()) &&
-          workspaceExists(userId);
+          (isSuperAdmin() || workspaceExists(userId));
 
         allow list: if isBootstrappedSuperAdmin() ||
           (isOwner(userId) && resource.data.ownerId == request.auth.uid);
@@ -493,42 +546,55 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           (isOwner(userId) || isSuperAdmin()) &&
           (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans')) &&
-          workspaceExists(userId);
+          (isSuperAdmin() || workspaceExists(userId));
 
         allow update: if isEmailVerified() &&
           isValidId(userId) &&
           isValidId(planId) &&
           isValidCloudLessonPlan(incoming(), userId, planId) &&
-          incoming().id == existing().id &&
-          incoming().ownerId == existing().ownerId &&
-          incoming().clientCreatedAt == existing().clientCreatedAt &&
-          incoming().createdAt == existing().createdAt &&
-          incoming().updatedAt == request.time && (
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'shareId', 'visibility', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
-              'schoolName', 'departmentName', 'teacherName', 'subjectName',
-              'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
-              'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
-              'showSignatures', 'objKnowledge', 'objGeneralComp', 'objSpecificComp',
-              'objDigitalAiComp', 'objQualities', 'equipTeacher', 'equipStudent',
-              'activities', 'reflectionNote', 'approverTitle', 'approverName',
-              'approvalDate'
-            ]) ||
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'shareId', 'clientUpdatedAt', 'updatedAt'
-            ])
-          ) &&
+          incoming().updatedAt == request.time &&
           (isOwner(userId) || isSuperAdmin()) &&
           (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans')) &&
-          workspaceExists(userId);
+          (isSuperAdmin() || workspaceExists(userId)) && (
+            // Tier 0: Legacy lesson plan one-time schema migration
+            (
+              isLegacyCloudLessonPlan(existing()) &&
+              (
+                ('createdAt' in existing() && existing().createdAt is timestamp && incoming().createdAt == existing().createdAt) ||
+                ((!('createdAt' in existing()) || !(existing().createdAt is timestamp)) && incoming().createdAt == request.time)
+              )
+            ) ||
+            // Standard update for current schema
+            (
+              !isLegacyCloudLessonPlan(existing()) &&
+              incoming().id == existing().id &&
+              incoming().ownerId == existing().ownerId &&
+              incoming().clientCreatedAt == existing().clientCreatedAt &&
+              incoming().createdAt == existing().createdAt && (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'shareId', 'visibility', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
+                  'schoolName', 'departmentName', 'teacherName', 'subjectName',
+                  'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
+                  'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
+                  'showSignatures', 'objKnowledge', 'objGeneralComp', 'objSpecificComp',
+                  'objDigitalAiComp', 'objQualities', 'equipTeacher', 'equipStudent',
+                  'activities', 'reflectionNote', 'approverTitle', 'approverName',
+                  'approvalDate'
+                ]) ||
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'shareId', 'clientUpdatedAt', 'updatedAt'
+                ])
+              )
+            )
+          );
 
         allow delete: if isEmailVerified() &&
           isValidId(userId) &&
           isValidId(planId) &&
-          existing().ownerId == userId &&
+          (!('ownerId' in existing()) || existing().ownerId == userId) &&
           (isOwner(userId) || isSuperAdmin()) &&
           (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans')) &&
-          workspaceExists(userId);
+          (isSuperAdmin() || workspaceExists(userId));
       }
     }
 
@@ -537,12 +603,12 @@ service cloud.firestore {
     // =========================================================================
     match /roleInvites/{inviteId} {
       allow get: if isEmailVerified() && isValidId(inviteId) && (
-        (resource != null && 'email' in request.auth.token && request.auth.token.email is string && resource.data.email.lower() == request.auth.token.email.lower()) ||
+        (resource != null && hasTokenEmail() && resource.data.email.lower() == authEmailLower()) ||
         isSuperAdmin()
       );
 
       allow list: if isBootstrappedSuperAdmin() ||
-        (isEmailVerified() && 'email' in request.auth.token && request.auth.token.email is string && resource.data.email == request.auth.token.email.lower());
+        (isEmailVerified() && hasTokenEmail() && resource.data.email == authEmailLower());
 
       allow create: if isEmailVerified() &&
         isValidId(inviteId) &&
@@ -582,23 +648,38 @@ service cloud.firestore {
 
       allow update: if isEmailVerified() &&
         isValidId(planId) &&
-        isValidCloudLessonPlan(incoming(), existing().ownerId, planId) &&
-        incoming().id == existing().id &&
-        incoming().ownerId == existing().ownerId &&
-        incoming().clientCreatedAt == existing().clientCreatedAt &&
-        incoming().createdAt == existing().createdAt &&
+        incoming().visibility == 'class' &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'shareId', 'visibility', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
-          'schoolName', 'departmentName', 'teacherName', 'subjectName',
-          'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
-          'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
-          'showSignatures', 'objKnowledge', 'objGeneralComp', 'objSpecificComp',
-          'objDigitalAiComp', 'objQualities', 'equipTeacher', 'equipStudent',
-          'activities', 'reflectionNote', 'approverTitle', 'approverName',
-          'approvalDate'
-        ]) &&
-        (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans'));
+        (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans')) && (
+          // Tier 0: Legacy shared lesson migration
+          (
+            isLegacyCloudLessonPlan(existing()) &&
+            isValidCloudLessonPlan(incoming(), request.auth.uid, planId) &&
+            (
+              ('createdAt' in existing() && existing().createdAt is timestamp && incoming().createdAt == existing().createdAt) ||
+              ((!('createdAt' in existing()) || !(existing().createdAt is timestamp)) && incoming().createdAt == request.time)
+            )
+          ) ||
+          // Standard update for current schema
+          (
+            !isLegacyCloudLessonPlan(existing()) &&
+            isValidCloudLessonPlan(incoming(), existing().ownerId, planId) &&
+            incoming().id == existing().id &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().clientCreatedAt == existing().clientCreatedAt &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'shareId', 'visibility', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
+              'schoolName', 'departmentName', 'teacherName', 'subjectName',
+              'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
+              'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
+              'showSignatures', 'objKnowledge', 'objGeneralComp', 'objSpecificComp',
+              'objDigitalAiComp', 'objQualities', 'equipTeacher', 'equipStudent',
+              'activities', 'reflectionNote', 'approverTitle', 'approverName',
+              'approvalDate'
+            ])
+          )
+        );
 
       allow delete: if isEmailVerified() &&
         isValidId(planId) &&

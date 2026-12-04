@@ -10,6 +10,7 @@ import {
   doc,
   FieldValue,
   getDoc,
+  getDocFromServer,
   getDocs,
   onSnapshot,
   query,
@@ -319,8 +320,63 @@ const ALLOWED_USER_WORKSPACE_KEYS = new Set([
 
 let signInInFlight: Promise<{ user: User; account: UserAccount }> | null = null;
 
-export function buildFallbackUserAccount(user: User): UserAccount {
-  const email = clampString((user.email || '').trim().toLowerCase(), 200);
+export function resolveFirebaseUserEmail(user: User | null | undefined): string {
+  if (!user) return '';
+  if (user.email && user.email.trim()) {
+    return user.email.trim().toLowerCase();
+  }
+  const googleProvider = user.providerData?.find(
+    (p) => p?.providerId === 'google.com' && typeof p.email === 'string' && p.email.trim()
+  );
+  if (googleProvider?.email) {
+    return googleProvider.email.trim().toLowerCase();
+  }
+  const anyProvider = user.providerData?.find(
+    (p) => typeof p?.email === 'string' && p.email.trim()
+  );
+  if (anyProvider?.email) {
+    return anyProvider.email.trim().toLowerCase();
+  }
+  return '';
+}
+
+export async function resolveVerifiedUserEmailAsync(user: User): Promise<string> {
+  const syncEmail = resolveFirebaseUserEmail(user);
+  if (syncEmail) return syncEmail;
+  try {
+    const tokenResult = await user.getIdTokenResult();
+    const claims = tokenResult.claims as Record<string, unknown>;
+    if (typeof claims.email === 'string' && claims.email.trim()) {
+      return claims.email.trim().toLowerCase();
+    }
+    const firebaseClaim = claims.firebase as
+      | { identities?: { email?: unknown } }
+      | undefined;
+    const identityEmails = firebaseClaim?.identities?.email;
+    if (Array.isArray(identityEmails) && typeof identityEmails[0] === 'string' && identityEmails[0].trim()) {
+      return identityEmails[0].trim().toLowerCase();
+    }
+  } catch {
+    // Ignore token claim read failure
+  }
+  return '';
+}
+
+export function isFirebaseUserVerified(
+  user: User | null | undefined,
+  resolvedEmail?: string
+): boolean {
+  if (!user) return false;
+  if (user.emailVerified) return true;
+  const hasGoogleProvider = Boolean(
+    user.providerData?.some((p) => p?.providerId === 'google.com')
+  );
+  const email = (resolvedEmail || resolveFirebaseUserEmail(user)).trim();
+  return hasGoogleProvider && Boolean(email);
+}
+
+export function buildFallbackUserAccount(user: User, resolvedEmail?: string): UserAccount {
+  const email = clampString((resolvedEmail || resolveFirebaseUserEmail(user)).trim().toLowerCase(), 200);
   const displayName = clampString(user.displayName || email || 'Người dùng EduPlan', 120);
   const photoURL = clampString(user.photoURL || '', 500);
   const isBootstrappedSA = isSuperAdminEmail(email);
@@ -348,16 +404,19 @@ export async function signInForCloudSync(): Promise<{ user: User; account: UserA
 
   const task = (async (): Promise<{ user: User; account: UserAccount }> => {
     const provider = new GoogleAuthProvider();
+    provider.addScope('email');
+    provider.addScope('profile');
     provider.setCustomParameters({ prompt: 'select_account' });
     const result = await signInWithPopup(auth, provider);
-    if (!result.user.emailVerified) {
-      throw new Error('Tài khoản Google chưa xác minh email, không thể đăng nhập.');
-    }
     // Ensure fresh verified JWT is propagated to Firestore before first workspace read/write
     try {
       await result.user.getIdToken(true);
     } catch {
       // Non-fatal; continue with current token
+    }
+    const resolvedEmail = await resolveVerifiedUserEmailAsync(result.user);
+    if (!isFirebaseUserVerified(result.user, resolvedEmail)) {
+      throw new Error('Tài khoản Google chưa xác minh email, không thể đăng nhập.');
     }
     const account = await ensureUserWorkspace(result.user);
     return { user: result.user, account };
@@ -408,10 +467,19 @@ async function findPendingRoleInvite(email: string): Promise<RoleInvite | null> 
 
 function isLegacyWorkspaceDoc(data: Record<string, unknown>): boolean {
   if (
+    !('uid' in data) ||
+    typeof data.uid !== 'string' ||
+    data.uid.trim().length < 1 ||
     !('role' in data) ||
+    !('email' in data) ||
+    typeof data.email !== 'string' ||
+    data.email.trim().length < 3 ||
+    !('displayName' in data) ||
+    typeof data.displayName !== 'string' ||
     !('permissions' in data) ||
     !('claimedInviteId' in data) ||
     !('photoURL' in data) ||
+    typeof data.photoURL !== 'string' ||
     !('createdAt' in data) ||
     !(data.createdAt instanceof Timestamp)
   ) {
@@ -433,21 +501,33 @@ function isPermissionDeniedError(error: unknown): boolean {
   );
 }
 
+async function getUserWorkspaceDoc(userRef: ReturnType<typeof doc>) {
+  try {
+    return await getDocFromServer(userRef);
+  } catch (err) {
+    if (isPermissionDeniedError(err)) {
+      throw err;
+    }
+    return await getDoc(userRef);
+  }
+}
+
 async function runEnsureUserWorkspaceOnce(user: User): Promise<UserAccount> {
-  if (!user.emailVerified) {
+  const resolvedEmail = await resolveVerifiedUserEmailAsync(user);
+  if (!isFirebaseUserVerified(user, resolvedEmail)) {
     throw new Error('Tài khoản chưa xác minh email.');
   }
 
   const path = `users/${user.uid}`;
   const userRef = doc(db, 'users', user.uid);
-  const email = clampString((user.email || '').trim().toLowerCase(), 200);
+  const email = clampString(resolvedEmail.trim().toLowerCase(), 200);
   const displayName = clampString(user.displayName || email || 'Người dùng EduPlan', 120);
   const photoURL = clampString(user.photoURL || '', 500);
   const isBootstrappedSA = isSuperAdminEmail(email);
 
   let snap;
   try {
-    snap = await getDoc(userRef);
+    snap = await getUserWorkspaceDoc(userRef);
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
   }
@@ -479,22 +559,35 @@ async function runEnsureUserWorkspaceOnce(user: User): Promise<UserAccount> {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      const nowIso = new Date().toISOString();
+      return {
+        uid: user.uid,
+        email,
+        displayName,
+        photoURL,
+        role,
+        permissions,
+        claimedInviteId,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, path);
+      // Handle race condition where another tab/session created the workspace doc between get and set
+      if (isPermissionDeniedError(error)) {
+        try {
+          const freshSnap = await getDocFromServer(userRef);
+          if (freshSnap.exists()) {
+            snap = freshSnap;
+          } else {
+            handleFirestoreError(error, OperationType.CREATE, path);
+          }
+        } catch {
+          handleFirestoreError(error, OperationType.CREATE, path);
+        }
+      } else {
+        handleFirestoreError(error, OperationType.CREATE, path);
+      }
     }
-
-    const nowIso = new Date().toISOString();
-    return {
-      uid: user.uid,
-      email,
-      displayName,
-      photoURL,
-      role,
-      permissions,
-      claimedInviteId,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
   }
 
   const existingData = snap.data() as Record<string, unknown>;
@@ -982,13 +1075,65 @@ function buildLessonUpdateFields(
   };
 }
 
-export async function upsertCloudLessonPlan(
+const ALLOWED_LESSON_KEYS = new Set([
+  'id',
+  'ownerId',
+  'shareId',
+  'visibility',
+  'clientCreatedAt',
+  'clientUpdatedAt',
+  'createdAt',
+  'updatedAt',
+  'educationLevel',
+  'schoolName',
+  'departmentName',
+  'teacherName',
+  'subjectName',
+  'gradeLevel',
+  'lessonTitle',
+  'ppctPeriod',
+  'executionWeek',
+  'periodCount',
+  'layoutStyle',
+  'showDigitalAiComp',
+  'showReflection',
+  'showSignatures',
+  'objKnowledge',
+  'objGeneralComp',
+  'objSpecificComp',
+  'objDigitalAiComp',
+  'objQualities',
+  'equipTeacher',
+  'equipStudent',
+  'activities',
+  'reflectionNote',
+  'approverTitle',
+  'approverName',
+  'approvalDate',
+]);
+
+function isLegacyCloudLessonDoc(data: Record<string, unknown>): boolean {
+  if (
+    !('id' in data) ||
+    !('ownerId' in data) ||
+    !('visibility' in data) ||
+    !('shareId' in data) ||
+    !('clientCreatedAt' in data) ||
+    !('createdAt' in data) ||
+    !(data.createdAt instanceof Timestamp)
+  ) {
+    return true;
+  }
+  return Object.keys(data).some((k) => !ALLOWED_LESSON_KEYS.has(k));
+}
+
+async function runUpsertCloudLessonPlanOnce(
   user: User,
   plan: LessonPlan,
-  knownCloudIds?: Set<string>,
   publishToShared = true
 ): Promise<LessonPlan> {
-  if (!user.emailVerified) {
+  const resolvedEmail = await resolveVerifiedUserEmailAsync(user);
+  if (!isFirebaseUserVerified(user, resolvedEmail)) {
     throw new Error('Vui lòng xác minh email tài khoản Google trước khi đồng bộ.');
   }
   await ensureUserWorkspace(user);
@@ -997,23 +1142,26 @@ export async function upsertCloudLessonPlan(
   const docPath = `users/${user.uid}/lessonPlans/${sanitized.id}`;
   const docRef = doc(db, 'users', user.uid, 'lessonPlans', sanitized.id);
 
-  let existsInCloud = knownCloudIds?.has(sanitized.id) ?? false;
-  if (!existsInCloud) {
-    try {
-      const existingSnap = await getDoc(docRef);
-      existsInCloud = existingSnap.exists();
-    } catch (error) {
-      handleFirestoreError(error, OperationType.GET, docPath);
-    }
+  let existingSnap;
+  try {
+    existingSnap = await getUserWorkspaceDoc(docRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, docPath);
   }
 
+  const existsInCloud = existingSnap.exists();
+  const existingData = existsInCloud ? (existingSnap.data() as Record<string, unknown>) : null;
+  const isLegacyPrivate = existingData ? isLegacyCloudLessonDoc(existingData) : false;
+
   try {
-    if (existsInCloud) {
+    if (existsInCloud && !isLegacyPrivate) {
       await updateDoc(docRef, buildLessonUpdateFields(sanitized));
     } else {
+      const preservedCreatedAt =
+        existingData?.createdAt instanceof Timestamp ? existingData.createdAt : serverTimestamp();
       await setDoc(docRef, {
         ...sanitized,
-        createdAt: serverTimestamp(),
+        createdAt: preservedCreatedAt,
         updatedAt: serverTimestamp(),
       });
     }
@@ -1029,13 +1177,19 @@ export async function upsertCloudLessonPlan(
     const sharedPath = `sharedLessons/${sanitized.id}`;
     const sharedRef = doc(db, 'sharedLessons', sanitized.id);
     try {
-      const sharedSnap = await getDoc(sharedRef);
-      if (sharedSnap.exists()) {
+      const sharedSnap = await getUserWorkspaceDoc(sharedRef);
+      const sharedExists = sharedSnap.exists();
+      const sharedData = sharedExists ? (sharedSnap.data() as Record<string, unknown>) : null;
+      const isLegacyShared = sharedData ? isLegacyCloudLessonDoc(sharedData) : false;
+
+      if (sharedExists && !isLegacyShared) {
         await updateDoc(sharedRef, buildLessonUpdateFields(sanitized));
       } else {
+        const preservedSharedCreatedAt =
+          sharedData?.createdAt instanceof Timestamp ? sharedData.createdAt : serverTimestamp();
         await setDoc(sharedRef, {
           ...sanitized,
-          createdAt: serverTimestamp(),
+          createdAt: preservedSharedCreatedAt,
           updatedAt: serverTimestamp(),
         });
       }
@@ -1049,6 +1203,27 @@ export async function upsertCloudLessonPlan(
     id: sanitized.id,
     updatedAt: sanitized.clientUpdatedAt,
   };
+}
+
+export async function upsertCloudLessonPlan(
+  user: User,
+  plan: LessonPlan,
+  _knownCloudIds?: Set<string>,
+  publishToShared = true
+): Promise<LessonPlan> {
+  try {
+    return await runUpsertCloudLessonPlanOnce(user, plan, publishToShared);
+  } catch (firstErr) {
+    if (isPermissionDeniedError(firstErr)) {
+      try {
+        await user.getIdToken(true);
+        return await runUpsertCloudLessonPlanOnce(user, plan, publishToShared);
+      } catch (retryErr) {
+        throw retryErr;
+      }
+    }
+    throw firstErr;
+  }
 }
 
 export async function deleteCloudLessonPlan(user: User, planId: string): Promise<void> {

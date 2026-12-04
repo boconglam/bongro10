@@ -26,7 +26,10 @@ import {
   deleteCloudLessonPlan,
   deleteCloudStudent,
   deleteRoleInvite,
+  isFirebaseUserVerified,
   likeCloudForumPost,
+  resolveFirebaseUserEmail,
+  resolveVerifiedUserEmailAsync,
   sanitizeFirestoreId,
   saveCloudTechniqueLinks,
   signInForCloudSync,
@@ -48,7 +51,12 @@ import {
   upsertCloudStudent,
   upsertRoleInvite,
 } from './services/lessonCloudSync';
-import { isSuperAdminEmail, resolveEffectivePermissions, ROLE_LABELS } from './services/rbac';
+import {
+  ALL_TRUE_PERMISSIONS,
+  isSuperAdminEmail,
+  resolveEffectivePermissions,
+  ROLE_LABELS,
+} from './services/rbac';
 import {
   AppSection,
   EvaluationRecord,
@@ -134,6 +142,7 @@ export default function App() {
 
   // Firebase Auth + RBAC + Cloud Sync states
   const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [resolvedCloudEmail, setResolvedCloudEmail] = useState<string>('');
   const [cloudAuthReady, setCloudAuthReady] = useState(false);
   const [userAccount, setUserAccount] = useState<UserAccount | null>(null);
   const [allUsers, setAllUsers] = useState<UserAccount[]>([]);
@@ -156,16 +165,28 @@ export default function App() {
   const userEditedPlanRef = useRef(false);
   const signingInManuallyRef = useRef(false);
 
-  const permissions: UserPermissions = useMemo(
-    () => resolveEffectivePermissions(userAccount),
-    [userAccount]
+  const effectiveCloudEmail = useMemo(
+    () => userAccount?.email || resolvedCloudEmail || resolveFirebaseUserEmail(cloudUser),
+    [cloudUser, resolvedCloudEmail, userAccount?.email]
   );
+  const isCloudUserVerified = useMemo(
+    () => isFirebaseUserVerified(cloudUser, effectiveCloudEmail),
+    [cloudUser, effectiveCloudEmail]
+  );
+  const isSuperAdmin = useMemo(
+    () => Boolean(isCloudUserVerified && isSuperAdminEmail(effectiveCloudEmail)),
+    [effectiveCloudEmail, isCloudUserVerified]
+  );
+
+  const permissions: UserPermissions = useMemo(() => {
+    if (isSuperAdmin) return { ...ALL_TRUE_PERMISSIONS };
+    return resolveEffectivePermissions(userAccount);
+  }, [isSuperAdmin, userAccount]);
   const canSyncLessons = Boolean(
-    cloudUser?.emailVerified &&
-      userAccount &&
-      (permissions.canSyncLessonPlans || permissions.canEditLessonPlans)
+    isCloudUserVerified &&
+      (isSuperAdmin ||
+        (userAccount && (permissions.canSyncLessonPlans || permissions.canEditLessonPlans)))
   );
-  const isSuperAdmin = Boolean(cloudUser?.emailVerified && isSuperAdminEmail(cloudUser.email));
 
   const activeGrade = resolveThptGrade(currentPlan.gradeLevel, currentPlan.subjectName);
   const titleGrade =
@@ -330,10 +351,12 @@ export default function App() {
 
   // 1) Subscribe to Firebase Auth state
   useEffect(() => {
+    let active = true;
     const unsubscribe = subscribeCloudAuth((user) => {
       setCloudUser(user);
       setCloudAuthReady(true);
       if (!user) {
+        setResolvedCloudEmail('');
         didInitialCloudSyncRef.current = null;
         knownCloudIdsRef.current.clear();
         setUserAccount(null);
@@ -343,37 +366,51 @@ export default function App() {
         setCloudSyncStatus('idle');
         setCloudSyncError(null);
         setShowAccountModal(false);
+      } else {
+        const immediateEmail = resolveFirebaseUserEmail(user);
+        setResolvedCloudEmail(immediateEmail);
+        if (!immediateEmail) {
+          void resolveVerifiedUserEmailAsync(user).then((asyncEmail) => {
+            if (active && asyncEmail) {
+              setResolvedCloudEmail(asyncEmail);
+            }
+          });
+        }
       }
     });
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // 2) Subscribe to current UserAccount (RBAC role & permissions) in Firestore
   useEffect(() => {
-    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified) {
+    if (!cloudAuthReady || !cloudUser || !isCloudUserVerified) {
       return;
     }
     const unsub = subscribeCurrentUserAccount(
       cloudUser,
       (account) => {
         setUserAccount(account);
+        if (account.email) setResolvedCloudEmail(account.email);
         setCloudSyncError(null);
       },
       (err) => {
         const msg = formatCloudErrorMessage(err);
         setCloudSyncError(msg);
-        setUserAccount((prev) => prev || buildFallbackUserAccount(cloudUser));
+        setUserAccount((prev) => prev || buildFallbackUserAccount(cloudUser, effectiveCloudEmail));
         if (!signingInManuallyRef.current) {
           notify(msg, true);
         }
       }
     );
     return () => unsub();
-  }, [cloudAuthReady, cloudUser, notify]);
+  }, [cloudAuthReady, cloudUser, effectiveCloudEmail, isCloudUserVerified, notify]);
 
   // 3) Super Admin subscriptions: all users & pending role invites
   useEffect(() => {
-    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified || !isSuperAdmin) {
+    if (!cloudAuthReady || !cloudUser || !isCloudUserVerified || !isSuperAdmin) {
       setAllUsers([]);
       setRoleInvites([]);
       return;
@@ -388,11 +425,11 @@ export default function App() {
       unsubUsers();
       unsubInvites();
     };
-  }, [cloudAuthReady, cloudUser, isSuperAdmin, notify]);
+  }, [cloudAuthReady, cloudUser, isCloudUserVerified, isSuperAdmin, notify]);
 
   // 4) Subscribe to Shared Cloud Data for all verified signed-in users (sharedLessons, classes, students, techniqueLinks, forumPosts)
   useEffect(() => {
-    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified || !userAccount) {
+    if (!cloudAuthReady || !cloudUser || !isCloudUserVerified || !userAccount) {
       return;
     }
 
@@ -488,11 +525,11 @@ export default function App() {
       unsubLinks();
       unsubForum();
     };
-  }, [cloudAuthReady, cloudUser, userAccount]);
+  }, [cloudAuthReady, cloudUser, isCloudUserVerified, userAccount]);
 
   // 5) Real-time Owner Cloud Lesson Plans subscription (ONLY for accounts with sync/edit permission)
   useEffect(() => {
-    if (!cloudAuthReady || !cloudUser || !cloudUser.emailVerified || !canSyncLessons) {
+    if (!cloudAuthReady || !cloudUser || !isCloudUserVerified || !canSyncLessons) {
       return;
     }
 
@@ -602,6 +639,7 @@ export default function App() {
     try {
       const { user, account } = await signInForCloudSync();
       setCloudUser(user);
+      setResolvedCloudEmail(account.email || resolveFirebaseUserEmail(user));
       setUserAccount(account);
       setCloudSyncError(null);
       notify(`Xin chào ${account.displayName} (${ROLE_LABELS[account.role]}).`);
@@ -612,8 +650,12 @@ export default function App() {
         const msg = formatCloudErrorMessage(err);
         setCloudSyncError(msg);
         if (auth.currentUser) {
+          const fallbackEmail = await resolveVerifiedUserEmailAsync(auth.currentUser);
           setCloudUser(auth.currentUser);
-          setUserAccount((prev) => prev || buildFallbackUserAccount(auth.currentUser!));
+          setResolvedCloudEmail(fallbackEmail);
+          setUserAccount(
+            (prev) => prev || buildFallbackUserAccount(auth.currentUser!, fallbackEmail)
+          );
         }
         notify(msg, true);
       }
@@ -626,6 +668,7 @@ export default function App() {
   const handleCloudSignOut = useCallback(async () => {
     await signOutCloud();
     setCloudUser(null);
+    setResolvedCloudEmail('');
     setUserAccount(null);
     setCloudPlans([]);
     setAllUsers([]);
@@ -645,7 +688,7 @@ export default function App() {
   }, [cloudUser, handleCloudSignIn]);
 
   const handleForceCloudSync = useCallback(async () => {
-    if (!cloudUser || !cloudUser.emailVerified) {
+    if (!cloudUser || !isCloudUserVerified) {
       await handleCloudSignIn();
       return;
     }
@@ -678,7 +721,7 @@ export default function App() {
       setCloudSyncError(msg);
       notify(msg, true);
     }
-  }, [canSyncLessons, cloudPlans, cloudUser, currentPlan, handleCloudSignIn, notify]);
+  }, [canSyncLessons, cloudPlans, cloudUser, currentPlan, handleCloudSignIn, isCloudUserVerified, notify]);
 
   const handleSavePlan = async (planToSave: LessonPlan): Promise<LessonPlan> => {
     if (!permissions.canEditLessonPlans) {
@@ -840,7 +883,7 @@ export default function App() {
       return [...prev, saved].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
     });
 
-    if (cloudUser?.emailVerified) {
+    if (cloudUser && isCloudUserVerified) {
       await upsertCloudClass(cloudUser, saved);
     }
   };
@@ -851,7 +894,7 @@ export default function App() {
     }
     await fetch(`/api/classes/${encodeURIComponent(classId)}`, { method: 'DELETE' });
     setClasses((prev) => prev.filter((c) => c.id !== classId));
-    if (cloudUser?.emailVerified) {
+    if (cloudUser && isCloudUserVerified) {
       await deleteCloudClass(classId);
     }
   };
@@ -877,7 +920,7 @@ export default function App() {
       }
       return [saved, ...prev];
     });
-    if (cloudUser?.emailVerified && permissions.canManageStudents) {
+    if (cloudUser && isCloudUserVerified && permissions.canManageStudents) {
       await upsertCloudStudent(cloudUser, saved);
     }
     return saved;
@@ -906,7 +949,7 @@ export default function App() {
       });
     });
 
-    if (cloudUser?.emailVerified) {
+    if (cloudUser && isCloudUserVerified) {
       await bulkUpsertCloudStudents(cloudUser, savedList, existingIds);
     }
   };
@@ -917,7 +960,7 @@ export default function App() {
     }
     await fetch(`/api/students/${encodeURIComponent(id)}`, { method: 'DELETE' });
     setStudents((prev) => prev.filter((s) => s.id !== id));
-    if (cloudUser?.emailVerified && permissions.canManageStudents) {
+    if (cloudUser && isCloudUserVerified && permissions.canManageStudents) {
       await deleteCloudStudent(id);
     }
   };
@@ -933,7 +976,7 @@ export default function App() {
       body: JSON.stringify({ ids }),
     });
     setStudents((prev) => prev.filter((s) => !idSet.has(s.id)));
-    if (cloudUser?.emailVerified) {
+    if (cloudUser && isCloudUserVerified) {
       await bulkDeleteCloudStudents(ids);
     }
   };
@@ -972,7 +1015,7 @@ export default function App() {
       // Ignore storage error
     }
 
-    if (cloudUser?.emailVerified) {
+    if (cloudUser && isCloudUserVerified) {
       await saveCloudTechniqueLinks(cloudUser, techId, cleaned);
     }
 
@@ -1098,7 +1141,7 @@ export default function App() {
     if (!permissions.canPostForum) {
       throw new Error('Tài khoản của bạn không có quyền đăng bài trên diễn đàn.');
     }
-    if (cloudUser?.emailVerified) {
+    if (cloudUser && isCloudUserVerified) {
       const createdCloud = await createCloudForumPost(cloudUser, userAccount, post);
       setForumPosts((prev) => [createdCloud, ...prev.filter((p) => p.id !== createdCloud.id)]);
       return;
@@ -1115,7 +1158,7 @@ export default function App() {
 
   const handleLikePost = async (postId: string) => {
     const existing = forumPosts.find((p) => p.id === postId);
-    if (cloudUser?.emailVerified && existing?.authorId) {
+    if (cloudUser && isCloudUserVerified && existing?.authorId) {
       await likeCloudForumPost(postId, existing.likes || 0);
       return;
     }
@@ -1134,7 +1177,7 @@ export default function App() {
   ) => {
     if (!permissions.canPostForum) return;
     const existing = forumPosts.find((p) => p.id === postId);
-    if (cloudUser?.emailVerified && existing?.authorId) {
+    if (cloudUser && isCloudUserVerified && existing?.authorId) {
       await addCloudForumComment(postId, existing.comments || [], payload);
       return;
     }
@@ -1382,6 +1425,7 @@ export default function App() {
         open={showAccountModal}
         onClose={() => setShowAccountModal(false)}
         cloudUser={cloudUser}
+        resolvedEmail={effectiveCloudEmail}
         userAccount={userAccount}
         permissions={permissions}
         cloudSyncStatus={cloudSyncStatus}

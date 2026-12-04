@@ -112,9 +112,10 @@ export function formatCloudErrorMessage(err: unknown): string {
 
   const raw = err instanceof Error ? err.message : String(err);
   let extracted = raw;
+  let parsedInfo: Partial<FirestoreErrorInfo> | null = null;
   try {
-    const parsed = JSON.parse(raw) as Partial<FirestoreErrorInfo>;
-    if (parsed?.error) extracted = parsed.error;
+    parsedInfo = JSON.parse(raw) as Partial<FirestoreErrorInfo>;
+    if (parsedInfo?.error) extracted = parsedInfo.error;
   } catch {
     // Keep raw message
   }
@@ -129,7 +130,14 @@ export function formatCloudErrorMessage(err: unknown): string {
     extracted.toLowerCase().includes('missing or insufficient permissions') ||
     extracted.toLowerCase().includes('permission-denied')
   ) {
-    return 'Không đủ quyền truy cập dữ liệu đám mây. Vui lòng đăng nhập lại bằng tài khoản Google đã xác minh email.';
+    const opTag =
+      parsedInfo?.operationType && parsedInfo?.path
+        ? ` [${parsedInfo.operationType}: ${parsedInfo.path}]`
+        : '';
+    const uidTag = parsedInfo?.authInfo?.userId
+      ? ` (UID: ${parsedInfo.authInfo.userId.slice(0, 8)}…)`
+      : '';
+    return `Không đủ quyền truy cập dữ liệu đám mây${opTag}${uidTag}. Vui lòng tải lại trang hoặc đăng xuất rồi đăng nhập lại bằng Google.`;
   }
   if (extracted.toLowerCase().includes('the client is offline')) {
     return 'Đang ngoại tuyến — giáo án được lưu tạm cục bộ và sẽ đồng bộ khi có mạng.';

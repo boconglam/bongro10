@@ -25,6 +25,10 @@ import {
 } from 'lucide-react';
 import { TECHNIQUE_GUIDES } from '../data/basketball10Curriculum';
 import {
+  isFirebaseUserVerified,
+  resolveFirebaseUserEmail,
+} from '../services/lessonCloudSync';
+import {
   getDefaultPermissionsForRole,
   isSuperAdminEmail,
   PERMISSION_ITEMS,
@@ -50,6 +54,7 @@ interface AccountDashboardModalProps {
   open: boolean;
   onClose: () => void;
   cloudUser: User | null;
+  resolvedEmail?: string;
   userAccount: UserAccount | null;
   permissions: UserPermissions;
   cloudSyncStatus: CloudSyncStatus;
@@ -186,6 +191,7 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   open,
   onClose,
   cloudUser,
+  resolvedEmail = '',
   userAccount,
   permissions,
   cloudSyncStatus,
@@ -263,7 +269,11 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   );
   const [savingInvite, setSavingInvite] = useState(false);
 
-  const isSuperAdmin = Boolean(cloudUser?.emailVerified && isSuperAdminEmail(cloudUser?.email));
+  const effectiveEmail =
+    userAccount?.email || resolvedEmail || resolveFirebaseUserEmail(cloudUser);
+  const isSuperAdmin = Boolean(
+    isFirebaseUserVerified(cloudUser, effectiveEmail) && isSuperAdminEmail(effectiveEmail)
+  );
 
   const availableTabs = useMemo(() => {
     const tabs: { id: DashboardTab; label: string; icon: React.ReactNode }[] = [
@@ -346,8 +356,9 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
 
   if (!open || !cloudUser) return null;
 
-  const accountName = userAccount?.displayName || cloudUser.displayName || cloudUser.email || 'Tài khoản';
-  const accountEmail = userAccount?.email || cloudUser.email || '';
+  const accountEmail = effectiveEmail;
+  const accountName =
+    userAccount?.displayName || cloudUser.displayName || accountEmail || 'Tài khoản';
   const accountRole: UserRole = isSuperAdmin
     ? 'super_admin'
     : userAccount?.role && userAccount.role !== 'super_admin'
@@ -685,11 +696,19 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold text-slate-900 truncate">{accountName}</h2>
-                <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+                <span
+                  className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border shrink-0 ${
+                    accountRole === 'super_admin'
+                      ? 'bg-orange-50 text-orange-700 border-orange-200'
+                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                  }`}
+                >
                   {ROLE_LABELS[accountRole]}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 truncate">{accountEmail}</p>
+              {accountEmail && (
+                <p className="text-xs text-slate-500 truncate">{accountEmail}</p>
+              )}
             </div>
           </div>
 

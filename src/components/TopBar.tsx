@@ -7,7 +7,8 @@ import {
   Printer,
   RefreshCw,
 } from 'lucide-react';
-import { ROLE_LABELS } from '../services/rbac';
+import { resolveFirebaseUserEmail } from '../services/lessonCloudSync';
+import { isSuperAdminEmail, ROLE_LABELS } from '../services/rbac';
 import { AppSection, UserAccount } from '../types';
 import { PWAInstallHeaderButton } from './PWAInstallPrompt';
 
@@ -65,9 +66,14 @@ export const TopBar: React.FC<TopBarProps> = ({
     return () => document.removeEventListener('mousedown', onOutside);
   }, []);
 
+  const resolvedEmail = userAccount?.email || resolveFirebaseUserEmail(cloudUser);
   const accountDisplayName =
-    userAccount?.displayName || cloudUser?.displayName || cloudUser?.email || '';
-  const roleLabel = userAccount ? ROLE_LABELS[userAccount.role] : '';
+    userAccount?.displayName || cloudUser?.displayName || resolvedEmail || '';
+  const roleLabel = isSuperAdminEmail(resolvedEmail)
+    ? ROLE_LABELS.super_admin
+    : userAccount
+      ? ROLE_LABELS[userAccount.role]
+      : '';
 
   return (
     <header className="no-print sticky top-0 z-30 bg-white border-b border-slate-200">
