@@ -10,9 +10,11 @@ import { TeacherForum } from './components/TeacherForum';
 import { TechniqueVideoHub } from './components/TechniqueVideoHub';
 import { CloudSyncStatus, TopBar } from './components/TopBar';
 import {
+  ALL_DEFAULT_RUBRICS,
+  buildPlanFromPPCTByGrade,
   buildPlanFromPPCTPeriod,
   buildStarterPlanForGradeTrack,
-  DEFAULT_RUBRICS,
+  hasFullPPCTForGrade,
   resolveThptGrade,
 } from './data/basketball10Curriculum';
 import { auth, formatCloudErrorMessage, isAuthPopupCancelledError } from './firebase';
@@ -89,7 +91,7 @@ export default function App() {
     buildPlanFromPPCTPeriod(1, { layoutStyle: 'steps_table' })
   );
   const [savedPlans, setSavedPlans] = useState<LessonPlan[]>([]);
-  const [rubrics, setRubrics] = useState<EvaluationRubric[]>(DEFAULT_RUBRICS);
+  const [rubrics, setRubrics] = useState<EvaluationRubric[]>(ALL_DEFAULT_RUBRICS);
   const [evaluations, setEvaluations] = useState<EvaluationRecord[]>([]);
   const [weeklyProgress, setWeeklyProgress] = useState<WeeklyProgressEntry[]>([]);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
@@ -1323,10 +1325,12 @@ export default function App() {
 
   const handleSelectGrade = useCallback(
     (grade: '10' | '11' | '12') => {
-      if (grade === '10') {
-        const fresh = buildPlanFromPPCTPeriod(currentPlan.ppctPeriod || 1, {
+      if (hasFullPPCTForGrade(grade)) {
+        const currentGrade = resolveThptGrade(currentPlan.gradeLevel, currentPlan.subjectName);
+        const targetPeriod = currentGrade === grade ? currentPlan.ppctPeriod || 1 : 1;
+        const fresh = buildPlanFromPPCTByGrade(grade, targetPeriod, {
           educationLevel: 'thpt',
-          subjectName: 'Giáo dục thể chất (Bóng rổ 10)',
+          subjectName: `Giáo dục thể chất (Bóng rổ ${grade})`,
           layoutStyle: currentPlan.layoutStyle,
           schoolName: currentPlan.schoolName,
           teacherName: currentPlan.teacherName,
@@ -1334,7 +1338,7 @@ export default function App() {
         fresh.departmentName = currentPlan.departmentName;
         fresh.approverName = currentPlan.approverName;
         setCurrentPlan(fresh);
-        notify('Đã chuyển sang Bóng rổ 10 (70 tiết PPCT).');
+        notify(`Đã chuyển sang Bóng rổ ${grade} (70 tiết PPCT · KNTT).`);
         return;
       }
 

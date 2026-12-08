@@ -27,10 +27,11 @@ import {
   X,
 } from 'lucide-react';
 import {
-  buildPlanFromPPCTPeriod,
+  buildPlanFromPPCTByGrade,
   buildStarterPlanForGradeTrack,
-  CURRICULUM_OUTLINE,
-  PPCT_70_PERIODS,
+  getCurriculumOutlineByGrade,
+  getPPCTPeriodsByGrade,
+  hasFullPPCTForGrade,
   resolveThptGrade,
   SUBJECT_PRESETS,
   THPT_GRADE_TRACKS,
@@ -222,18 +223,41 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
     }
   }, [cloudModalRequestNonce]);
 
+  const activeGradeTrack = useMemo(() => {
+    const g = resolveThptGrade(plan.gradeLevel, plan.subjectName);
+    return THPT_GRADE_TRACKS.find((t) => t.grade === g) || THPT_GRADE_TRACKS[0];
+  }, [plan.gradeLevel, plan.subjectName]);
+
+  const activeGrade = activeGradeTrack.grade;
+  const isFullPPCTGrade = hasFullPPCTForGrade(activeGrade);
+
+  const activeCurriculumOutline = useMemo(
+    () => getCurriculumOutlineByGrade(activeGrade),
+    [activeGrade]
+  );
+
+  const activePPCTPeriods = useMemo(
+    () => getPPCTPeriodsByGrade(activeGrade),
+    [activeGrade]
+  );
+
+  useEffect(() => {
+    setSelectedOutlineTopicId('all');
+    setSelectedOutlineLessonId('all');
+  }, [activeGrade]);
+
   useEffect(() => {
     if (plan.ppctPeriod) {
       setSelectedPPCT(plan.ppctPeriod);
       if (selectedOutlineTopicId !== 'all') {
-        const meta = PPCT_70_PERIODS.find((p) => p.period === plan.ppctPeriod);
+        const meta = activePPCTPeriods.find((p) => p.period === plan.ppctPeriod);
         if (meta) {
           setSelectedOutlineTopicId(meta.topicId);
           setSelectedOutlineLessonId(meta.outlineLessonId);
         }
       }
     }
-  }, [plan.id, plan.ppctPeriod, selectedOutlineTopicId]);
+  }, [plan.id, plan.ppctPeriod, selectedOutlineTopicId, activePPCTPeriods]);
 
   const minsPerPeriod = plan.educationLevel === 'tieu_hoc' ? 35 : 45;
   const targetDuration = (plan.periodCount || 1) * minsPerPeriod;
@@ -243,24 +267,24 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   );
 
   const currentPPCTMeta = useMemo(
-    () => PPCT_70_PERIODS.find((p) => p.period === selectedPPCT) || PPCT_70_PERIODS[0],
-    [selectedPPCT]
+    () => activePPCTPeriods.find((p) => p.period === selectedPPCT) || activePPCTPeriods[0],
+    [activePPCTPeriods, selectedPPCT]
   );
 
   const activeOutlineTopic = useMemo(
     () =>
       selectedOutlineTopicId === 'all'
         ? null
-        : CURRICULUM_OUTLINE.find((t) => t.id === selectedOutlineTopicId) || null,
-    [selectedOutlineTopicId]
+        : activeCurriculumOutline.find((t) => t.id === selectedOutlineTopicId) || null,
+    [activeCurriculumOutline, selectedOutlineTopicId]
   );
 
   const availableLessons = useMemo(() => {
     if (!activeOutlineTopic) {
-      return CURRICULUM_OUTLINE.flatMap((t) => t.lessons);
+      return activeCurriculumOutline.flatMap((t) => t.lessons);
     }
     return activeOutlineTopic.lessons;
-  }, [activeOutlineTopic]);
+  }, [activeCurriculumOutline, activeOutlineTopic]);
 
   const activeOutlineLesson = useMemo(
     () =>
@@ -273,19 +297,19 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   const ppctItemsForSelectedLesson = useMemo(() => {
     if (activeOutlineLesson) {
       const allowed = new Set(activeOutlineLesson.ppctPeriods);
-      return PPCT_70_PERIODS.filter((p) => allowed.has(p.period));
+      return activePPCTPeriods.filter((p) => allowed.has(p.period));
     }
     if (activeOutlineTopic) {
       const allowed = new Set(activeOutlineTopic.lessons.flatMap((l) => l.ppctPeriods));
-      return PPCT_70_PERIODS.filter((p) => allowed.has(p.period));
+      return activePPCTPeriods.filter((p) => allowed.has(p.period));
     }
-    return PPCT_70_PERIODS;
-  }, [activeOutlineLesson, activeOutlineTopic]);
+    return activePPCTPeriods;
+  }, [activeOutlineLesson, activeOutlineTopic, activePPCTPeriods]);
 
   const filteredPPCTModalRows = useMemo(() => {
     const q = ppctSearch.trim().toLowerCase();
-    if (!q) return PPCT_70_PERIODS;
-    return PPCT_70_PERIODS.filter(
+    if (!q) return activePPCTPeriods;
+    return activePPCTPeriods.filter(
       (p) =>
         p.ppctTitle.toLowerCase().includes(q) ||
         p.outlineTopicTitle.toLowerCase().includes(q) ||
@@ -293,7 +317,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
         `tiết ${p.period}`.includes(q) ||
         `tuần ${p.week}`.includes(q)
     );
-  }, [ppctSearch]);
+  }, [activePPCTPeriods, ppctSearch]);
 
   const handleFieldChange = <K extends keyof LessonPlan>(key: K, val: LessonPlan[K]) => {
     onChangePlan({
@@ -303,16 +327,15 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
     });
   };
 
-  const activeGradeTrack = useMemo(() => {
-    const g = resolveThptGrade(plan.gradeLevel, plan.subjectName);
-    return THPT_GRADE_TRACKS.find((t) => t.grade === g) || THPT_GRADE_TRACKS[0];
-  }, [plan.gradeLevel, plan.subjectName]);
-
   const handleGradeTrackChange = (grade: '10' | '11' | '12') => {
-    if (grade === '10') {
-      const fresh = buildPlanFromPPCTPeriod(selectedPPCT || 1, {
+    if (hasFullPPCTForGrade(grade)) {
+      const targetPeriod = grade === activeGrade ? selectedPPCT || 1 : 1;
+      setSelectedPPCT(targetPeriod);
+      setSelectedOutlineTopicId('all');
+      setSelectedOutlineLessonId('all');
+      const fresh = buildPlanFromPPCTByGrade(grade, targetPeriod, {
         educationLevel: 'thpt',
-        subjectName: 'Giáo dục thể chất (Bóng rổ 10)',
+        subjectName: `Giáo dục thể chất (Bóng rổ ${grade})`,
         layoutStyle: plan.layoutStyle,
         schoolName: plan.schoolName,
         teacherName: plan.teacherName,
@@ -320,7 +343,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
       fresh.departmentName = plan.departmentName;
       fresh.approverName = plan.approverName;
       onChangePlan(fresh);
-      onNotify('Đã chuyển sang chương trình trọng tâm Bóng rổ 10 (70 tiết PPCT).');
+      onNotify(`Đã chuyển sang chương trình đầy đủ Bóng rổ ${grade} (70 tiết PPCT · KNTT).`);
       return;
     }
 
@@ -374,17 +397,19 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
   };
 
   const handleLoadPPCTPeriod = (periodNum: number, syncOutline = true) => {
+    const targetGrade: '10' | '12' = activeGrade === '12' ? '12' : '10';
+    const targetPeriods = getPPCTPeriodsByGrade(targetGrade);
     setSelectedPPCT(periodNum);
     if (syncOutline) {
-      const meta = PPCT_70_PERIODS.find((p) => p.period === periodNum);
+      const meta = targetPeriods.find((p) => p.period === periodNum);
       if (meta) {
         setSelectedOutlineTopicId(meta.topicId);
         setSelectedOutlineLessonId(meta.outlineLessonId);
       }
     }
-    const fresh = buildPlanFromPPCTPeriod(periodNum, {
+    const fresh = buildPlanFromPPCTByGrade(targetGrade, periodNum, {
       educationLevel: 'thpt',
-      subjectName: 'Giáo dục thể chất (Bóng rổ 10)',
+      subjectName: `Giáo dục thể chất (Bóng rổ ${targetGrade})`,
       layoutStyle: plan.layoutStyle,
       schoolName: plan.schoolName,
       teacherName: plan.teacherName,
@@ -392,7 +417,9 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
     fresh.departmentName = plan.departmentName;
     fresh.approverName = plan.approverName;
     onChangePlan(fresh);
-    onNotify(`Đã nạp nội dung chuẩn Tiết ${periodNum} (Tuần ${Math.ceil(periodNum / 2)}) từ PPCT 70 tiết.`);
+    onNotify(
+      `Đã nạp nội dung chuẩn Bóng rổ ${targetGrade} — Tiết ${periodNum} (Tuần ${Math.ceil(periodNum / 2)}) từ PPCT 70 tiết.`
+    );
   };
 
   const handleOutlineTopicSelect = (topicId: string) => {
@@ -401,7 +428,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
       setSelectedOutlineLessonId('all');
       return;
     }
-    const topic = CURRICULUM_OUTLINE.find((t) => t.id === topicId);
+    const topic = activeCurriculumOutline.find((t) => t.id === topicId);
     if (topic && topic.lessons.length > 0) {
       const firstLesson = topic.lessons[0];
       setSelectedOutlineLessonId(firstLesson.id);
@@ -900,16 +927,35 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <aside className="no-print lg:col-span-4 space-y-4">
             <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-              <div className="text-xs font-bold text-slate-900">
-                Chọn nhanh theo PPCT Bóng rổ 10 (70 tiết)
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold text-slate-900">
+                  Chọn nhanh theo PPCT Bóng rổ {activeGrade === '12' ? '12' : '10'} (70 tiết)
+                </div>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+                  {(['10', '12'] as const).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => handleGradeTrackChange(g)}
+                      className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                        (activeGrade === '12' ? '12' : '10') === g
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      Khối {g}
+                    </button>
+                  ))}
+                </div>
               </div>
               <select
                 value={selectedPPCT}
                 onChange={(e) => {
                   const pNum = Number(e.target.value) || 1;
+                  const targetGrade: '10' | '12' = activeGrade === '12' ? '12' : '10';
                   setSelectedPPCT(pNum);
                   onChangePlan(
-                    buildPlanFromPPCTPeriod(pNum, {
+                    buildPlanFromPPCTByGrade(targetGrade, pNum, {
                       layoutStyle: plan.layoutStyle,
                       schoolName: plan.schoolName,
                       teacherName: plan.teacherName,
@@ -918,7 +964,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                 }}
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800"
               >
-                {PPCT_70_PERIODS.map((item) => (
+                {activePPCTPeriods.map((item) => (
                   <option key={item.period} value={item.period}>
                     Tiết {item.period} (Tuần {item.week}): {item.ppctTitle}
                   </option>
@@ -1307,16 +1353,18 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
               </label>
             </div>
 
-            {/* Đề cương tổng thể & PPCT 70 tiết (Bóng rổ 10) hoặc Lộ trình mở rộng Khối 11–12 */}
-            {activeGradeTrack.grade === '10' ? (
+            {/* Đề cương tổng thể & PPCT 70 tiết (Bóng rổ 10 & Bóng rổ 12) hoặc Lộ trình mở rộng Khối 11 */}
+            {isFullPPCTGrade ? (
               <div className="pt-3 border-t border-slate-100 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <label className="block text-xs font-bold text-slate-900">
-                      Đề cương tổng thể & PPCT Bóng rổ 10 (70 tiết)
+                      Đề cương tổng thể &amp; PPCT Bóng rổ {activeGrade} (70 tiết)
                     </label>
                     <span className="text-[11px] text-slate-500">
-                      Trọng tâm hiện tại · Hướng tới bổ sung PPCT Khối 11 & 12
+                      {activeGrade === '12'
+                        ? 'Đầy đủ Đề cương, PPCT 70 tiết & SGK GDTC 12 – Bóng rổ (KNTT)'
+                        : 'Đầy đủ Đề cương, PPCT 70 tiết & SGK GDTC 10 – Bóng rổ (KNTT)'}
                     </span>
                   </div>
                   <button
@@ -1325,13 +1373,13 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                     className="px-2.5 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    <span>Xem trọn bộ Đề cương & PPCT</span>
+                    <span>Xem trọn bộ Đề cương &amp; PPCT</span>
                   </button>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    1. Phần / Chủ đề (Đề cương tổng thể)
+                    1. Phần / Chủ đề (Đề cương tổng thể Khối {activeGrade})
                   </label>
                   <select
                     value={selectedOutlineTopicId}
@@ -1339,9 +1387,9 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                     className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
                     <option value="all">
-                      Tất cả Đề cương tổng thể (70 tiết · 35 tuần · 2 tiết/tuần)
+                      Tất cả Đề cương tổng thể Bóng rổ {activeGrade} (70 tiết · 35 tuần · 2 tiết/tuần)
                     </option>
-                    {CURRICULUM_OUTLINE.map((topic) => (
+                    {activeCurriculumOutline.map((topic) => (
                       <option key={topic.id} value={topic.id}>
                         {topic.partLabel} — {topic.title} ({topic.allocatedPeriodsLabel})
                       </option>
@@ -2995,10 +3043,10 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Chương trình Giáo dục thể chất THPT — Bóng rổ 10 (Tổng cộng: 70 tiết)
+                  Chương trình Giáo dục thể chất THPT — Bóng rổ {activeGrade} (Tổng cộng: 70 tiết)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Đầy đủ Đề cương tổng thể & PPCT chi tiết 70 tiết Khối 10 (KNTT) · Sẵn sàng mở rộng Khối 11, 12
+                  Đầy đủ Đề cương tổng thể &amp; PPCT chi tiết 70 tiết Khối {activeGrade} (SGK Kết nối tri thức)
                 </p>
               </div>
               <button
@@ -3049,224 +3097,385 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
 
             <div className="flex-1 overflow-y-auto pt-3">
               {curriculumModalTab === 'outline' ? (
-                <div className="space-y-3">
-                  <table className="w-full border-collapse border border-slate-300 text-xs">
-                    <thead>
-                      <tr className="bg-slate-100 text-slate-900 font-bold">
-                        <th className="border border-slate-300 px-3 py-2 text-center w-14">STT</th>
-                        <th className="border border-slate-300 px-3 py-2 text-left">
-                          Tên Phần / Chủ đề / Bài
-                        </th>
-                        <th className="border border-slate-300 px-3 py-2 text-center w-28">
-                          Số tiết
-                        </th>
-                        <th className="border border-slate-300 px-3 py-2 text-left w-44">
-                          Tiết theo PPCT
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr className="bg-slate-200/70 font-bold text-slate-900">
-                        <td colSpan={4} className="border border-slate-300 px-3 py-2 text-center">
-                          Phần một. KIẾN THỨC CHUNG
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-semibold">
-                          1
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-semibold text-slate-900">
-                          Chủ đề: Sử dụng các yếu tố tự nhiên và dinh dưỡng để rèn luyện sức khỏe và
-                          phát triển thể chất
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
-                          Lồng ghép
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 1, 2
-                        </td>
-                      </tr>
+                activeGrade === '12' ? (
+                  <div className="space-y-3">
+                    <table className="w-full border-collapse border border-slate-300 text-xs">
+                      <thead>
+                        <tr className="bg-slate-100 text-slate-900 font-bold">
+                          <th className="border border-slate-300 px-3 py-2 text-center w-14">STT</th>
+                          <th className="border border-slate-300 px-3 py-2 text-left">
+                            Tên Phần / Chủ đề / Bài (GDTC 12 – Bóng rổ KNTT)
+                          </th>
+                          <th className="border border-slate-300 px-3 py-2 text-center w-28">
+                            Số tiết
+                          </th>
+                          <th className="border border-slate-300 px-3 py-2 text-left w-48">
+                            Tiết theo PPCT Khối 12
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="bg-slate-200/70 font-bold text-slate-900">
+                          <td colSpan={4} className="border border-slate-300 px-3 py-2 text-center">
+                            Phần một. KIẾN THỨC CHUNG
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-semibold">1</td>
+                          <td className="border border-slate-300 px-3 py-2 font-semibold text-slate-900">
+                            Chủ đề: Sử dụng các yếu tố tự nhiên, dinh dưỡng để rèn luyện sức khoẻ và phát triển thể chất
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">Lồng ghép</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 1, 2</td>
+                        </tr>
 
-                      <tr className="bg-slate-200/70 font-bold text-slate-900">
-                        <td colSpan={4} className="border border-slate-300 px-3 py-2 text-center">
-                          Phần hai. THỂ THAO TỰ CHỌN – BÓNG RỔ
-                        </td>
-                      </tr>
+                        <tr className="bg-slate-200/70 font-bold text-slate-900">
+                          <td colSpan={4} className="border border-slate-300 px-3 py-2 text-center">
+                            Phần hai. THỂ THAO TỰ CHỌN – BÓNG RỔ 12
+                          </td>
+                        </tr>
 
-                      <tr>
-                        <td
-                          rowSpan={3}
-                          className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle"
-                        >
-                          2
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-semibold text-slate-900">
-                          Chủ đề 1: Sơ lược lịch sử phát triển – Một số điều luật cơ bản về sân tập,
-                          dụng cụ và thi đấu bóng rổ
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
-                          Lồng ghép
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 3, 4, 12, 22, 32, 44
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
-                          Bài 1: Sơ lược lịch sử phát triển môn Bóng rổ trên thế giới và Việt Nam
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
-                          Lồng ghép
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 3, 4
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
-                          Bài 2: Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu bóng rổ
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
-                          Lồng ghép
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 12, 22, 32, 44
-                        </td>
-                      </tr>
+                        <tr className="bg-orange-50/40">
+                          <td rowSpan={3} className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white">2</td>
+                          <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                            Chủ đề 1: Những vấn đề chung
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">5 tiết</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Lồng ghép Tiết 1–8</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 1: Vai trò, ảnh hưởng của môn Bóng rổ đối với sức khoẻ và xã hội; Kế hoạch tập luyện môn Bóng rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">2</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 1–4</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 2: Một số điều luật thi đấu bóng rổ 3×3 và phương pháp trọng tài
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">3</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 3–8</td>
+                        </tr>
 
-                      <tr className="bg-orange-50/40">
-                        <td
-                          rowSpan={4}
-                          className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white"
-                        >
-                          3
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
-                          Chủ đề 2: Kĩ thuật di chuyển – dẫn và chuyền bóng
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">
-                          27 tiết
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 1–11, 12–20, 22–30
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
-                          Bài 1: Kĩ thuật di chuyển
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
-                          9
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 1–11
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
-                          Bài 2: Kĩ thuật dẫn bóng
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
-                          9
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 12–20
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
-                          Bài 3: Kĩ thuật bắt và chuyền bóng bằng hai tay trước ngực
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
-                          9
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 22–30
-                        </td>
-                      </tr>
+                        <tr className="bg-orange-50/40">
+                          <td rowSpan={4} className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white">3</td>
+                          <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                            Chủ đề 2: Kĩ thuật di chuyển và chuyền bóng
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">18 tiết</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 5–18, 20–25</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 1: Kĩ thuật di chuyển đổi hướng hình chữ V
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">6</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 5–12</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 2: Kĩ thuật chặn người tranh bóng bật bảng
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">6</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 13–18</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 3: Kĩ thuật chuyền bóng một tay trên cao
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">6</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 20–25</td>
+                        </tr>
 
-                      <tr className="bg-orange-50/40">
-                        <td
-                          rowSpan={4}
-                          className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white"
-                        >
-                          4
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
-                          Chủ đề 3: Kĩ thuật ném rổ
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">
-                          36 tiết
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 32–43, 44–55, 56–61, 63–68
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
-                          Bài 1: Kĩ thuật tại chỗ ném rổ bằng một tay trên vai
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
-                          12
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 32–43
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
-                          Bài 2: Phối hợp kĩ thuật dẫn bóng tại chỗ và ném rổ
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
-                          12
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 44–55
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
-                          Bài 3: Phối hợp kĩ thuật di chuyển ném rổ bằng một tay trên vai
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
-                          12
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 56–61, 63–68
-                        </td>
-                      </tr>
+                        <tr className="bg-orange-50/40">
+                          <td rowSpan={3} className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white">4</td>
+                          <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                            Chủ đề 3: Kĩ thuật ném rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">16 tiết</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 26–33, 35–41</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 1: Kĩ thuật xoay người 180° ném rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">8</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 26–33</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 2: Kĩ thuật ném bóng khi đứng dưới rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">8</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 35–41</td>
+                        </tr>
 
-                      <tr>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-semibold">
-                          5
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
-                          Kiểm tra và đánh giá môn Bóng rổ
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">
-                          7 tiết
-                        </td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
-                          Tiết 21, 31, 62, 69, 70
-                        </td>
-                      </tr>
+                        <tr className="bg-orange-50/40">
+                          <td rowSpan={3} className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white">5</td>
+                          <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                            Chủ đề 4: Chiến thuật thi đấu
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">24 tiết</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 42–53, 55–68</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 1: Chiến thuật tấn công nhanh
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">12</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 42–53</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 2: Chiến thuật phòng thủ kèm người 1 – 1 nửa sân
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">12</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 55–68</td>
+                        </tr>
 
-                      <tr className="bg-slate-100 font-bold text-slate-900">
-                        <td className="border border-slate-300 px-3 py-2 text-center">6</td>
-                        <td className="border border-slate-300 px-3 py-2">Tổng cộng</td>
-                        <td className="border border-slate-300 px-3 py-2 text-center">70 tiết</td>
-                        <td className="border border-slate-300 px-3 py-2 font-mono">
-                          70 tiết (35 tuần)
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-semibold">6</td>
+                          <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                            Kiểm tra, đánh giá môn Bóng rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">7 tiết</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">Tiết 19, 34, 54, 69, 70</td>
+                        </tr>
 
-                  <p className="text-xs italic text-slate-700">
-                    <strong>Lưu ý:</strong> Việc dạy học kiến thức phần chung và chủ đề 1 sẽ được
-                    lồng ghép vào các buổi học thực hành.
-                  </p>
-                </div>
+                        <tr className="bg-slate-100 font-bold text-slate-900">
+                          <td className="border border-slate-300 px-3 py-2 text-center">7</td>
+                          <td className="border border-slate-300 px-3 py-2">Tổng cộng</td>
+                          <td className="border border-slate-300 px-3 py-2 text-center">70 tiết</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono">70 tiết (35 tuần)</td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <p className="text-xs italic text-slate-700">
+                      <strong>Lưu ý:</strong> Kiến thức chung (SGK tr. 4–10) và Chủ đề 1 (SGK tr. 11–24) được tổ chức lồng ghép vào các tiết thực hành đầu học kì I theo PPCT Khối 12 (Tiết 1–8).
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <table className="w-full border-collapse border border-slate-300 text-xs">
+                      <thead>
+                        <tr className="bg-slate-100 text-slate-900 font-bold">
+                          <th className="border border-slate-300 px-3 py-2 text-center w-14">STT</th>
+                          <th className="border border-slate-300 px-3 py-2 text-left">
+                            Tên Phần / Chủ đề / Bài
+                          </th>
+                          <th className="border border-slate-300 px-3 py-2 text-center w-28">
+                            Số tiết
+                          </th>
+                          <th className="border border-slate-300 px-3 py-2 text-left w-44">
+                            Tiết theo PPCT
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="bg-slate-200/70 font-bold text-slate-900">
+                          <td colSpan={4} className="border border-slate-300 px-3 py-2 text-center">
+                            Phần một. KIẾN THỨC CHUNG
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-semibold">
+                            1
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-semibold text-slate-900">
+                            Chủ đề: Sử dụng các yếu tố tự nhiên và dinh dưỡng để rèn luyện sức khỏe và
+                            phát triển thể chất
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
+                            Lồng ghép
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 1, 2
+                          </td>
+                        </tr>
+
+                        <tr className="bg-slate-200/70 font-bold text-slate-900">
+                          <td colSpan={4} className="border border-slate-300 px-3 py-2 text-center">
+                            Phần hai. THỂ THAO TỰ CHỌN – BÓNG RỔ
+                          </td>
+                        </tr>
+
+                        <tr>
+                          <td
+                            rowSpan={3}
+                            className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle"
+                          >
+                            2
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-semibold text-slate-900">
+                            Chủ đề 1: Sơ lược lịch sử phát triển – Một số điều luật cơ bản về sân tập,
+                            dụng cụ và thi đấu bóng rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
+                            Lồng ghép
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 3, 4, 12, 22, 32, 44
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 1: Sơ lược lịch sử phát triển môn Bóng rổ trên thế giới và Việt Nam
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
+                            Lồng ghép
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 3, 4
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 2: Một số điều luật cơ bản về sân tập, dụng cụ và thi đấu bóng rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center text-slate-500">
+                            Lồng ghép
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 12, 22, 32, 44
+                          </td>
+                        </tr>
+
+                        <tr className="bg-orange-50/40">
+                          <td
+                            rowSpan={4}
+                            className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white"
+                          >
+                            3
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                            Chủ đề 2: Kĩ thuật di chuyển – dẫn và chuyền bóng
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">
+                            27 tiết
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 1–11, 12–20, 22–30
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 1: Kĩ thuật di chuyển
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                            9
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 1–11
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 2: Kĩ thuật dẫn bóng
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                            9
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 12–20
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 3: Kĩ thuật bắt và chuyền bóng bằng hai tay trước ngực
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                            9
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 22–30
+                          </td>
+                        </tr>
+
+                        <tr className="bg-orange-50/40">
+                          <td
+                            rowSpan={4}
+                            className="border border-slate-300 px-3 py-2 text-center font-semibold align-middle bg-white"
+                          >
+                            4
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                            Chủ đề 3: Kĩ thuật ném rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">
+                            36 tiết
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 32–43, 44–55, 56–61, 63–68
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 1: Kĩ thuật tại chỗ ném rổ bằng một tay trên vai
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                            12
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 32–43
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 2: Phối hợp kĩ thuật dẫn bóng tại chỗ và ném rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                            12
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 44–55
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 pl-6 text-slate-800">
+                            Bài 3: Phối hợp kĩ thuật di chuyển ném rổ bằng một tay trên vai
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-mono font-semibold">
+                            12
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 56–61, 63–68
+                          </td>
+                        </tr>
+
+                        <tr>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-semibold">
+                            5
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                            Kiểm tra và đánh giá môn Bóng rổ
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-900">
+                            7 tiết
+                          </td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono text-slate-700">
+                            Tiết 21, 31, 62, 69, 70
+                          </td>
+                        </tr>
+
+                        <tr className="bg-slate-100 font-bold text-slate-900">
+                          <td className="border border-slate-300 px-3 py-2 text-center">6</td>
+                          <td className="border border-slate-300 px-3 py-2">Tổng cộng</td>
+                          <td className="border border-slate-300 px-3 py-2 text-center">70 tiết</td>
+                          <td className="border border-slate-300 px-3 py-2 font-mono">
+                            70 tiết (35 tuần)
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <p className="text-xs italic text-slate-700">
+                      <strong>Lưu ý:</strong> Việc dạy học kiến thức phần chung và chủ đề 1 sẽ được
+                      lồng ghép vào các buổi học thực hành.
+                    </p>
+                  </div>
+                )
               ) : (
                 <table className="w-full border-collapse border border-slate-200 text-xs">
                   <thead className="sticky top-0 bg-slate-100 text-slate-800 font-bold z-10">
@@ -3274,7 +3483,7 @@ export const LessonEditorWorkspace: React.FC<LessonEditorWorkspaceProps> = ({
                       <th className="border border-slate-200 px-3 py-2 text-center w-20">Tuần</th>
                       <th className="border border-slate-200 px-3 py-2 text-center w-16">Tiết</th>
                       <th className="border border-slate-200 px-3 py-2 text-left">
-                        Tên bài (Theo file PPCT Khối 10 – Giáo dục thể chất – Bóng rổ)
+                        Tên bài (Theo file PPCT Khối {activeGrade} – Giáo dục thể chất – Bóng rổ)
                       </th>
                       <th className="border border-slate-200 px-3 py-2 text-left w-56">
                         Thuộc Chủ đề / Bài (Đề cương)

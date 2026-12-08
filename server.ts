@@ -6,10 +6,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
 import {
+  ALL_DEFAULT_RUBRICS,
+  ALL_TECHNIQUE_GUIDES,
   buildPlanFromPPCTPeriod,
-  DEFAULT_RUBRICS,
+  buildPlanFromPPCTPeriod12,
   PPCT_70_PERIODS,
-  TECHNIQUE_GUIDES,
+  RUBRICS_12,
 } from './src/data/basketball10Curriculum.ts';
 import type {
   EvaluationRecord,
@@ -132,6 +134,10 @@ function createInitialDatabase(): AppDatabase {
   const plan32 = buildPlanFromPPCTPeriod(32, { layoutStyle: 'gv_hs_table' });
   plan32.id = 'plan_seed_32';
   plan32.shareId = 'br10-tiet-32';
+
+  const plan12G12 = buildPlanFromPPCTPeriod12(5, { layoutStyle: 'steps_table' });
+  plan12G12.id = 'plan_seed_g12_t5';
+  plan12G12.shareId = 'br12-tiet-05';
 
   const weeklyProgress: WeeklyProgressEntry[] = [];
   for (let w = 1; w <= 35; w++) {
@@ -304,7 +310,7 @@ function createInitialDatabase(): AppDatabase {
 
   const customVideos: Record<string, string> = {};
   const techniqueLinks: Record<string, TechniqueVideoLink[]> = {};
-  TECHNIQUE_GUIDES.forEach((t) => {
+  ALL_TECHNIQUE_GUIDES.forEach((t) => {
     if (t.customVideoUrl) {
       customVideos[t.id] = t.customVideoUrl;
       techniqueLinks[t.id] = [
@@ -345,8 +351,8 @@ function createInitialDatabase(): AppDatabase {
   ];
 
   return {
-    plans: [plan1, plan12, plan32],
-    rubrics: DEFAULT_RUBRICS,
+    plans: [plan1, plan12, plan32, plan12G12],
+    rubrics: ALL_DEFAULT_RUBRICS,
     evaluations,
     weeklyProgress,
     classes,
@@ -449,6 +455,26 @@ function loadDb(): AppDatabase {
         }
         return next;
       });
+
+      // Ensure at least one Grade 12 KNTT sample lesson plan exists in the repository
+      if (!parsed.plans.some((p) => p.id === 'plan_seed_g12_t5' || p.gradeLevel === '12')) {
+        const plan12G12 = buildPlanFromPPCTPeriod12(5, { layoutStyle: 'steps_table' });
+        plan12G12.id = 'plan_seed_g12_t5';
+        plan12G12.shareId = 'br12-tiet-05';
+        parsed.plans.push(plan12G12);
+        mutated = true;
+      }
+    }
+
+    // Ensure Grade 12 Thông tư 22/2021 rubrics are available alongside existing rubrics
+    if (Array.isArray(parsed.rubrics)) {
+      const existingRubricIds = new Set(parsed.rubrics.map((r) => r.id));
+      for (const r12 of RUBRICS_12) {
+        if (!existingRubricIds.has(r12.id)) {
+          parsed.rubrics.push(r12);
+          mutated = true;
+        }
+      }
     }
 
     if (Array.isArray(parsed.forumPosts)) {

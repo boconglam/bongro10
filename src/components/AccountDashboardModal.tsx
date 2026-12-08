@@ -23,7 +23,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { TECHNIQUE_GUIDES } from '../data/basketball10Curriculum';
+import { ALL_TECHNIQUE_GUIDES } from '../data/basketball10Curriculum';
 import {
   isFirebaseUserVerified,
   resolveFirebaseUserEmail,
@@ -263,7 +263,7 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
   // --- Video Link Management State ---
-  const [selectedTechId, setSelectedTechId] = useState<string>(TECHNIQUE_GUIDES[0]?.id || '');
+  const [selectedTechId, setSelectedTechId] = useState<string>(ALL_TECHNIQUE_GUIDES[0]?.id || '');
   const [videoTitleInput, setVideoTitleInput] = useState('');
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
@@ -358,7 +358,7 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
   );
 
   const selectedTechnique = useMemo(
-    () => TECHNIQUE_GUIDES.find((t) => t.id === selectedTechId) || TECHNIQUE_GUIDES[0],
+    () => ALL_TECHNIQUE_GUIDES.find((t) => t.id === selectedTechId) || ALL_TECHNIQUE_GUIDES[0],
     [selectedTechId]
   );
 
@@ -1818,7 +1818,7 @@ export const AccountDashboardModal: React.FC<AccountDashboardModalProps> = ({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                   {/* Topic Selector */}
                   <div className="lg:col-span-5 border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
-                    {TECHNIQUE_GUIDES.map((tech) => {
+                    {ALL_TECHNIQUE_GUIDES.map((tech) => {
                       const count = (techniqueLinks[tech.id] || []).length;
                       const active = tech.id === selectedTechnique.id;
                       return (
