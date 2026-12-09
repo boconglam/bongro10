@@ -467,6 +467,8 @@ function loadDb(): AppDatabase {
         const plan11G11 = buildPlanFromPPCTPeriod11(15, { layoutStyle: 'steps_table' });
         plan11G11.id = 'plan_seed_g11_t15';
         plan11G11.shareId = 'br11-tiet-15';
+        plan11G11.createdAt = '2026-01-15T00:00:00.000Z';
+        plan11G11.updatedAt = '2026-01-15T00:00:00.000Z';
         parsed.plans.push(plan11G11);
         mutated = true;
       }
@@ -476,6 +478,8 @@ function loadDb(): AppDatabase {
         const plan12G12 = buildPlanFromPPCTPeriod12(5, { layoutStyle: 'steps_table' });
         plan12G12.id = 'plan_seed_g12_t5';
         plan12G12.shareId = 'br12-tiet-05';
+        plan12G12.createdAt = '2026-01-15T00:00:00.000Z';
+        plan12G12.updatedAt = '2026-01-15T00:00:00.000Z';
         parsed.plans.push(plan12G12);
         mutated = true;
       }

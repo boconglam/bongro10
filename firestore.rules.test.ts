@@ -266,6 +266,78 @@ export async function runSecurityRulesTests() {
     await assertSucceeds(
       getDocs(query(collection(student.firestore(), 'sharedLessons'), where('visibility', '==', 'class')))
     );
+
+    // #13 Super Admin CAN create and update own lessonPlan, while shadow fields & immutable changes are denied
+    const sampleLesson = {
+      id: 'plan_seed_g12_t5',
+      ownerId: 'sa_uid',
+      shareId: 'br12-tiet-05',
+      visibility: 'class',
+      clientCreatedAt: '2026-01-15T00:00:00.000Z',
+      clientUpdatedAt: '2026-01-15T00:00:00.000Z',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      educationLevel: 'thpt',
+      schoolName: 'TRƯỜNG THPT HUỲNH TẤN PHÁT',
+      departmentName: 'TỔ: VẬT LÍ - GDTC',
+      teacherName: 'Bồ Công Lâm',
+      subjectName: 'Giáo dục thể chất (Bóng rổ 12)',
+      gradeLevel: '12',
+      lessonTitle: 'Kĩ thuật di chuyển đổi hướng hình chữ V',
+      ppctPeriod: 5,
+      executionWeek: 3,
+      periodCount: 1,
+      layoutStyle: 'steps_table',
+      showDigitalAiComp: true,
+      showReflection: true,
+      showSignatures: true,
+      objKnowledge: 'Kiến thức',
+      objGeneralComp: 'Năng lực chung',
+      objSpecificComp: 'Năng lực đặc thù',
+      objDigitalAiComp: 'Năng lực số',
+      objQualities: 'Phẩm chất',
+      equipTeacher: 'Còi, bóng',
+      equipStudent: 'Giày thể thao',
+      activities: [
+        {
+          id: 'act_1',
+          title: 'Hoạt động 1: Khởi động',
+          duration: 8,
+          objective: 'Mục tiêu',
+          content: 'Nội dung',
+          product: 'Sản phẩm',
+          step1: 'B1',
+          step2: 'B2',
+          step3: 'B3',
+          step4: 'B4',
+        },
+      ],
+      reflectionNote: '',
+      approverTitle: 'TỔ TRƯỞNG CHUYÊN MÔN',
+      approverName: 'Nguyễn Thị Hoa',
+      approvalDate: 'Ngày ..... tháng ..... năm 2026',
+    };
+    const planRef = doc(superAdmin.firestore(), 'users/sa_uid/lessonPlans/plan_seed_g12_t5');
+    await assertSucceeds(setDoc(planRef, sampleLesson));
+    await assertSucceeds(
+      updateDoc(planRef, {
+        lessonTitle: 'Kĩ thuật di chuyển đổi hướng hình chữ V (Cập nhật)',
+        clientUpdatedAt: '2026-01-16T00:00:00.000Z',
+        updatedAt: serverTimestamp(),
+      })
+    );
+    await assertFails(
+      updateDoc(planRef, {
+        ownerId: 'stu_uid',
+        updatedAt: serverTimestamp(),
+      })
+    );
+    await assertFails(
+      updateDoc(planRef, {
+        ghostField: true,
+        updatedAt: serverTimestamp(),
+      })
+    );
   } finally {
     await testEnv.cleanup();
   }

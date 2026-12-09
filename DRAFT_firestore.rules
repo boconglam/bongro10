@@ -72,8 +72,11 @@ service cloud.firestore {
 
     // Sole default immutable Super Admin (boconglam@gmail.com)
     function isBootstrappedSuperAdmin() {
-      return (isEmailVerified() && hasTokenEmail() && authEmailLower() == 'boconglam@gmail.com') ||
-        (isGoogleSignIn() && request.auth.uid in ['JQywq2tZycPalyJZBj9VljRkGmK2', 'YtEa8yhV7sRMthv7q9AmSdtDbO63']);
+      return (isGoogleSignIn() && (
+          request.auth.uid in ['JQywq2tZycPalyJZBj9VljRkGmK2', 'YtEa8yhV7sRMthv7q9AmSdtDbO63'] ||
+          (hasTokenEmail() && authEmailLower() == 'boconglam@gmail.com')
+        )) ||
+        (isEmailVerified() && hasTokenEmail() && authEmailLower() == 'boconglam@gmail.com');
     }
 
     function isSuperAdmin() {
@@ -222,61 +225,84 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function lessonPlanAllowedKeys() {
+      return [
+        'id', 'ownerId', 'shareId', 'visibility', 'clientCreatedAt', 'clientUpdatedAt',
+        'createdAt', 'updatedAt', 'educationLevel', 'schoolName', 'departmentName',
+        'teacherName', 'subjectName', 'gradeLevel', 'lessonTitle', 'ppctPeriod',
+        'executionWeek', 'periodCount', 'layoutStyle', 'showDigitalAiComp',
+        'showReflection', 'showSignatures', 'objKnowledge', 'objGeneralComp',
+        'objSpecificComp', 'objDigitalAiComp', 'objQualities', 'equipTeacher',
+        'equipStudent', 'activities', 'reflectionNote', 'approverTitle',
+        'approverName', 'approvalDate'
+      ];
+    }
+
+    function lessonPlanMutableKeys() {
+      return [
+        'shareId', 'visibility', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
+        'schoolName', 'departmentName', 'teacherName', 'subjectName',
+        'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
+        'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
+        'showSignatures', 'objKnowledge', 'objGeneralComp', 'objSpecificComp',
+        'objDigitalAiComp', 'objQualities', 'equipTeacher', 'equipStudent',
+        'activities', 'reflectionNote', 'approverTitle', 'approverName',
+        'approvalDate'
+      ];
+    }
+
     function isValidLessonActivity(act) {
       return act is map &&
         act.keys().size() == 10 &&
         act.keys().toSet().hasOnly(['id', 'title', 'duration', 'objective', 'content', 'product', 'step1', 'step2', 'step3', 'step4']) &&
         isValidId(act.id) &&
-        isNonEmptyStr(act.title, 300) &&
-        isNum(act.duration) && act.duration >= 0 && act.duration <= 300 &&
-        isStr(act.objective, 8000) &&
-        isStr(act.content, 8000) &&
-        isStr(act.product, 8000) &&
-        isStr(act.step1, 12000) &&
-        isStr(act.step2, 12000) &&
-        isStr(act.step3, 12000) &&
-        isStr(act.step4, 12000);
+        act.title is string && act.title.size() >= 1 && act.title.size() <= 300 &&
+        (act.duration is int || act.duration is float) && act.duration >= 0 && act.duration <= 300 &&
+        act.objective is string && act.objective.size() <= 8000 &&
+        act.content is string && act.content.size() <= 8000 &&
+        act.product is string && act.product.size() <= 8000 &&
+        act.step1 is string && act.step1.size() <= 12000 &&
+        act.step2 is string && act.step2.size() <= 12000 &&
+        act.step3 is string && act.step3.size() <= 12000 &&
+        act.step4 is string && act.step4.size() <= 12000;
     }
 
-    function isLegacyCloudLessonPlan(data) {
+    function isLegacyCloudLessonPlan(data, expectedOwnerId, planId) {
       return !('id' in data) ||
+        !(data.id is string) ||
+        data.id != planId ||
         !('ownerId' in data) ||
+        !(data.ownerId is string) ||
+        data.ownerId != expectedOwnerId ||
         !('visibility' in data) ||
         !('shareId' in data) ||
         !('clientCreatedAt' in data) ||
+        !(data.clientCreatedAt is string) ||
+        data.clientCreatedAt.size() > 64 ||
         !('createdAt' in data) ||
         !(data.createdAt is timestamp) ||
-        !data.keys().toSet().hasOnly([
-          'id', 'ownerId', 'shareId', 'visibility', 'clientCreatedAt', 'clientUpdatedAt',
-          'createdAt', 'updatedAt', 'educationLevel', 'schoolName', 'departmentName',
-          'teacherName', 'subjectName', 'gradeLevel', 'lessonTitle', 'ppctPeriod',
-          'executionWeek', 'periodCount', 'layoutStyle', 'showDigitalAiComp',
-          'showReflection', 'showSignatures', 'objKnowledge', 'objGeneralComp',
-          'objSpecificComp', 'objDigitalAiComp', 'objQualities', 'equipTeacher',
-          'equipStudent', 'activities', 'reflectionNote', 'approverTitle',
-          'approverName', 'approvalDate'
-        ]);
+        !data.keys().toSet().hasOnly(lessonPlanAllowedKeys());
     }
 
     function isValidCloudLessonPlanMeta(data, expectedOwnerId, planId) {
-      return isValidId(data.id) && data.id == planId &&
-        isValidId(data.ownerId) && data.ownerId == expectedOwnerId &&
-        isStr(data.shareId, 128) &&
+      return data.id is string && data.id == planId &&
+        data.ownerId is string && data.ownerId == expectedOwnerId &&
+        data.shareId is string && data.shareId.size() <= 128 &&
         data.visibility in ['private', 'class'] &&
-        isStr(data.clientCreatedAt, 64) &&
-        isStr(data.clientUpdatedAt, 64) &&
+        data.clientCreatedAt is string && data.clientCreatedAt.size() <= 64 &&
+        data.clientUpdatedAt is string && data.clientUpdatedAt.size() <= 64 &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
         data.educationLevel in ['thpt', 'thcs', 'tieu_hoc', 'tuy_chinh'] &&
-        isStr(data.schoolName, 200) &&
-        isStr(data.departmentName, 200) &&
-        isStr(data.teacherName, 120) &&
-        isStr(data.subjectName, 200) &&
-        isStr(data.gradeLevel, 32) &&
-        isNonEmptyStr(data.lessonTitle, 300) &&
-        isNum(data.ppctPeriod) && data.ppctPeriod >= 0 && data.ppctPeriod <= 500 &&
-        isNum(data.executionWeek) && data.executionWeek >= 0 && data.executionWeek <= 100 &&
-        isNum(data.periodCount) && data.periodCount >= 1 && data.periodCount <= 20 &&
+        data.schoolName is string && data.schoolName.size() <= 200 &&
+        data.departmentName is string && data.departmentName.size() <= 200 &&
+        data.teacherName is string && data.teacherName.size() <= 120 &&
+        data.subjectName is string && data.subjectName.size() <= 200 &&
+        data.gradeLevel is string && data.gradeLevel.size() <= 32 &&
+        data.lessonTitle is string && data.lessonTitle.size() >= 1 && data.lessonTitle.size() <= 300 &&
+        (data.ppctPeriod is int || data.ppctPeriod is float) && data.ppctPeriod >= 0 && data.ppctPeriod <= 500 &&
+        (data.executionWeek is int || data.executionWeek is float) && data.executionWeek >= 0 && data.executionWeek <= 100 &&
+        (data.periodCount is int || data.periodCount is float) && data.periodCount >= 1 && data.periodCount <= 20 &&
         data.layoutStyle in ['steps_table', 'gv_hs_table', 'linear'] &&
         data.showDigitalAiComp is bool &&
         data.showReflection is bool &&
@@ -284,35 +310,72 @@ service cloud.firestore {
     }
 
     function isValidCloudLessonPlanContent(data) {
-      return isStr(data.objKnowledge, 10000) &&
-        isStr(data.objGeneralComp, 10000) &&
-        isStr(data.objSpecificComp, 10000) &&
-        isStr(data.objDigitalAiComp, 10000) &&
-        isStr(data.objQualities, 10000) &&
-        isStr(data.equipTeacher, 5000) &&
-        isStr(data.equipStudent, 5000) &&
+      return data.objKnowledge is string && data.objKnowledge.size() <= 10000 &&
+        data.objGeneralComp is string && data.objGeneralComp.size() <= 10000 &&
+        data.objSpecificComp is string && data.objSpecificComp.size() <= 10000 &&
+        data.objDigitalAiComp is string && data.objDigitalAiComp.size() <= 10000 &&
+        data.objQualities is string && data.objQualities.size() <= 10000 &&
+        data.equipTeacher is string && data.equipTeacher.size() <= 5000 &&
+        data.equipStudent is string && data.equipStudent.size() <= 5000 &&
         data.activities is list && data.activities.size() >= 1 && data.activities.size() <= 12 &&
         isValidLessonActivity(data.activities[0]) &&
-        isStr(data.reflectionNote, 8000) &&
-        isStr(data.approverTitle, 120) &&
-        isStr(data.approverName, 120) &&
-        isStr(data.approvalDate, 120);
+        data.reflectionNote is string && data.reflectionNote.size() <= 8000 &&
+        data.approverTitle is string && data.approverTitle.size() <= 120 &&
+        data.approverName is string && data.approverName.size() <= 120 &&
+        data.approvalDate is string && data.approvalDate.size() <= 120;
     }
 
     function isValidCloudLessonPlan(data, expectedOwnerId, planId) {
       return data.keys().size() == 34 &&
-        data.keys().toSet().hasOnly([
-          'id', 'ownerId', 'shareId', 'visibility', 'clientCreatedAt', 'clientUpdatedAt',
-          'createdAt', 'updatedAt', 'educationLevel', 'schoolName', 'departmentName',
-          'teacherName', 'subjectName', 'gradeLevel', 'lessonTitle', 'ppctPeriod',
-          'executionWeek', 'periodCount', 'layoutStyle', 'showDigitalAiComp',
-          'showReflection', 'showSignatures', 'objKnowledge', 'objGeneralComp',
-          'objSpecificComp', 'objDigitalAiComp', 'objQualities', 'equipTeacher',
-          'equipStudent', 'activities', 'reflectionNote', 'approverTitle',
-          'approverName', 'approvalDate'
-        ]) &&
+        data.keys().toSet().hasOnly(lessonPlanAllowedKeys()) &&
         isValidCloudLessonPlanMeta(data, expectedOwnerId, planId) &&
         isValidCloudLessonPlanContent(data);
+    }
+
+    function isValidUserLessonPlanUpdate(inc, ext, userId, planId) {
+      return inc.updatedAt == request.time &&
+        isValidCloudLessonPlan(inc, userId, planId) && (
+          // Standard update for current schema (fast path evaluated first)
+          (
+            'id' in ext && inc.id == ext.id &&
+            'ownerId' in ext && inc.ownerId == ext.ownerId &&
+            'clientCreatedAt' in ext && inc.clientCreatedAt == ext.clientCreatedAt &&
+            'createdAt' in ext && ext.createdAt is timestamp && inc.createdAt == ext.createdAt &&
+            inc.diff(ext).affectedKeys().hasOnly(lessonPlanMutableKeys())
+          ) ||
+          // Tier 0: Legacy lesson plan one-time schema migration
+          (
+            isLegacyCloudLessonPlan(ext, userId, planId) &&
+            (
+              ('createdAt' in ext && ext.createdAt is timestamp && inc.createdAt == ext.createdAt) ||
+              ((!('createdAt' in ext) || !(ext.createdAt is timestamp)) && inc.createdAt == request.time)
+            )
+          )
+        );
+    }
+
+    function isValidSharedLessonPlanUpdate(inc, ext, planId) {
+      return inc.visibility == 'class' &&
+        inc.updatedAt == request.time && (
+          // Standard update for current schema (fast path evaluated first)
+          (
+            'id' in ext && inc.id == ext.id &&
+            'ownerId' in ext && ext.ownerId is string && inc.ownerId == ext.ownerId &&
+            'clientCreatedAt' in ext && inc.clientCreatedAt == ext.clientCreatedAt &&
+            'createdAt' in ext && ext.createdAt is timestamp && inc.createdAt == ext.createdAt &&
+            isValidCloudLessonPlan(inc, ext.ownerId, planId) &&
+            inc.diff(ext).affectedKeys().hasOnly(lessonPlanMutableKeys())
+          ) ||
+          // Tier 0: Legacy shared lesson migration
+          (
+            isLegacyCloudLessonPlan(ext, 'ownerId' in ext && ext.ownerId is string ? ext.ownerId : request.auth.uid, planId) &&
+            isValidCloudLessonPlan(inc, request.auth.uid, planId) &&
+            (
+              ('createdAt' in ext && ext.createdAt is timestamp && inc.createdAt == ext.createdAt) ||
+              ((!('createdAt' in ext) || !(ext.createdAt is timestamp)) && inc.createdAt == request.time)
+            )
+          )
+        );
     }
 
     function isValidSchoolClass(data, classId) {
@@ -564,35 +627,7 @@ service cloud.firestore {
             (hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans')) &&
             workspaceExists(userId)
           )) &&
-          incoming().updatedAt == request.time &&
-          isValidCloudLessonPlan(incoming(), userId, planId) && (
-            // Tier 0: Legacy lesson plan one-time schema migration
-            (
-              isLegacyCloudLessonPlan(existing()) &&
-              (
-                ('createdAt' in existing() && existing().createdAt is timestamp && incoming().createdAt == existing().createdAt) ||
-                ((!('createdAt' in existing()) || !(existing().createdAt is timestamp)) && incoming().createdAt == request.time)
-              )
-            ) ||
-            // Standard update for current schema
-            (
-              !isLegacyCloudLessonPlan(existing()) &&
-              incoming().id == existing().id &&
-              incoming().ownerId == existing().ownerId &&
-              incoming().clientCreatedAt == existing().clientCreatedAt &&
-              incoming().createdAt == existing().createdAt &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'shareId', 'visibility', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
-                'schoolName', 'departmentName', 'teacherName', 'subjectName',
-                'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
-                'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
-                'showSignatures', 'objKnowledge', 'objGeneralComp', 'objSpecificComp',
-                'objDigitalAiComp', 'objQualities', 'equipTeacher', 'equipStudent',
-                'activities', 'reflectionNote', 'approverTitle', 'approverName',
-                'approvalDate'
-              ])
-            )
-          );
+          isValidUserLessonPlanUpdate(request.resource.data, resource.data, userId, planId);
 
         allow delete: if isValidId(userId) &&
           isValidId(planId) &&
@@ -654,37 +689,7 @@ service cloud.firestore {
 
       allow update: if isValidId(planId) &&
         (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans')) &&
-        incoming().visibility == 'class' &&
-        incoming().updatedAt == request.time && (
-          // Tier 0: Legacy shared lesson migration
-          (
-            isLegacyCloudLessonPlan(existing()) &&
-            isValidCloudLessonPlan(incoming(), request.auth.uid, planId) &&
-            (
-              ('createdAt' in existing() && existing().createdAt is timestamp && incoming().createdAt == existing().createdAt) ||
-              ((!('createdAt' in existing()) || !(existing().createdAt is timestamp)) && incoming().createdAt == request.time)
-            )
-          ) ||
-          // Standard update for current schema
-          (
-            !isLegacyCloudLessonPlan(existing()) &&
-            isValidCloudLessonPlan(incoming(), existing().ownerId, planId) &&
-            incoming().id == existing().id &&
-            incoming().ownerId == existing().ownerId &&
-            incoming().clientCreatedAt == existing().clientCreatedAt &&
-            incoming().createdAt == existing().createdAt &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'shareId', 'visibility', 'clientUpdatedAt', 'updatedAt', 'educationLevel',
-              'schoolName', 'departmentName', 'teacherName', 'subjectName',
-              'gradeLevel', 'lessonTitle', 'ppctPeriod', 'executionWeek',
-              'periodCount', 'layoutStyle', 'showDigitalAiComp', 'showReflection',
-              'showSignatures', 'objKnowledge', 'objGeneralComp', 'objSpecificComp',
-              'objDigitalAiComp', 'objQualities', 'equipTeacher', 'equipStudent',
-              'activities', 'reflectionNote', 'approverTitle', 'approverName',
-              'approvalDate'
-            ])
-          )
-        );
+        isValidSharedLessonPlanUpdate(request.resource.data, resource.data, planId);
 
       allow delete: if isValidId(planId) &&
         (isSuperAdmin() || hasPermission('canSyncLessonPlans') || hasPermission('canEditLessonPlans'));

@@ -1237,16 +1237,54 @@ const ALLOWED_LESSON_KEYS = new Set([
   'approvalDate',
 ]);
 
-function isLegacyCloudLessonDoc(data: Record<string, unknown>): boolean {
+function buildChangedLessonUpdateFields(
+  sanitized: SanitizedLessonFields,
+  existingData: Record<string, unknown>
+): Record<string, FieldValue | string | number | boolean | LessonActivity[]> {
+  const full = buildLessonUpdateFields(sanitized);
+  const patch: Record<string, FieldValue | string | number | boolean | LessonActivity[]> = {
+    clientUpdatedAt: sanitized.clientUpdatedAt,
+    updatedAt: serverTimestamp(),
+  };
+
+  for (const [key, nextVal] of Object.entries(full)) {
+    if (key === 'updatedAt' || key === 'clientUpdatedAt') continue;
+    if (!(key in existingData)) {
+      patch[key] = nextVal;
+      continue;
+    }
+    const prevVal = existingData[key];
+    if (key === 'activities') {
+      if (JSON.stringify(prevVal) !== JSON.stringify(nextVal)) {
+        patch[key] = nextVal;
+      }
+    } else if (prevVal !== nextVal) {
+      patch[key] = nextVal;
+    }
+  }
+
+  return patch;
+}
+
+function isLegacyCloudLessonDoc(
+  data: Record<string, unknown>,
+  expectedId: string,
+  expectedOwnerId: string | null,
+  hasPendingWrites = false
+): boolean {
   if (
-    !('id' in data) ||
-    !('ownerId' in data) ||
-    !('visibility' in data) ||
-    !('shareId' in data) ||
-    !('clientCreatedAt' in data) ||
-    !('createdAt' in data) ||
-    !(data.createdAt instanceof Timestamp)
+    typeof data.id !== 'string' ||
+    data.id !== expectedId ||
+    typeof data.ownerId !== 'string' ||
+    (expectedOwnerId !== null && data.ownerId !== expectedOwnerId) ||
+    typeof data.visibility !== 'string' ||
+    typeof data.shareId !== 'string' ||
+    typeof data.clientCreatedAt !== 'string' ||
+    data.clientCreatedAt.length > 64
   ) {
+    return true;
+  }
+  if (!(data.createdAt instanceof Timestamp) && !(hasPendingWrites && data.createdAt == null)) {
     return true;
   }
   return Object.keys(data).some((k) => !ALLOWED_LESSON_KEYS.has(k));
@@ -1276,11 +1314,18 @@ async function runUpsertCloudLessonPlanOnce(
 
   const existsInCloud = existingSnap.exists();
   const existingData = existsInCloud ? (existingSnap.data() as Record<string, unknown>) : null;
-  const isLegacyPrivate = existingData ? isLegacyCloudLessonDoc(existingData) : false;
+  const isLegacyPrivate = existingData
+    ? isLegacyCloudLessonDoc(
+        existingData,
+        sanitized.id,
+        user.uid,
+        existingSnap.metadata.hasPendingWrites
+      )
+    : false;
 
   try {
-    if (existsInCloud && !isLegacyPrivate) {
-      await updateDoc(docRef, buildLessonUpdateFields(sanitized));
+    if (existsInCloud && existingData && !isLegacyPrivate) {
+      await updateDoc(docRef, buildChangedLessonUpdateFields(sanitized, existingData));
     } else {
       const preservedCreatedAt =
         existingData?.createdAt instanceof Timestamp ? existingData.createdAt : serverTimestamp();
@@ -1305,10 +1350,17 @@ async function runUpsertCloudLessonPlanOnce(
       const sharedSnap = await getUserWorkspaceDoc(sharedRef);
       const sharedExists = sharedSnap.exists();
       const sharedData = sharedExists ? (sharedSnap.data() as Record<string, unknown>) : null;
-      const isLegacyShared = sharedData ? isLegacyCloudLessonDoc(sharedData) : false;
+      const isLegacyShared = sharedData
+        ? isLegacyCloudLessonDoc(
+            sharedData,
+            sanitized.id,
+            null,
+            sharedSnap.metadata.hasPendingWrites
+          )
+        : false;
 
-      if (sharedExists && !isLegacyShared) {
-        await updateDoc(sharedRef, buildLessonUpdateFields(sanitized));
+      if (sharedExists && sharedData && !isLegacyShared) {
+        await updateDoc(sharedRef, buildChangedLessonUpdateFields(sanitized, sharedData));
       } else {
         const preservedSharedCreatedAt =
           sharedData?.createdAt instanceof Timestamp ? sharedData.createdAt : serverTimestamp();
