@@ -13,7 +13,11 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { TECHNIQUE_GUIDES, TECHNIQUE_GUIDES_12 } from '../data/basketball10Curriculum';
+import {
+  TECHNIQUE_GUIDES,
+  TECHNIQUE_GUIDES_11,
+  TECHNIQUE_GUIDES_12,
+} from '../data/basketball10Curriculum';
 import { TechniqueGuide, TechniqueVideoLink } from '../types';
 
 interface TechniqueVideoHubProps {
@@ -276,13 +280,20 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
   canManageVideos = true,
   onNotify,
 }) => {
-  const [selectedGradeTab, setSelectedGradeTab] = useState<'10' | '12'>(
-    activeGrade === '12' ? '12' : '10'
-  );
-  const displayedGuides = selectedGradeTab === '12' ? TECHNIQUE_GUIDES_12 : TECHNIQUE_GUIDES;
+  const [selectedGradeTab, setSelectedGradeTab] = useState<'10' | '11' | '12'>(activeGrade);
+  const displayedGuides =
+    selectedGradeTab === '11'
+      ? TECHNIQUE_GUIDES_11
+      : selectedGradeTab === '12'
+        ? TECHNIQUE_GUIDES_12
+        : TECHNIQUE_GUIDES;
 
   const [selectedId, setSelectedId] = useState<string>(
-    (activeGrade === '12' ? TECHNIQUE_GUIDES_12 : TECHNIQUE_GUIDES)[0].id
+    (activeGrade === '11'
+      ? TECHNIQUE_GUIDES_11
+      : activeGrade === '12'
+        ? TECHNIQUE_GUIDES_12
+        : TECHNIQUE_GUIDES)[0].id
   );
   const [viewMode, setViewMode] = useState<'simulation' | 'video'>('simulation');
   const [isPlaying, setIsPlaying] = useState(true);
@@ -301,15 +312,24 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
   const progressRef = useRef(0);
 
   useEffect(() => {
-    const nextTab: '10' | '12' = activeGrade === '12' ? '12' : '10';
-    setSelectedGradeTab(nextTab);
-    const nextList = nextTab === '12' ? TECHNIQUE_GUIDES_12 : TECHNIQUE_GUIDES;
+    setSelectedGradeTab(activeGrade);
+    const nextList =
+      activeGrade === '11'
+        ? TECHNIQUE_GUIDES_11
+        : activeGrade === '12'
+          ? TECHNIQUE_GUIDES_12
+          : TECHNIQUE_GUIDES;
     setSelectedId((prev) => (nextList.some((g) => g.id === prev) ? prev : nextList[0].id));
   }, [activeGrade]);
 
-  const handleSwitchGradeTab = (gradeTab: '10' | '12') => {
+  const handleSwitchGradeTab = (gradeTab: '10' | '11' | '12') => {
     setSelectedGradeTab(gradeTab);
-    const nextList = gradeTab === '12' ? TECHNIQUE_GUIDES_12 : TECHNIQUE_GUIDES;
+    const nextList =
+      gradeTab === '11'
+        ? TECHNIQUE_GUIDES_11
+        : gradeTab === '12'
+          ? TECHNIQUE_GUIDES_12
+          : TECHNIQUE_GUIDES;
     setSelectedId(nextList[0].id);
   };
 
@@ -498,11 +518,11 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
             Thư viện video &amp; Mô phỏng kỹ – chiến thuật GDTC THPT — Bóng rổ {selectedGradeTab}
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            {selectedGradeTab === '12'
-              ? 'Minh họa trực quan 7 kỹ – chiến thuật trọng tâm Bóng rổ 12 (SGK Kết nối tri thức: Chạy đổi hướng chữ V, Tranh bóng bật bảng, Chuyền 1 tay trên vai, Xoay 180° ném rổ, Ném bóng dưới rổ, Tấn công nhanh, Phòng thủ kèm người).'
-              : activeGrade === '10'
-                ? 'Minh họa trực quan 7 kỹ thuật trọng tâm Bóng rổ 10 (SGK Kết nối tri thức, tách riêng Trượt ngang phòng thủ & Chạy đổi hướng ziczac tấn công), hỗ trợ thêm nhiều liên kết bài tập trong mỗi chủ đề.'
-                : `Đang chọn Bóng rổ ${activeGrade}: sử dụng mô phỏng kỹ thuật nền tảng Khối 10/12 và kho liên kết bài tập tùy chỉnh để ôn tập, chỉnh lỗi.`}
+            {selectedGradeTab === '11'
+              ? 'Minh họa trực quan 7 kỹ – chiến thuật trọng tâm Bóng rổ 11 (SGK Kết nối tri thức: Chuyền 1 tay bên hông & 2 tay trên đầu, Nhảy dừng xoay chân trụ, Nhảy ném rổ, Động tác giả dẫn bóng, Bước lên & giả ném rổ, Tấn công phối hợp 2–3 người, Phòng thủ khu vực).'
+              : selectedGradeTab === '12'
+                ? 'Minh họa trực quan 7 kỹ – chiến thuật trọng tâm Bóng rổ 12 (SGK Kết nối tri thức: Chạy đổi hướng chữ V, Tranh bóng bật bảng, Chuyền 1 tay trên cao, Xoay 180° ném rổ, Ném bóng dưới rổ, Tấn công nhanh, Phòng thủ kèm người).'
+                : 'Minh họa trực quan 7 kỹ thuật trọng tâm Bóng rổ 10 (SGK Kết nối tri thức, tách riêng Trượt ngang phòng thủ & Chạy đổi hướng ziczac tấn công), hỗ trợ thêm nhiều liên kết bài tập trong mỗi chủ đề.'}
           </p>
         </div>
 
@@ -513,11 +533,22 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
               onClick={() => handleSwitchGradeTab('10')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 selectedGradeTab === '10'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-orange-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Bóng rổ 10 (7 kỹ thuật)
+              Bóng rổ 10 (7)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchGradeTab('11')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                selectedGradeTab === '11'
+                  ? 'bg-orange-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Bóng rổ 11 (7)
             </button>
             <button
               type="button"
@@ -528,7 +559,7 @@ export const TechniqueVideoHub: React.FC<TechniqueVideoHubProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Bóng rổ 12 (7 kỹ – chiến thuật)
+              Bóng rổ 12 (7)
             </button>
           </div>
 
@@ -1148,6 +1179,10 @@ function renderTechniqueCanvas(
     techId === 'tech_setshot' ||
     techId === 'tech_dribble_shot' ||
     techId === 'tech_layup' ||
+    techId === 'tech11_jumpshot' ||
+    techId === 'tech11_step_fakeshot' ||
+    techId === 'tech11_group_offense' ||
+    techId === 'tech11_zone_defense' ||
     techId === 'tech12_boxout' ||
     techId === 'tech12_spin180_shot' ||
     techId === 'tech12_under_basket_shot' ||
@@ -1997,6 +2032,485 @@ function renderTechniqueCanvas(
       stride: 18,
       jerseyColor: '#dc2626',
       label: 'Tấn công không bóng',
+    });
+  } else if (techId === 'tech11_side_overhead_pass') {
+    // Grade 11: 1-Hand Side Pass (0..0.5) & 2-Hand Overhead Pass (0.5..1)
+    const isOverhead = t >= 0.5;
+    const localT = isOverhead ? (t - 0.5) * 2 : t * 2;
+    const stepOut = !isOverhead && localT > 0.15 && localT < 0.7 ? Math.sin(((localT - 0.15) / 0.55) * Math.PI) * 26 : 0;
+
+    ctx.fillStyle = '#0369a1';
+    ctx.font = '600 11px "DM Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      isOverhead
+        ? 'Kĩ thuật 2: Chuyền hai tay trên đầu (vượt tầm tay người kèm, quỹ đạo vòng cung)'
+        : 'Kĩ thuật 1: Chuyền một tay bên hông (bước chéo 45° mở vai né người kèm sát)',
+      w / 2,
+      54
+    );
+
+    const passer = drawStickAthlete(ctx, {
+      hipX: 165 + stepOut,
+      hipY: 264,
+      kneeBend: 16,
+      torsoLean: isOverhead ? (localT < 0.35 ? -0.15 : 0.18) : 0.16,
+      armAngle: isOverhead
+        ? localT < 0.35
+          ? -2.15
+          : -0.35
+        : localT < 0.35
+          ? 0.65
+          : -0.05,
+      arm2Angle: isOverhead ? (localT < 0.35 ? -2.0 : -0.25) : 2.3,
+      stride: isOverhead ? 18 : 24,
+      jerseyColor: '#dc2626',
+      label: isOverhead ? 'Chuyền 2 tay trên đầu' : 'Bước chéo 45° bên hông',
+    });
+
+    // Defender guarding closely
+    drawStickAthlete(ctx, {
+      hipX: 300,
+      hipY: 266,
+      kneeBend: 18,
+      torsoLean: -0.08,
+      armAngle: -1.85,
+      arm2Angle: -1.25,
+      stride: 18,
+      jerseyColor: '#475569',
+      label: 'Phòng thủ kèm sát',
+    });
+
+    const receiver = drawStickAthlete(ctx, {
+      hipX: 595,
+      hipY: 264,
+      kneeBend: 16,
+      torsoLean: -0.12,
+      armAngle: isOverhead ? Math.PI + 0.35 : Math.PI - 0.15,
+      arm2Angle: isOverhead ? Math.PI + 0.55 : Math.PI + 0.15,
+      stride: 18,
+      jerseyColor: '#0284c7',
+      label: 'Đồng đội nhận bóng',
+    });
+
+    // Trajectory guide
+    ctx.strokeStyle = '#94a3b8';
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    if (isOverhead) {
+      ctx.moveTo(185, 165);
+      ctx.quadraticCurveTo(385, 92, 575, 195);
+    } else {
+      ctx.moveTo(205, 252);
+      ctx.lineTo(568, 224);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (localT < 0.38) {
+      const bx = isOverhead ? passer.hand1X : passer.hand1X + 4;
+      const by = isOverhead ? passer.hand1Y - 6 : passer.hand1Y + 4;
+      drawBasketball(ctx, bx, by, 13, 0);
+    } else {
+      const fly = Math.min(1, (localT - 0.38) / 0.56);
+      const sx = passer.hand1X + 4;
+      const sy = isOverhead ? passer.hand1Y - 6 : passer.hand1Y + 2;
+      const ex = receiver.hand1X - 4;
+      const ey = receiver.hand1Y;
+      const arc = isOverhead ? Math.sin(fly * Math.PI) * 86 : Math.sin(fly * Math.PI) * 10;
+      drawBasketball(ctx, sx + (ex - sx) * fly, sy + (ey - sy) * fly - arc, 13, fly * 12);
+    }
+  } else if (techId === 'tech11_jumpstop_pivot') {
+    // Grade 11: Jump-stop Catch (0..0.42) & 360-degree Compass Pivot (0.42..1)
+    const runP = Math.min(1, t / 0.36);
+    const jumpArc = t > 0.18 && t < 0.42 ? Math.sin(((t - 0.18) / 0.24) * Math.PI) * 38 : 0;
+    const pivotPhase = t >= 0.44 ? (t - 0.44) / 0.56 : 0;
+    const hipX = 165 + runP * 205;
+
+    // Pivot compass circle
+    ctx.strokeStyle = '#0284c7';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(370, floorY + 2, 46, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#0284c7';
+    ctx.font = '600 11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Tiếp đất 2 chân đồng thời → Xoay chân trụ 360° (không trượt/nhấc trụ)', 375, floorY + 28);
+
+    const sway = pivotPhase > 0 ? Math.sin(pivotPhase * Math.PI * 2) * 14 : 0;
+    const ath = drawStickAthlete(ctx, {
+      hipX: hipX + sway * 0.4,
+      hipY: 264 - jumpArc + (t >= 0.42 ? 8 : 0),
+      kneeBend: t >= 0.42 ? 22 : 14,
+      torsoLean: pivotPhase > 0 ? Math.sin(pivotPhase * Math.PI * 2) * 0.24 : 0.14,
+      armAngle: t < 0.36 ? -0.25 : 0.35 + Math.cos(pivotPhase * Math.PI * 2) * 0.35,
+      arm2Angle: t < 0.36 ? 0.1 : 0.55 + Math.cos(pivotPhase * Math.PI * 2) * 0.35,
+      stride: t >= 0.42 ? 22 : 16,
+      jerseyColor: '#dc2626',
+      label:
+        t < 0.38
+          ? 'Nhảy dừng bắt bóng hình phễu'
+          : t < 0.72
+            ? 'Xoay chân trụ bảo vệ bóng'
+            : 'Mở góc chuyền / dẫn bóng',
+    });
+
+    // Defender pressuring from right
+    drawStickAthlete(ctx, {
+      hipX: 465,
+      hipY: 266,
+      kneeBend: 20,
+      torsoLean: -0.14,
+      armAngle: Math.PI - 0.35,
+      arm2Angle: Math.PI + 0.35,
+      stride: 20,
+      jerseyColor: '#475569',
+      label: 'Áp sát tranh bóng',
+    });
+
+    if (t < 0.28) {
+      const f = t / 0.28;
+      drawBasketball(ctx, 560 - f * (560 - (ath.hand1X + 4)), 195 + f * (ath.hand1Y - 195), 13, -f * 8);
+    } else {
+      drawBasketball(ctx, ath.hand1X + 3, ath.hand1Y, 13, pivotPhase * 4);
+    }
+  } else if (techId === 'tech11_jumpshot') {
+    // Grade 11: One-hand Over-shoulder Jump Shot (straight up & straight down)
+    const jumpArc = t > 0.22 && t < 0.76 ? Math.sin(((t - 0.22) / 0.54) * Math.PI) * 64 : 0;
+    const lift = Math.min(1, Math.max(0, (t - 0.12) / 0.36));
+
+    // Straight vertical landing guide
+    ctx.strokeStyle = '#10b981';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(285, 130);
+    ctx.lineTo(285, floorY + 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#047857';
+    ctx.font = '600 11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Bật thẳng – Thả bóng tại điểm cao nhất – Tiếp đất đúng chỗ', 285, floorY + 26);
+
+    const shooter = drawStickAthlete(ctx, {
+      hipX: 285,
+      hipY: 266 - jumpArc,
+      kneeBend: t < 0.22 || t > 0.76 ? 22 : 8,
+      torsoLean: 0.04,
+      armAngle: 0.25 - lift * 1.38,
+      arm2Angle: 0.45 - lift * 0.95,
+      stride: 14,
+      jerseyColor: '#dc2626',
+      label:
+        t < 0.26
+          ? 'Khuỵu gối – Tay chữ T'
+          : t < 0.56
+            ? 'Điểm cao nhất – Góc 45°–60°'
+            : 'Tiếp đất thẳng hoãn xung',
+    });
+
+    // Defender contesting jump shot
+    const defJump = t > 0.32 && t < 0.8 ? Math.sin(((t - 0.32) / 0.48) * Math.PI) * 34 : 0;
+    drawStickAthlete(ctx, {
+      hipX: 385,
+      hipY: 266 - defJump,
+      kneeBend: 14,
+      torsoLean: -0.06,
+      armAngle: -1.7,
+      stride: 16,
+      jerseyColor: '#475569',
+      label: 'Cản phá',
+    });
+
+    if (t < 0.48) {
+      drawBasketball(ctx, shooter.hand1X + 4, shooter.hand1Y - 6, 13, 0);
+    } else {
+      const fly = Math.min(1, (t - 0.48) / 0.52);
+      const sx = shooter.hand1X + 4;
+      const sy = shooter.hand1Y - 6;
+      const bx = sx + (636 - sx) * fly;
+      const by = sy + (126 - sy) * fly - Math.sin(fly * Math.PI) * 118;
+      drawBasketball(ctx, bx, by, 13, -fly * 14);
+    }
+  } else if (techId === 'tech11_fake_dribble') {
+    // Grade 11: Jab-step 45° Fake + 90° Crossover Direction-change Dribble
+    const fakePhase = t < 0.3;
+    const hipX = fakePhase
+      ? 155 - Math.sin((t / 0.3) * Math.PI) * 24
+      : 155 + ((t - 0.3) / 0.7) * 435;
+    const crossoverDip = t > 0.56 && t < 0.74 ? Math.sin(((t - 0.56) / 0.18) * Math.PI) * 14 : 0;
+
+    // Cone / Defender marker at center
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(395, floorY);
+    ctx.lineTo(411, floorY - 34);
+    ctx.lineTo(427, floorY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#9a3412';
+    ctx.font = '600 11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Đổi hướng 90° – Đổi tay (không ngửa tay)', 411, floorY + 24);
+
+    // Ziczac path line
+    ctx.strokeStyle = '#0ea5e9';
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(155, floorY - 8);
+    ctx.lineTo(380, floorY - 22);
+    ctx.lineTo(435, floorY - 6);
+    ctx.lineTo(605, floorY - 18);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const drib = drawStickAthlete(ctx, {
+      hipX,
+      hipY: 266 + crossoverDip,
+      kneeBend: fakePhase ? 22 : 16 + crossoverDip * 0.5,
+      torsoLean: fakePhase ? -0.18 : 0.22,
+      armAngle: fakePhase ? 0.85 : 0.55 - Math.abs(Math.sin(t * Math.PI * 10)) * 0.4,
+      arm2Angle: fakePhase ? 2.2 : 2.35,
+      stride: fakePhase ? 26 : 20,
+      jerseyColor: '#dc2626',
+      label: fakePhase
+        ? 'Bước giả 45° che bóng'
+        : t < 0.6
+          ? 'Nhả bóng dẫn bứt tốc'
+          : 'Đổi tay đổi hướng 90°',
+    });
+
+    if (fakePhase) {
+      drawBasketball(ctx, drib.hand1X - 4, drib.hand1Y + 4, 13, 0);
+    } else {
+      const bounce = Math.abs(Math.sin((t - 0.3) * Math.PI * 12));
+      drawBasketball(ctx, drib.hand1X + 10, floorY - 13 - bounce * 68, 13, t * 18);
+    }
+  } else if (techId === 'tech11_step_fakeshot') {
+    // Grade 11: Pump-fake Shot (0..0.34) + Step-in Shot (0.34..1)
+    const isFake = t < 0.34;
+    const stepP = t >= 0.34 ? Math.min(1, (t - 0.34) / 0.24) : 0;
+    const fakeLift = isFake ? Math.sin((t / 0.34) * Math.PI) : 0;
+    const shotLift = t >= 0.42 ? Math.min(1, (t - 0.42) / 0.22) : 0;
+    const hipX = 235 + stepP * 58;
+
+    ctx.fillStyle = '#0369a1';
+    ctx.font = '600 11px "DM Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      isFake
+        ? 'Pha 1: Động tác giả nhử đối thủ bật nhảy cản phá (giữ chân trụ)'
+        : 'Pha 2: Thu bóng → Bước chân sau lên lấy đà ném rổ góc 45°–60°',
+      w / 2,
+      54
+    );
+
+    const shooter = drawStickAthlete(ctx, {
+      hipX,
+      hipY: 266,
+      kneeBend: isFake ? 16 : 20 - shotLift * 10,
+      torsoLean: 0.08,
+      armAngle: isFake ? 0.3 - fakeLift * 1.05 : 0.35 - shotLift * 1.45,
+      arm2Angle: isFake ? 0.45 - fakeLift * 0.9 : 0.5 - shotLift * 1.0,
+      stride: isFake ? 16 : 26 - shotLift * 6,
+      jerseyColor: '#dc2626',
+      label: isFake ? 'Giả ném rổ' : t < 0.62 ? 'Bước chân sau lấy đà' : 'Miết tay góc 45°–60°',
+    });
+
+    // Defender biting on pump fake early!
+    const defFakeJump = t > 0.16 && t < 0.62 ? Math.sin(((t - 0.16) / 0.46) * Math.PI) * 58 : 0;
+    drawStickAthlete(ctx, {
+      hipX: 372,
+      hipY: 266 - defFakeJump,
+      kneeBend: defFakeJump > 5 ? 8 : 18,
+      torsoLean: -0.05,
+      armAngle: -1.75,
+      arm2Angle: -1.45,
+      stride: 14,
+      jerseyColor: '#475569',
+      label: defFakeJump > 12 ? 'Bị lừa bật nhảy!' : 'Phòng thủ',
+    });
+
+    if (t < 0.58) {
+      drawBasketball(ctx, shooter.hand1X + 4, shooter.hand1Y - 5, 13, 0);
+    } else {
+      const fly = Math.min(1, (t - 0.58) / 0.42);
+      const sx = shooter.hand1X + 4;
+      const sy = shooter.hand1Y - 5;
+      const bx = sx + (636 - sx) * fly;
+      const by = sy + (126 - sy) * fly - Math.sin(fly * Math.PI) * 124;
+      drawBasketball(ctx, bx, by, 13, -fly * 12);
+    }
+  } else if (techId === 'tech11_group_offense') {
+    // Grade 11: 3-Player Triangle / Figure-8 Group Offense finishing at rim
+    ctx.fillStyle = '#0369a1';
+    ctx.font = '600 11px "DM Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Chiến thuật tấn công nhóm 3 người: Chạy số 8 giữ tam giác → Cắt rổ ghi điểm', 55, 52);
+
+    const p1X = 115 + t * 235;
+    const p2X = 245 + t * 225;
+    const p3X = 175 + t * 345;
+    const p3Jump = t > 0.68 && t < 0.92 ? Math.sin(((t - 0.68) / 0.24) * Math.PI) * 54 : 0;
+
+    // Triangle connection lines
+    ctx.strokeStyle = '#0ea5e9';
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.07)';
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(p1X, 240);
+    ctx.lineTo(p2X, 200);
+    ctx.lineTo(p3X, 250 - p3Jump * 0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const a1 = drawStickAthlete(ctx, {
+      hipX: p1X,
+      hipY: 266,
+      kneeBend: 14,
+      torsoLean: 0.16,
+      armAngle: t < 0.25 ? -0.15 : 0.4,
+      stride: 18,
+      jerseyColor: '#0284c7',
+      label: 'P1 (Chạy vòng sau)',
+    });
+    const a2 = drawStickAthlete(ctx, {
+      hipX: p2X,
+      hipY: 256,
+      kneeBend: 14,
+      torsoLean: 0.16,
+      armAngle: t > 0.28 && t < 0.55 ? -0.1 : 0.35,
+      stride: 18,
+      jerseyColor: '#ea580c',
+      label: 'P2 (Chuyển cánh)',
+    });
+    const a3 = drawStickAthlete(ctx, {
+      hipX: p3X,
+      hipY: 264 - p3Jump,
+      kneeBend: 14,
+      torsoLean: 0.18,
+      armAngle: t > 0.64 ? -1.25 : 0.25,
+      stride: 20,
+      jerseyColor: '#dc2626',
+      label: t > 0.64 ? 'P3: Cắt lên rổ' : 'P3 (Đỉnh tam giác)',
+    });
+
+    if (t < 0.25) {
+      const f = t / 0.25;
+      drawBasketball(
+        ctx,
+        a1.hand1X + (a2.hand1X - a1.hand1X) * f,
+        a1.hand1Y + (a2.hand1Y - a1.hand1Y) * f - Math.sin(f * Math.PI) * 26,
+        12,
+        f * 8
+      );
+    } else if (t < 0.58) {
+      const f = (t - 0.25) / 0.33;
+      drawBasketball(
+        ctx,
+        a2.hand1X + (a3.hand1X - a2.hand1X) * f,
+        a2.hand1Y + (a3.hand1Y - a2.hand1Y) * f - Math.sin(f * Math.PI) * 28,
+        12,
+        f * 8
+      );
+    } else if (t < 0.78) {
+      drawBasketball(ctx, a3.hand1X + 5, a3.hand1Y - 4, 12, 0);
+    } else {
+      const f = Math.min(1, (t - 0.78) / 0.22);
+      drawBasketball(
+        ctx,
+        a3.hand1X + (636 - a3.hand1X) * f,
+        a3.hand1Y + (126 - a3.hand1Y) * f - Math.sin(f * Math.PI) * 44,
+        12,
+        -f * 8
+      );
+    }
+  } else if (techId === 'tech11_zone_defense') {
+    // Grade 11: Zone Defense (2-3 / 2-1-2) shifting synchronously with ball swing
+    const shift = Math.sin(t * Math.PI * 2); // -1..1
+    const ballX = 210 + shift * 115;
+
+    // Highlight protected paint zone
+    ctx.fillStyle = 'rgba(234, 88, 12, 0.08)';
+    ctx.strokeStyle = '#ea580c';
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 2;
+    ctx.fillRect(365, 195, 255, floorY - 195);
+    ctx.strokeRect(365, 195, 255, floorY - 195);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#9a3412';
+    ctx.font = '600 11px "DM Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Phòng thủ khu vực (2–3): Toàn khối dịch chuyển lệch đồng bộ theo hướng bóng & bảo vệ khu giới hạn', w / 2, 52);
+
+    // Perimeter attacker swinging ball
+    const att = drawStickAthlete(ctx, {
+      hipX: ballX,
+      hipY: 256,
+      kneeBend: 14,
+      torsoLean: 0.14,
+      armAngle: -0.2,
+      arm2Angle: 0.2,
+      stride: 16,
+      jerseyColor: '#dc2626',
+      label: 'Bóng luân chuyển',
+    });
+    drawBasketball(ctx, att.hand1X + 6, att.hand1Y - 4, 12, t * 10);
+
+    // 2 top zone defenders shifting with ball
+    drawStickAthlete(ctx, {
+      hipX: 375 + shift * 42,
+      hipY: 266,
+      kneeBend: 22,
+      torsoLean: -0.1,
+      armAngle: -2.0,
+      arm2Angle: Math.PI - 0.35,
+      stride: 22,
+      jerseyColor: '#1e293b',
+      label: 'Tuyến trên 1',
+    });
+    drawStickAthlete(ctx, {
+      hipX: 445 + shift * 34,
+      hipY: 258,
+      kneeBend: 20,
+      torsoLean: -0.08,
+      armAngle: -1.9,
+      arm2Angle: Math.PI - 0.3,
+      stride: 20,
+      jerseyColor: '#1e293b',
+      label: 'Tuyến trên 2',
+    });
+
+    // 2 bottom/center zone defenders protecting paint & rebound
+    drawStickAthlete(ctx, {
+      hipX: 525 + shift * 22,
+      hipY: 268,
+      kneeBend: 20,
+      torsoLean: -0.06,
+      armAngle: -1.8,
+      arm2Angle: -1.2,
+      stride: 22,
+      jerseyColor: '#0f172a',
+      label: 'Tuyến dưới (Bật bảng)',
+    });
+    drawStickAthlete(ctx, {
+      hipX: 590 + shift * 14,
+      hipY: 262,
+      kneeBend: 18,
+      torsoLean: -0.05,
+      armAngle: -1.75,
+      stride: 20,
+      jerseyColor: '#0f172a',
+      label: 'Bọc lót rổ',
     });
   }
 }

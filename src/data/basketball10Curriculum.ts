@@ -9,6 +9,13 @@ import type {
   TechniqueGuide,
 } from '../types.ts';
 import {
+  buildPlanFromPPCTPeriod11,
+  CURRICULUM_OUTLINE_11,
+  PPCT_70_PERIODS_11,
+  RUBRICS_11,
+  TECHNIQUE_GUIDES_11,
+} from './basketball11Curriculum.ts';
+import {
   buildPlanFromPPCTPeriod12,
   CURRICULUM_OUTLINE_12,
   PPCT_70_PERIODS_12,
@@ -60,11 +67,11 @@ export const SUBJECT_PRESETS: {
     name: 'Giáo dục thể chất (Bóng rổ 11)',
     department: 'TỔ: VẬT LÍ - GDTC',
     specificCompTemplate:
-      '- Năng lực chăm sóc sức khỏe: Chủ động phòng tránh chấn thương khớp cổ chân, đầu gối và điều chỉnh lượng vận động khi tập luyện cường độ cao.\n- Năng lực vận động cơ bản: Thực hiện thuần thục dẫn bóng biến hướng tốc độ, chuyền bóng một tay trên vai và lên rổ bước rộng.\n- Năng lực hoạt động thể dục thể thao: Phối hợp chiến thuật tấn công – phòng thủ nhóm 2–3 người và thi đấu 3×3 đúng luật FIBA.',
+      '- Năng lực chăm sóc sức khỏe: Biết thích nghi khi tập luyện trong môi trường nắng nóng/lạnh, áp dụng 2 nguyên tắc dinh dưỡng thể thao và khởi động – hồi tĩnh phòng tránh chấn thương.\n- Năng lực vận động cơ bản: Thực hiện đúng kĩ thuật chuyền bóng 1 tay bên hông & 2 tay trên đầu, nhảy dừng bắt bóng & xoay chân trụ, nhảy ném rổ, phối hợp động tác giả dẫn bóng đổi hướng, bước lên ném rổ và động tác giả ném rổ.\n- Năng lực hoạt động thể dục thể thao: Vận dụng hiệu quả chiến thuật tấn công phối hợp nhóm 2–3 người (chạy số 8/tam giác), phòng thủ khu vực (thủ liên phòng) và Luật phát bóng biên – ném phạt FIBA 2022.',
     equipTeacherDefault:
-      '- Giáo án chuẩn 5512 THPT, còi, đồng hồ bấm giờ, 15–20 quả bóng rổ (cỡ 6 nữ, cỡ 7 nam), cọc nấm chiến thuật, áo pitch phân đội, sân bóng rổ 28m × 15m.',
+      '- Giáo án chuẩn CV 5512 THPT, còi, đồng hồ bấm giờ, 15–20 quả bóng rổ (cỡ 6 nữ, cỡ 7 nam), 6–12 cọc hình nón, áo pitch phân đội, bảng chiến thuật, sân bóng rổ 28m × 15m.\n- SGK GDTC 11 – Bóng rổ (Kết nối tri thức) và thiết bị trình chiếu/máy tính bảng minh họa video kĩ – chiến thuật.',
     equipStudentDefault:
-      '- Trang phục thể thao đúng quy định, giày bóng rổ/thể thao bám sân tốt.\n- Tích cực phối hợp nhóm 3–5 người trong các bài tập chiến thuật.',
+      '- Trang phục thể thao đúng quy định, giày bóng rổ/thể thao bám sân tốt, nước uống cá nhân.\n- Tích cực phối hợp nhóm 2–5 người trong các bài tập kĩ thuật và chiến thuật.',
   },
   {
     name: 'Giáo dục thể chất (Bóng rổ 12)',
@@ -115,79 +122,13 @@ export const THPT_GRADE_TRACKS: THPTGradeTrack[] = [
   },
   {
     grade: '11',
-    label: 'Khối 11 — Bóng rổ 11 (Hướng tới mở rộng)',
-    status: 'upcoming',
-    statusLabel: 'Khung CV 5512 THPT · Đang mở rộng PPCT',
+    label: 'Khối 11 — Bóng rổ 11 (Đủ 70 tiết PPCT)',
+    status: 'active',
+    statusLabel: 'Đang triển khai đầy đủ (70 tiết / 35 tuần · KNTT)',
     subjectName: 'Giáo dục thể chất (Bóng rổ 11)',
     summary:
-      'Lộ trình mở rộng Khối 11: Dẫn bóng biến hướng tốc độ, chuyền bóng một tay trên vai, lên rổ bước rộng, phối hợp chiến thuật 2–3 người và đấu tập 3×3.',
-    suggestedTopics: [
-      {
-        id: 'br11_t1',
-        title: 'Kiến thức chung: Tự tập luyện TDTT và phòng tránh chấn thương trong tập luyện Bóng rổ',
-        periodsHint: 'Lồng ghép đầu HK I (Khối 11)',
-        objectives:
-          'Nhận biết nguyên nhân, cách phòng tránh chấn thương thường gặp (bong gân cổ chân, căng cơ, chấn thương ngón tay) và nguyên tắc khởi động – hồi tĩnh khi tập Bóng rổ.',
-        warmupGame: 'Tiếp sức dẫn bóng đổi hướng quanh 4 cọc nón cự li 16m',
-        drills: [
-          'Thảo luận nhận diện nguy cơ chấn thương khi tiếp đất và cách băng/hỗ trợ an toàn',
-          'Thực hành bài tập khởi động chuyên biệt khớp cổ chân, gối, vai và các ngón tay với bóng',
-        ],
-        supplementaryGame: 'Vượt chướng ngại vật tiếp sức an toàn',
-        applicationQuestions: [
-          'Cần xử trí ban đầu theo nguyên tắc R.I.C.E như thế nào khi bị lật cổ chân trên sân bóng rổ?',
-          'Vì sao phải thả lỏng hồi tĩnh sau buổi tập cường độ cao?',
-        ],
-      },
-      {
-        id: 'br11_t2',
-        title: 'Kĩ thuật dẫn bóng biến hướng tốc độ và chuyền bóng một tay trên vai',
-        periodsHint: 'Chủ đề 2 – Bóng rổ 11 (Khung CV 5512)',
-        objectives:
-          'Thực hiện đúng động tác hạ thấp trọng tâm đổi hướng dẫn bóng qua trước mặt/nghiêng người và kĩ thuật chuyền bóng một tay trên vai cự li trung bình – xa.',
-        warmupGame: 'Dẫn bóng 2 nhịp chạm rổ tiếp sức',
-        drills: [
-          'Bài tập 1: Dẫn bóng đổi hướng qua 5 cọc dích dắc bằng hai tay luân phiên',
-          'Bài tập 2: Chuyền bóng một tay trên vai theo cặp cự li 6m – 8m và di chuyển bắt bóng',
-        ],
-        supplementaryGame: 'Chuyền nhanh – phản công tiếp sức toàn sân',
-        applicationQuestions: [
-          'Chuyền bóng một tay trên vai thường dùng trong tình huống chiến thuật nào trên sân?',
-        ],
-      },
-      {
-        id: 'br11_t3',
-        title: 'Kĩ thuật lên rổ bước rộng và bật nhảy ném rổ cự li trung bình',
-        periodsHint: 'Chủ đề 3 – Bóng rổ 11 (Khung CV 5512)',
-        objectives:
-          'Thực hiện nhịp bước rộng vượt qua hậu vệ kết hợp động tác tay đặt bóng mềm mại vào bảng rổ và bật nhảy ném rổ thăng bằng trên không.',
-        warmupGame: 'Ném rổ luân phiên theo hai cánh',
-        drills: [
-          'Bài tập 1: Dẫn bóng biên phải/trái thực hiện bước rộng lên rổ một tay',
-          'Bài tập 2: Nhận bóng từ đồng đội tại khu vực ném phạt bật nhảy ném rổ',
-        ],
-        supplementaryGame: 'Thi đấu nhóm nhỏ 3×3 tính điểm khu vực 2 điểm',
-        applicationQuestions: [
-          'Khi bật nhảy ném rổ cần giữ thăng bằng thân người và điểm rơi hai chân như thế nào?',
-        ],
-      },
-      {
-        id: 'br11_t4',
-        title: 'Phối hợp chiến thuật nhóm 2–3 người (Yểm hộ – Cắt rổ) & Thi đấu 3×3',
-        periodsHint: 'Chủ đề 4 – Bóng rổ 11 (Khung CV 5512)',
-        objectives:
-          'Hiểu và vận dụng phối hợp chuyền – cắt rổ (Give & Go), yểm hộ (Pick & Roll) cơ bản trong đấu tập 3×3 đúng luật FIBA.',
-        warmupGame: 'Chuyền bóng 5 chạm không để đối phương cắt bóng',
-        drills: [
-          'Bài tập 1: Phối hợp 2 người chuyền – chạy cắt vào khu vực giới hạn nhận bóng lên rổ',
-          'Bài tập 2: Đấu tập 3×3 nửa sân áp dụng luật 12 giây (3×3 FIBA)',
-        ],
-        supplementaryGame: 'Giải đấu mini 3×3 giữa các tổ (luân phiên trọng tài học sinh)',
-        applicationQuestions: [
-          'Sự khác nhau cơ bản giữa luật thi đấu Bóng rổ 3×3 và 5×5 về thời gian tấn công và cách tính điểm là gì?',
-        ],
-      },
-    ],
+      'Đầy đủ Đề cương tổng thể & PPCT 70 tiết Khối 11 (KNTT): Kiến thức chung & Luật phát bóng biên – ném phạt FIBA 2022 (lồng ghép Tiết 1–8), Chuyền 1 tay bên hông & 2 tay trên đầu, Nhảy dừng xoay chân trụ, Nhảy ném rổ, Động tác giả dẫn bóng đổi hướng, Bước lên ném rổ & động tác giả ném rổ, Tấn công phối hợp 2–3 người, Phòng thủ khu vực (thủ liên phòng) và 4 Rubric Thông tư 22/2021.',
+    suggestedTopics: [],
   },
   {
     grade: '12',
@@ -1604,41 +1545,54 @@ export const DEFAULT_RUBRICS: EvaluationRubric[] = [
 ];
 
 // ============================================================================
-// Unified Grade-Aware Exports (Khối 10 & Khối 12 đầy đủ 70 tiết PPCT KNTT)
+// Unified Grade-Aware Exports (Khối 10, Khối 11 & Khối 12 đầy đủ 70 tiết PPCT KNTT)
 // ============================================================================
 
 export {
+  buildPlanFromPPCTPeriod11,
   buildPlanFromPPCTPeriod12,
+  CURRICULUM_OUTLINE_11,
   CURRICULUM_OUTLINE_12,
+  PPCT_70_PERIODS_11,
   PPCT_70_PERIODS_12,
+  RUBRICS_11,
   RUBRICS_12,
+  TECHNIQUE_GUIDES_11,
   TECHNIQUE_GUIDES_12,
 };
 
 export const ALL_TECHNIQUE_GUIDES: TechniqueGuide[] = [
   ...TECHNIQUE_GUIDES,
+  ...TECHNIQUE_GUIDES_11,
   ...TECHNIQUE_GUIDES_12,
 ];
 
 export const ALL_DEFAULT_RUBRICS: EvaluationRubric[] = [
   ...DEFAULT_RUBRICS,
+  ...RUBRICS_11,
   ...RUBRICS_12,
 ];
 
-export function hasFullPPCTForGrade(grade: '10' | '11' | '12'): grade is '10' | '12' {
-  return grade === '10' || grade === '12';
+export function hasFullPPCTForGrade(grade: '10' | '11' | '12'): boolean {
+  return grade === '10' || grade === '11' || grade === '12';
 }
 
 export function getCurriculumOutlineByGrade(grade: '10' | '11' | '12'): OutlineTopic[] {
-  return grade === '12' ? CURRICULUM_OUTLINE_12 : CURRICULUM_OUTLINE;
+  if (grade === '11') return CURRICULUM_OUTLINE_11;
+  if (grade === '12') return CURRICULUM_OUTLINE_12;
+  return CURRICULUM_OUTLINE;
 }
 
 export function getPPCTPeriodsByGrade(grade: '10' | '11' | '12'): PPCTPeriod[] {
-  return grade === '12' ? PPCT_70_PERIODS_12 : PPCT_70_PERIODS;
+  if (grade === '11') return PPCT_70_PERIODS_11;
+  if (grade === '12') return PPCT_70_PERIODS_12;
+  return PPCT_70_PERIODS;
 }
 
 export function getTechniqueGuidesByGrade(grade: '10' | '11' | '12'): TechniqueGuide[] {
-  return grade === '12' ? TECHNIQUE_GUIDES_12 : TECHNIQUE_GUIDES;
+  if (grade === '11') return TECHNIQUE_GUIDES_11;
+  if (grade === '12') return TECHNIQUE_GUIDES_12;
+  return TECHNIQUE_GUIDES;
 }
 
 export function buildPlanFromPPCTByGrade(
@@ -1652,6 +1606,12 @@ export function buildPlanFromPPCTByGrade(
     teacherName?: string;
   }
 ): LessonPlan {
+  if (grade === '11') {
+    return buildPlanFromPPCTPeriod11(periodNum, {
+      ...options,
+      subjectName: options?.subjectName || 'Giáo dục thể chất (Bóng rổ 11)',
+    });
+  }
   if (grade === '12') {
     return buildPlanFromPPCTPeriod12(periodNum, {
       ...options,

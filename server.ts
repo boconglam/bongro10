@@ -9,8 +9,10 @@ import {
   ALL_DEFAULT_RUBRICS,
   ALL_TECHNIQUE_GUIDES,
   buildPlanFromPPCTPeriod,
+  buildPlanFromPPCTPeriod11,
   buildPlanFromPPCTPeriod12,
   PPCT_70_PERIODS,
+  RUBRICS_11,
   RUBRICS_12,
 } from './src/data/basketball10Curriculum.ts';
 import type {
@@ -134,6 +136,10 @@ function createInitialDatabase(): AppDatabase {
   const plan32 = buildPlanFromPPCTPeriod(32, { layoutStyle: 'gv_hs_table' });
   plan32.id = 'plan_seed_32';
   plan32.shareId = 'br10-tiet-32';
+
+  const plan11G11 = buildPlanFromPPCTPeriod11(15, { layoutStyle: 'steps_table' });
+  plan11G11.id = 'plan_seed_g11_t15';
+  plan11G11.shareId = 'br11-tiet-15';
 
   const plan12G12 = buildPlanFromPPCTPeriod12(5, { layoutStyle: 'steps_table' });
   plan12G12.id = 'plan_seed_g12_t5';
@@ -351,7 +357,7 @@ function createInitialDatabase(): AppDatabase {
   ];
 
   return {
-    plans: [plan1, plan12, plan32, plan12G12],
+    plans: [plan1, plan12, plan32, plan11G11, plan12G12],
     rubrics: ALL_DEFAULT_RUBRICS,
     evaluations,
     weeklyProgress,
@@ -456,6 +462,15 @@ function loadDb(): AppDatabase {
         return next;
       });
 
+      // Ensure at least one Grade 11 KNTT sample lesson plan exists in the repository
+      if (!parsed.plans.some((p) => p.id === 'plan_seed_g11_t15' || p.gradeLevel === '11')) {
+        const plan11G11 = buildPlanFromPPCTPeriod11(15, { layoutStyle: 'steps_table' });
+        plan11G11.id = 'plan_seed_g11_t15';
+        plan11G11.shareId = 'br11-tiet-15';
+        parsed.plans.push(plan11G11);
+        mutated = true;
+      }
+
       // Ensure at least one Grade 12 KNTT sample lesson plan exists in the repository
       if (!parsed.plans.some((p) => p.id === 'plan_seed_g12_t5' || p.gradeLevel === '12')) {
         const plan12G12 = buildPlanFromPPCTPeriod12(5, { layoutStyle: 'steps_table' });
@@ -466,12 +481,12 @@ function loadDb(): AppDatabase {
       }
     }
 
-    // Ensure Grade 12 Thông tư 22/2021 rubrics are available alongside existing rubrics
+    // Ensure Grade 11 & Grade 12 Thông tư 22/2021 rubrics are available alongside existing rubrics
     if (Array.isArray(parsed.rubrics)) {
       const existingRubricIds = new Set(parsed.rubrics.map((r) => r.id));
-      for (const r12 of RUBRICS_12) {
-        if (!existingRubricIds.has(r12.id)) {
-          parsed.rubrics.push(r12);
+      for (const rExtra of [...RUBRICS_11, ...RUBRICS_12]) {
+        if (!existingRubricIds.has(rExtra.id)) {
+          parsed.rubrics.push(rExtra);
           mutated = true;
         }
       }

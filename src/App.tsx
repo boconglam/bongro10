@@ -13,8 +13,6 @@ import {
   ALL_DEFAULT_RUBRICS,
   buildPlanFromPPCTByGrade,
   buildPlanFromPPCTPeriod,
-  buildStarterPlanForGradeTrack,
-  hasFullPPCTForGrade,
   resolveThptGrade,
 } from './data/basketball10Curriculum';
 import { auth, formatCloudErrorMessage, isAuthPopupCancelledError } from './firebase';
@@ -1325,24 +1323,11 @@ export default function App() {
 
   const handleSelectGrade = useCallback(
     (grade: '10' | '11' | '12') => {
-      if (hasFullPPCTForGrade(grade)) {
-        const currentGrade = resolveThptGrade(currentPlan.gradeLevel, currentPlan.subjectName);
-        const targetPeriod = currentGrade === grade ? currentPlan.ppctPeriod || 1 : 1;
-        const fresh = buildPlanFromPPCTByGrade(grade, targetPeriod, {
-          educationLevel: 'thpt',
-          subjectName: `Giáo dục thể chất (Bóng rổ ${grade})`,
-          layoutStyle: currentPlan.layoutStyle,
-          schoolName: currentPlan.schoolName,
-          teacherName: currentPlan.teacherName,
-        });
-        fresh.departmentName = currentPlan.departmentName;
-        fresh.approverName = currentPlan.approverName;
-        setCurrentPlan(fresh);
-        notify(`Đã chuyển sang Bóng rổ ${grade} (70 tiết PPCT · KNTT).`);
-        return;
-      }
-
-      const fresh = buildStarterPlanForGradeTrack(grade, undefined, {
+      const currentGrade = resolveThptGrade(currentPlan.gradeLevel, currentPlan.subjectName);
+      const targetPeriod = currentGrade === grade ? currentPlan.ppctPeriod || 1 : 1;
+      const fresh = buildPlanFromPPCTByGrade(grade, targetPeriod, {
+        educationLevel: 'thpt',
+        subjectName: `Giáo dục thể chất (Bóng rổ ${grade})`,
         layoutStyle: currentPlan.layoutStyle,
         schoolName: currentPlan.schoolName,
         teacherName: currentPlan.teacherName,
@@ -1350,7 +1335,7 @@ export default function App() {
       fresh.departmentName = currentPlan.departmentName;
       fresh.approverName = currentPlan.approverName;
       setCurrentPlan(fresh);
-      notify(`Đã chuyển sang Bóng rổ ${grade} (Khung CV 5512 THPT).`);
+      notify(`Đã chuyển sang Bóng rổ ${grade} (70 tiết PPCT · KNTT).`);
     },
     [
       currentPlan.approverName,
