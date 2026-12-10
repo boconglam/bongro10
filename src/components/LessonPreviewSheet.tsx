@@ -1,4 +1,5 @@
 import React from 'react';
+import { getLessonAssessmentPackage } from '../data/assessmentSpecs';
 import { LessonPlan } from '../types';
 
 interface LessonPreviewSheetProps {
@@ -30,6 +31,10 @@ export const LessonPreviewSheet: React.FC<LessonPreviewSheetProps> = ({
 }) => {
   const isPrimary = plan.educationLevel === 'tieu_hoc';
   const minsPerPeriod = isPrimary ? 35 : 45;
+  const assessmentPackage = getLessonAssessmentPackage(plan);
+  const hasReflection = Boolean(
+    plan.showReflection && plan.reflectionNote && plan.reflectionNote.trim() !== ''
+  );
 
   return (
     <div id={paperId} className="a4-sheet">
@@ -335,16 +340,88 @@ export const LessonPreviewSheet: React.FC<LessonPreviewSheetProps> = ({
         </div>
       ))}
 
-      {plan.showReflection &&
-        plan.reflectionNote &&
-        plan.reflectionNote.trim() !== '' && (
-          <div>
-            <p style={{ fontWeight: 'bold', fontSize: '13pt', marginTop: '10pt' }}>
-              IV. RÚT KINH NGHIỆM SAU TIẾT DẠY
-            </p>
-            {renderMultiline(plan.reflectionNote)}
-          </div>
-        )}
+      {hasReflection && (
+        <div>
+          <p style={{ fontWeight: 'bold', fontSize: '13pt', marginTop: '10pt' }}>
+            IV. RÚT KINH NGHIỆM SAU TIẾT DẠY
+          </p>
+          {renderMultiline(plan.reflectionNote)}
+        </div>
+      )}
+
+      {assessmentPackage && (
+        <div style={{ marginTop: '12pt' }}>
+          <p style={{ fontWeight: 'bold', fontSize: '13pt', marginTop: '10pt' }}>
+            {hasReflection ? 'V.' : 'IV.'} BẢNG ĐẶC TẢ &amp; RUBRIC ĐÁNH GIÁ XẾP LOẠI (ĐẠT / CHƯA ĐẠT)
+          </p>
+
+          <p style={{ fontWeight: 'bold', marginTop: '6pt' }}>
+            1. {assessmentPackage.specTitle}
+          </p>
+          <p style={{ textAlign: 'justify', fontStyle: 'italic', margin: '2pt 0 4pt 0' }}>
+            {assessmentPackage.specIntro}
+          </p>
+
+          <table className="plan-table" style={{ fontSize: '11.5pt' }}>
+            <thead>
+              <tr>
+                <th style={{ width: '6%' }}>TT</th>
+                <th style={{ width: '24%' }}>Nội dung / Yêu cầu cần đạt</th>
+                <th style={{ width: '18%' }}>Mức độ: Biết</th>
+                <th style={{ width: '18%' }}>Mức độ: Hiểu</th>
+                <th style={{ width: '20%' }}>Mức độ: Vận dụng</th>
+                <th style={{ width: '14%' }}>Hình thức &amp; Công cụ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {assessmentPackage.specRows.map((row) => (
+                <tr key={row.stt}>
+                  <td style={{ textAlign: 'center', fontWeight: 'bold' }}>{row.stt}</td>
+                  <td>
+                    <p style={{ margin: '0 0 2pt 0', fontWeight: 'bold' }}>{row.contentArea}</p>
+                    <p style={{ margin: 0, textAlign: 'justify' }}>{row.learningOutcome}</p>
+                  </td>
+                  <td style={{ textAlign: 'justify' }}>{row.levelKnow}</td>
+                  <td style={{ textAlign: 'justify' }}>{row.levelUnderstand}</td>
+                  <td style={{ textAlign: 'justify' }}>{row.levelApply}</td>
+                  <td style={{ textAlign: 'justify' }}>{row.methodTool}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <p style={{ fontWeight: 'bold', marginTop: '8pt' }}>
+            2. {assessmentPackage.rubricTitle}
+          </p>
+          <p style={{ textAlign: 'justify', margin: '2pt 0 4pt 0' }}>
+            <strong>Quy tắc xếp loại (Thông tư 22/2021/TT-BGDĐT):</strong> {assessmentPackage.passRule}
+          </p>
+
+          <table className="plan-table" style={{ fontSize: '11.5pt' }}>
+            <thead>
+              <tr>
+                <th style={{ width: '26%' }}>Tiêu chí đánh giá</th>
+                <th style={{ width: '37%' }}>Mức ĐẠT (Đ)</th>
+                <th style={{ width: '37%' }}>Mức CHƯA ĐẠT (CĐ)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {assessmentPackage.rubricRows.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <p style={{ margin: '0 0 2pt 0', fontWeight: 'bold' }}>{r.criterion}</p>
+                    <p style={{ margin: 0, fontSize: '10.5pt', fontStyle: 'italic' }}>
+                      Trọng số: {r.weightLabel}
+                    </p>
+                  </td>
+                  <td style={{ textAlign: 'justify' }}>{r.datStandard}</td>
+                  <td style={{ textAlign: 'justify' }}>{r.chuaDatStandard}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {plan.showSignatures && (
         <table

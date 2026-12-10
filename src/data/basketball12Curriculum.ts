@@ -7,6 +7,7 @@ import type {
   PPCTPeriod,
   TechniqueGuide,
 } from '../types.ts';
+import { enrichPlanWithMilestoneAssessment } from './assessmentSpecs.ts';
 
 // ============================================================================
 // Đề cương tổng thể môn GDTC 12 — Bóng rổ (SGK Kết nối tri thức, 70 tiết)
@@ -885,7 +886,7 @@ export function buildPlanFromPPCTPeriod12(
       ? `- Phổ biến yêu cầu kĩ – chiến thuật, thang đánh giá Đạt / Chưa đạt theo Thông tư 22/2021/TT-BGDĐT.\n- Quy định thứ tự kiểm tra theo tổ, tiêu chuẩn an toàn sân bãi và cách tự theo dõi kết quả.`
       : `- Phân tích cấu trúc động tác / sơ đồ chiến thuật theo SGK GDTC 12 – Bóng rổ (Kết nối tri thức).\n- GV làm mẫu toàn phần, phân đoạn chậm các giai đoạn (Tư thế chuẩn bị – Thực hiện – Kết thúc) và chỉ ra 2–3 lỗi sai thường gặp cùng cách tự khắc phục.`;
 
-  return {
+  return enrichPlanWithMilestoneAssessment({
     id: `plan_g12_p${item.period}_${Date.now()}`,
     createdAt: now,
     updatedAt: now,
@@ -1013,7 +1014,7 @@ export function buildPlanFromPPCTPeriod12(
     approverTitle: 'TỔ TRƯỞNG CHUYÊN MÔN',
     approverName: 'Nguyễn Thị Hoa',
     approvalDate: 'Ngày ..... tháng ..... năm 2026',
-  };
+  });
 }
 
 // ============================================================================

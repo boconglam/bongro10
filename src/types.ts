@@ -136,6 +136,40 @@ export interface EvaluationRubric {
   criteria: RubricCriterion[];
 }
 
+export type LessonMilestoneKind = 'exam' | 'end_topic' | 'end_lesson';
+
+export interface AssessmentSpecRow {
+  stt: number;
+  contentArea: string;
+  learningOutcome: string;
+  levelKnow: string;
+  levelUnderstand: string;
+  levelApply: string;
+  methodTool: string;
+}
+
+export interface BinaryRubricCriterion {
+  id: string;
+  criterion: string;
+  weightLabel: string;
+  isCore?: boolean;
+  datStandard: string;
+  chuaDatStandard: string;
+}
+
+export interface LessonAssessmentPackage {
+  grade: '10' | '11' | '12';
+  period: number;
+  milestoneKind: LessonMilestoneKind;
+  milestoneLabel: string;
+  specTitle: string;
+  specIntro: string;
+  specRows: AssessmentSpecRow[];
+  rubricTitle: string;
+  passRule: string;
+  rubricRows: BinaryRubricCriterion[];
+}
+
 export interface EvaluationRecord {
   id: string;
   rubricId: string;

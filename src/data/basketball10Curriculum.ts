@@ -22,6 +22,11 @@ import {
   RUBRICS_12,
   TECHNIQUE_GUIDES_12,
 } from './basketball12Curriculum.ts';
+import {
+  enrichPlanWithMilestoneAssessment,
+  getLessonAssessmentPackage,
+  getMilestoneTagLabel,
+} from './assessmentSpecs.ts';
 
 export const EDUCATION_LEVEL_OPTIONS: {
   id: EducationLevel;
@@ -790,7 +795,7 @@ export function buildPlanFromPPCTPeriod(
   const act2Duration = level === 'tieu_hoc' ? (hasDetailedTheory ? 10 : 8) : hasDetailedTheory ? 12 : 10;
   const act3Duration = level === 'tieu_hoc' ? (hasDetailedTheory ? 13 : 15) : hasDetailedTheory ? 18 : 20;
 
-  return {
+  return enrichPlanWithMilestoneAssessment({
     id: `plan_${Date.now()}`,
     createdAt: now,
     updatedAt: now,
@@ -916,7 +921,7 @@ export function buildPlanFromPPCTPeriod(
     approverTitle: 'TỔ TRƯỞNG CHUYÊN MÔN',
     approverName: 'Nguyễn Thị Hoa',
     approvalDate: 'Ngày ..... tháng ..... năm 2026',
-  };
+  });
 }
 
 export function buildStarterPlanForGradeTrack(
@@ -1553,6 +1558,9 @@ export {
   buildPlanFromPPCTPeriod12,
   CURRICULUM_OUTLINE_11,
   CURRICULUM_OUTLINE_12,
+  enrichPlanWithMilestoneAssessment,
+  getLessonAssessmentPackage,
+  getMilestoneTagLabel,
   PPCT_70_PERIODS_11,
   PPCT_70_PERIODS_12,
   RUBRICS_11,

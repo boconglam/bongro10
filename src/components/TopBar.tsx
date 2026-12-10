@@ -6,6 +6,7 @@ import {
   LogIn,
   Printer,
   RefreshCw,
+  Send,
 } from 'lucide-react';
 import { resolveFirebaseUserEmail } from '../services/lessonCloudSync';
 import { isSuperAdminEmail, ROLE_LABELS } from '../services/rbac';
@@ -133,6 +134,17 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <div className="flex items-center gap-2 shrink-0">
           <PWAInstallHeaderButton onNotify={onNotify} />
+
+          <a
+            href="https://forms.gle/pqq8REwtdq7BsMGY6"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Gửi duyệt giáo án qua Google Forms"
+            className="h-9 px-2.5 lg:px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors"
+          >
+            <Send className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden lg:inline">Gửi duyệt giáo án</span>
+          </a>
 
           <div ref={menuRef} className="relative flex items-center shrink-0">
             <button

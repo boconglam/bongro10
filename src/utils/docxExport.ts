@@ -1,4 +1,5 @@
-import { LessonPlan } from '../types';
+import { getLessonAssessmentPackage } from '../data/assessmentSpecs';
+import { LessonAssessmentPackage, LessonPlan } from '../types';
 
 function xmlEscape(str: string): string {
   return String(str || '')
@@ -262,6 +263,222 @@ function buildGvHsTableXml(act: LessonPlan['activities'][number]): string {
   `;
 }
 
+function buildAssessmentPackageDocxXml(
+  pkg: LessonAssessmentPackage,
+  romanPrefix: string
+): string {
+  const specCols = [550, 2388, 1700, 1700, 1900, 1400];
+  const specHeaders = [
+    'TT',
+    'Nội dung / Yêu cầu cần đạt',
+    'Mức độ: Biết',
+    'Mức độ: Hiểu',
+    'Mức độ: Vận dụng',
+    'Hình thức & Công cụ',
+  ];
+
+  const specHeaderCells = specHeaders
+    .map(
+      (title, idx) => `
+      <w:tc>
+        <w:tcPr>
+          <w:tcW w:w="${specCols[idx]}" w:type="dxa"/>
+          <w:shd w:val="clear" w:color="auto" w:fill="F1F5F9"/>
+          <w:tcMar>
+            <w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/>
+            <w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/>
+          </w:tcMar>
+        </w:tcPr>
+        ${wParagraph(title, { bold: true, size: 22, align: 'center', spaceBefore: 20, spaceAfter: 20 })}
+      </w:tc>`
+    )
+    .join('');
+
+  const specRowsXml = pkg.specRows
+    .map(
+      (row) => `
+      <w:tr>
+        <w:trPr><w:cantSplit/></w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${specCols[0]}" w:type="dxa"/>
+            <w:tcMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${wParagraph(String(row.stt), { bold: true, size: 22, align: 'center', spaceBefore: 10, spaceAfter: 10 })}
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${specCols[1]}" w:type="dxa"/>
+            <w:tcMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${wParagraph(row.contentArea, { bold: true, size: 22, align: 'left', spaceBefore: 10, spaceAfter: 10 })}
+          ${wParagraph(row.learningOutcome, { size: 22, align: 'both', spaceBefore: 10, spaceAfter: 10 })}
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${specCols[2]}" w:type="dxa"/>
+            <w:tcMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${wParagraph(row.levelKnow, { size: 22, align: 'both', spaceBefore: 10, spaceAfter: 10 })}
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${specCols[3]}" w:type="dxa"/>
+            <w:tcMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${wParagraph(row.levelUnderstand, { size: 22, align: 'both', spaceBefore: 10, spaceAfter: 10 })}
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${specCols[4]}" w:type="dxa"/>
+            <w:tcMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${wParagraph(row.levelApply, { size: 22, align: 'both', spaceBefore: 10, spaceAfter: 10 })}
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${specCols[5]}" w:type="dxa"/>
+            <w:tcMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${wParagraph(row.methodTool, { size: 22, align: 'both', spaceBefore: 10, spaceAfter: 10 })}
+        </w:tc>
+      </w:tr>`
+    )
+    .join('');
+
+  const rubricCols = [2538, 3550, 3550];
+  const rubricHeaders = ['Tiêu chí đánh giá', 'Mức ĐẠT (Đ)', 'Mức CHƯA ĐẠT (CĐ)'];
+
+  const rubricHeaderCells = rubricHeaders
+    .map(
+      (title, idx) => `
+      <w:tc>
+        <w:tcPr>
+          <w:tcW w:w="${rubricCols[idx]}" w:type="dxa"/>
+          <w:shd w:val="clear" w:color="auto" w:fill="F1F5F9"/>
+          <w:tcMar>
+            <w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/>
+            <w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/>
+          </w:tcMar>
+        </w:tcPr>
+        ${wParagraph(title, { bold: true, size: 23, align: 'center', spaceBefore: 20, spaceAfter: 20 })}
+      </w:tc>`
+    )
+    .join('');
+
+  const rubricRowsXml = pkg.rubricRows
+    .map(
+      (r) => `
+      <w:tr>
+        <w:trPr><w:cantSplit/></w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${rubricCols[0]}" w:type="dxa"/>
+            <w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${wParagraph(r.criterion, { bold: true, size: 23, align: 'left', spaceBefore: 10, spaceAfter: 10 })}
+          ${wParagraph(`Trọng số: ${r.weightLabel}`, { italic: true, size: 21, align: 'left', spaceBefore: 0, spaceAfter: 10 })}
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${rubricCols[1]}" w:type="dxa"/>
+            <w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${wParagraph(r.datStandard, { size: 23, align: 'both', spaceBefore: 10, spaceAfter: 10 })}
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${rubricCols[2]}" w:type="dxa"/>
+            <w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${wParagraph(r.chuaDatStandard, { size: 23, align: 'both', spaceBefore: 10, spaceAfter: 10 })}
+        </w:tc>
+      </w:tr>`
+    )
+    .join('');
+
+  return `
+    ${wParagraph(`${romanPrefix} BẢNG ĐẶC TẢ & RUBRIC ĐÁNH GIÁ XẾP LOẠI (ĐẠT / CHƯA ĐẠT)`, {
+      bold: true,
+      size: 26,
+      align: 'left',
+      spaceBefore: 140,
+      keepNext: true,
+    })}
+    ${wParagraph(`1. ${pkg.specTitle}`, {
+      bold: true,
+      size: 25,
+      align: 'left',
+      spaceBefore: 60,
+      keepNext: true,
+    })}
+    ${wParagraph(pkg.specIntro, {
+      italic: true,
+      size: 24,
+      align: 'both',
+      spaceBefore: 20,
+      spaceAfter: 60,
+      keepNext: true,
+    })}
+    <w:tbl>
+      <w:tblPr>
+        <w:tblW w:w="9638" w:type="dxa"/>
+        <w:tblBorders>
+          <w:top w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:left w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:right w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+          <w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+        </w:tblBorders>
+      </w:tblPr>
+      <w:tblGrid>
+        ${specCols.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr><w:tblHeader/></w:trPr>
+        ${specHeaderCells}
+      </w:tr>
+      ${specRowsXml}
+    </w:tbl>
+    ${wParagraph(`2. ${pkg.rubricTitle}`, {
+      bold: true,
+      size: 25,
+      align: 'left',
+      spaceBefore: 120,
+      keepNext: true,
+    })}
+    ${wParagraph(`Quy tắc xếp loại (Thông tư 22/2021/TT-BGDĐT): ${pkg.passRule}`, {
+      size: 24,
+      align: 'both',
+      spaceBefore: 20,
+      spaceAfter: 60,
+      keepNext: true,
+    })}
+    <w:tbl>
+      <w:tblPr>
+        <w:tblW w:w="9638" w:type="dxa"/>
+        <w:tblBorders>
+          <w:top w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:left w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:right w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+          <w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+        </w:tblBorders>
+      </w:tblPr>
+      <w:tblGrid>
+        ${rubricCols.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr><w:tblHeader/></w:trPr>
+        ${rubricHeaderCells}
+      </w:tr>
+      ${rubricRowsXml}
+    </w:tbl>
+  `;
+}
+
 function buildDocxDocumentXml(plan: LessonPlan): string {
   let bodyXml = '';
   const isPrimary = plan.educationLevel === 'tieu_hoc';
@@ -425,7 +642,8 @@ function buildDocxDocumentXml(plan: LessonPlan): string {
     }
   });
 
-  if (plan.showReflection && plan.reflectionNote && plan.reflectionNote.trim()) {
+  const hasReflection = Boolean(plan.showReflection && plan.reflectionNote && plan.reflectionNote.trim());
+  if (hasReflection) {
     bodyXml += wParagraph('IV. RÚT KINH NGHIỆM SAU TIẾT DẠY', {
       bold: true,
       size: 26,
@@ -434,6 +652,14 @@ function buildDocxDocumentXml(plan: LessonPlan): string {
       keepNext: true,
     });
     bodyXml += wMultilineParagraphs(plan.reflectionNote);
+  }
+
+  const assessmentPackage = getLessonAssessmentPackage(plan);
+  if (assessmentPackage) {
+    bodyXml += buildAssessmentPackageDocxXml(
+      assessmentPackage,
+      hasReflection ? 'V.' : 'IV.'
+    );
   }
 
   if (plan.showSignatures) {
